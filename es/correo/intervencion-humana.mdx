@@ -35,7 +35,9 @@ Enviar desde Outlook el borrador que escribió el agente **no** cuenta como toma
 
 Si tu agente tiene una herramienta de [transferencia](/es/build/agentes/herramientas-llamada), en correo la usa para pedir ayuda: cuando su tarea lo indica o el correo necesita que decida una persona.
 
-En ese caso **no se envía nada al cliente**. El correo queda sin responder y tu equipo recibe un [aviso](/es/correo/avisos) para que alguien conteste desde el buzón. El agente escribe como el dueño del buzón, así que un "te paso con una persona" no tendría sentido.
+Por defecto, **no se envía nada al cliente**. El correo queda sin responder y tu equipo recibe un [aviso](/es/correo/avisos) para que alguien conteste desde el buzón. El agente escribe como el dueño del buzón, así que un "te paso con una persona" no tendría sentido.
+
+Si prefieres que el cliente no se quede sin respuesta, activa la **respuesta de espera** en la herramienta de transferencia (`email_holding_reply` en la API). El agente contesta primero con lo que sí puede responder (por ejemplo, los precios de tarifa) y dice que le confirmarás el resto, sin prometer lo que tiene que decidir una persona, como un descuento o una fecha. Después el hilo pasa a tu equipo igual que antes. La respuesta sale con el modo de envío del buzón: como borrador o enviada.
 
 ## Devolver el hilo al agente
 

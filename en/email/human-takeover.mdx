@@ -35,7 +35,9 @@ Sending from Outlook the draft the agent wrote does **not** count as taking the 
 
 If your agent has a [transfer](/en/build/agents/call-tools) tool, in email it uses it to ask for help: when its task says so or the email needs a person to decide.
 
-In that case **nothing is sent to the customer**. The email stays unanswered and your team gets an [alert](/en/email/alerts) so someone answers from the mailbox. The agent writes as the mailbox's owner, so "I am passing you to a person" would make no sense.
+By default, **nothing is sent to the customer**. The email stays unanswered and your team gets an [alert](/en/email/alerts) so someone answers from the mailbox. The agent writes as the mailbox's owner, so "I am passing you to a person" would make no sense.
+
+If you would rather the customer gets an answer, turn on the **holding reply** in the transfer tool (`email_holding_reply` in the API). The agent first replies with what it can answer (for example, list prices) and says you will confirm the rest, without promising what a person has to decide, such as a discount or a date. Then the thread goes to your team as before. The reply follows the mailbox's send mode: left as a draft or sent.
 
 ## Handing the thread back to the agent
 
