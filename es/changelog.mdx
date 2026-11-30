@@ -132,35 +132,19 @@ rss: true
 
 ### Llamadas
 
-- <span className="cl-tag cl-fix">Corrección</span> **Las llamadas siguen funcionando cuando Gemini tiene problemas**: tras un error de Gemini, las llamadas nuevas pasan a Grok y los caminos conversacionales siguen avanzando entre pasos.
-
 - <span className="cl-tag cl-fix">Corrección</span> **Los cuelgues tempranos terminan como cuelgues normales**: cuando la persona que llama cuelga en los primeros segundos de la llamada, o justo cuando se cierra la línea, la llamada termina ahora como un cuelgue normal y ejecuta tus flujos posteriores a la llamada.
-
-- <span className="cl-tag cl-fix">Corrección</span> **Los agentes con voces de Grok siguen los caminos conversacionales con precisión**: ahora dicen las líneas de «Frase exacta» palabra por palabra y confirman una cita solo cuando la reserva se ha ejecutado.
 
 - <span className="cl-tag cl-fix">Corrección</span> **Las grabaciones empiezan con la llamada en momentos de mucha actividad**: las grabaciones de llamadas empiezan ahora a tiempo cuando muchas llamadas comienzan a la vez.
 
 </Update>
 <Update label="27 de octubre de 2026" description="Correcciones en facturas y llamadas" tags={["Correcciones"]}>
 
-## Próximas facturas más claras e inicios y pausas de llamada más naturales
+## Próximas facturas más claras y pausas de llamada más naturales
 
 - <span className="cl-tag cl-fix">Corrección</span> **Consulta los descuentos por cupón y los impuestos de tu próxima factura**: la próxima factura en Ajustes → Suscripción muestra ahora el descuento de tu cupón y los impuestos, de modo que los importes cuadran con el total a pagar. Los desarrolladores obtienen los mismos importes de descuento e impuestos desde el endpoint de la próxima factura.
   {/* screenshot */}
 
-- <span className="cl-tag cl-fix">Corrección</span> **Los agentes con voces de Grok saludan como está configurado**: los agentes que usan voces de Grok dicen ahora su saludo configurado al empezar la llamada, y el registro de la llamada muestra «Saludo enviado» solo cuando la persona que llama lo ha oído.
-
 - <span className="cl-tag cl-fix">Corrección</span> **Los agentes mantienen la naturalidad cuando la persona que llama se queda en silencio**: cuando quien llama hace una pausa, por ejemplo después de despedirse, el agente mantiene el idioma de la conversación y dice solo lo que va dirigido a esa persona. Además, los agentes esperan a que termine una consulta antes de responder.
-
-</Update>
-<Update label="20 de octubre de 2026" description="Planes privados" tags={["Nuevas features"]}>
-
-## Planes privados a medida de tu proyecto
-
-- <span className="cl-tag cl-feature">Nueva</span> **Consulta y contrata el plan privado preparado para tu proyecto**: un proyecto puede tener ahora su propio plan privado, con su precio y sus límites, que solo ese proyecto puede ver y contratar. Aparece en la página de planes junto a los planes estándar, marcado con la insignia **Plan personalizado**, y los ajustes de tu suscripción muestran su precio y sus límites como los de cualquier otro plan. Si un plan solo se factura mensualmente, se indica debajo del precio. Los desarrolladores pueden listar los planes privados de un proyecto mediante la API.
-  {/* screenshot */}
-
-- <span className="cl-tag cl-improvement">Mejora</span> **Recibe un aviso antes de dejar un plan privado**: al subir o bajar de plan o cancelar desde un plan privado, ahora se muestra un aviso antes de confirmar. Mientras el plan siga disponible para tu proyecto, puedes volver a él desde la página de planes.
 
 </Update>
 <Update label="9 de octubre de 2026" description="Inicio de sesión en MCP" tags={["Nuevas features"]}>

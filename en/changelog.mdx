@@ -132,35 +132,19 @@ rss: true
 
 ### Calls
 
-- <span className="cl-tag cl-fix">Fix</span> **Calls keep working when Gemini has trouble**: after a Gemini error, new calls switch to Grok, and conversational paths keep moving between steps.
-
 - <span className="cl-tag cl-fix">Fix</span> **Early hang-ups end as normal hang-ups**: when a caller hangs up in the first seconds of a call, or right as the line closes, the call now ends as a normal hang-up and runs your post-call flows.
-
-- <span className="cl-tag cl-fix">Fix</span> **Agents with Grok voices follow conversational paths precisely**: they now say "Frase exacta" lines word for word, and confirm an appointment only once the booking has run.
 
 - <span className="cl-tag cl-fix">Fix</span> **Recordings start with the call at busy moments**: call recordings now start on time when many calls begin at the same moment.
 
 </Update>
 <Update label="October 27, 2026" description="Invoice and call fixes" tags={["Fixes"]}>
 
-## Clearer upcoming invoices and more natural call openings and pauses
+## Clearer upcoming invoices and more natural pauses on calls
 
 - <span className="cl-tag cl-fix">Fix</span> **See coupon discounts and tax on your next invoice**: the upcoming invoice in Settings → Subscription now shows your coupon discount and tax, so the amounts add up to the total due. Developers get the same discount and tax amounts from the upcoming invoice endpoint.
   {/* screenshot */}
 
-- <span className="cl-tag cl-fix">Fix</span> **Agents with Grok voices greet callers as configured**: agents that use Grok voices now say their configured greeting when a call starts, and the call log shows "Greeting Sent" only when the caller heard it.
-
 - <span className="cl-tag cl-fix">Fix</span> **Agents stay natural when the caller goes quiet**: when a caller pauses, for example after saying goodbye, the agent keeps to the language of the conversation and says only what is meant for the caller. Agents also wait for a lookup to finish before they answer.
-
-</Update>
-<Update label="October 20, 2026" description="Private plans" tags={["New features"]}>
-
-## Private plans made for your project
-
-- <span className="cl-tag cl-feature">Feature</span> **See and buy the private plan prepared for your project**: a project can now have its own private plan, with its own price and limits, that only that project can see and buy. It appears on the plans page next to the standard plans, marked with a **Custom plan** badge, and your subscription settings show its price and limits like any other plan. A plan billed only monthly says so under its price. Developers can list a project's private plans through the API.
-  {/* screenshot */}
-
-- <span className="cl-tag cl-improvement">Improvement</span> **Get a warning before you leave a private plan**: upgrading, downgrading, or cancelling from a private plan now shows a notice before you confirm. While the plan is still offered to your project, you can switch back to it from the plans page.
 
 </Update>
 <Update label="October 9, 2026" description="MCP sign-in" tags={["New features"]}>
