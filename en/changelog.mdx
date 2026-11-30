@@ -4,6 +4,165 @@ description: "Release notes and platform improvements for Diga"
 rss: true
 ---
 
+<Update label="December 1, 2026" description="WhatsApp number settings" tags={["New features", "Improvements"]}>
+
+## More control over your WhatsApp numbers and templates, and a faster conversational paths editor
+
+- <span className="cl-tag cl-fix">Fix</span> **Workflows work whatever your name contains**: projects can now use workflows when the name of the person setting them up contains a dot or a slash, such as "Dpto. Técnico".
+
+### WhatsApp
+
+- <span className="cl-tag cl-feature">Feature</span> **Choose who your agent answers on a number you also use in the WhatsApp Business app**: have the agent answer everyone, only contacts not saved in your phone, or only saved ones. You can also exclude specific contacts, keep the agent out of chats you wrote in recently, and import the app's chats only if you want to. On any WhatsApp number, you can add a signature to the agent's messages so contacts can tell the agent from you.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-feature">Feature</span> **Choose an agent's WhatsApp numbers when you publish it**: the **Publish agent** and **Edit phone numbers** modal now has a **WhatsApp number** tab next to **Call number**. Pick one or more of your connected WhatsApp numbers, and see a warning when another agent answers a number you chose. An agent can be published with only a WhatsApp number.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-feature">Feature</span> **Create and edit WhatsApp templates in a full editor with a live preview**: build a template step by step with an image, video or document header, variables with their examples, a footer and buttons (website, call, quick reply, copy code), and see how it will look in WhatsApp as you write. Opening a template shows its preview and status, and **Edit** takes you to the editor.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-improvement">Improvement</span> **See why Meta limits or blocks a number, and what to do about it**: each WhatsApp number's page now shows its connection, quality rating and messaging limit, when Diga last checked with Meta, and a button to check again. When a number is limited, at risk, blocked or disconnected, an alert gives Meta's reason and the next step. On the same page you can set, for each number, the timings for replies, handovers to people and closing inactive conversations.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Assign any agent or version to a WhatsApp number**: the **Agent** field of a WhatsApp number now uses the same picker as call numbers, so you can choose any agent or version, drafts included. When you pick one that is not published, Diga asks you to confirm and publishes it for you when you save. The agent's other numbers answer with that version too.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Filter, search and bulk delete templates**: the **Account templates** tab of a WhatsApp number now filters templates by status and category, searches them, and lets you delete several at once. Each template shows its message text, language and region, and a rejected template shows the reason.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Find and connect WhatsApp numbers from one page**: the WhatsApp numbers page now has a status filter, a search by number, and a warning on numbers with no agent assigned. A single **Connect number** button offers **Connect with Meta** or **Send a connect link**, and **Connect with Meta** also accepts numbers you use in the WhatsApp Business app.
+
+### Conversational paths
+
+- <span className="cl-tag cl-feature">Feature</span> **Insert a node in the middle of a branch**: hover a connection between two nodes and click `+` to add a conversation, tool, workflow or transfer node between them. The branch keeps its original condition.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Large conversational paths open, pan and type faster**: the editor stays responsive on paths with many nodes, when you open them, move around the canvas and type in a node.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Zoom with the keyboard and find your way with a minimap**: `Ctrl/Cmd` with `+`, `-` and `0` now zooms the editor in, out and to fit, and a new toolbar button shows or hides a minimap of the path. Nodes and toolbar buttons show a pointer cursor where you can click.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Empty conditions show as the default branch**: a branch with no condition is now labelled **Default**, and the condition field suggests how to write one. A warning appears when a node has more than one default branch.
+
+- <span className="cl-tag cl-fix">Fix</span> **Click a branch to select it**: a selected branch highlights its line, brings its condition in front of the others, and shows which node it goes from and to.
+
+</Update>
+<Update label="November 24, 2026" description="WhatsApp Messages" tags={["New features", "Fixes"]}>
+
+## WhatsApp conversations in their own log, ElevenLabs realtime voices, and more dependable calls
+
+### WhatsApp
+
+- <span className="cl-tag cl-feature">Feature</span> **Browse your WhatsApp conversations in their own Messages log**: the sidebar has a new **Logs** section with Call logs and Messages logs side by side. In Messages logs you can filter by date, status and agent, search, export, and start a new conversation by sending a template. Call logs now lists calls only.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-feature">Feature</span> **Connect a number you already use in the WhatsApp Business app**: the number keeps working in the app on your phone while your agent answers on it too. Replies you send from the phone appear in the conversation, and the agent stays quiet while you are answering. You can also choose whether the agent answers always or only as a backup after a few minutes.
+
+- <span className="cl-tag cl-feature">Feature</span> **Your agent understands voice notes, images and documents**: your WhatsApp agent can now hear the voice notes and read the images and documents your contacts send, and you can play and view them in the conversation.
+
+- <span className="cl-tag cl-feature">Feature</span> **Send files from a conversation you have taken over**: attach images, videos, documents and audio, with an optional caption on everything except audio. Developers can do the same through the API.
+
+- <span className="cl-tag cl-feature">Feature</span> **Create richer WhatsApp templates**: templates can now have an image, video or document header and buttons (quick reply, website, call, copy code). You can edit them and send them from Diga.
+
+- <span className="cl-tag cl-feature">Feature</span> **See the health of each WhatsApp number**: each number shows its status, quality rating and messaging limit from Meta. It also shows when it was connected and, if it lost its connection, since when.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Connect links last 7 days and connect one number**: the link you send a client to connect their WhatsApp number now works for 7 days and for exactly one number. An attempt that fails does not use it up. After connecting, your client sees whether the number works, and you get an email if it needs attention.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Conversations and calls update live**: WhatsApp conversations and calls now update in the dashboard as messages arrive and calls change status.
+
+### Calls
+
+- <span className="cl-tag cl-feature">Feature</span> **Keep the recording and transcript after a transfer to a person**: when an agent transfers a call by adding a person to it, the recording and transcript now continue after that person answers. Their lines appear in the transcript as **Human agent**, and your post-call flows and webhooks receive the whole conversation. This is on by default. To stop both at the handoff, turn off **Keep recording after a transfer** in the Privacy section of the agent editor.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-fix">Fix</span> **Agents complete a booking or lookup when the caller keeps talking**: when a caller confirms in two short bursts ("Sí… sí") or speaks while an action is in progress, the agent runs the action once and tells the caller it is done only once it has run.
+
+- <span className="cl-tag cl-fix">Fix</span> **Agents answer promptly when a caller pauses mid-sentence**: when a caller pauses briefly and then carries on, the agent now answers as soon as they finish.
+
+- <span className="cl-tag cl-fix">Fix</span> **Calls that wait in the queue run your flows**: calls answered after waiting in the queue now run your pre-call and post-call flows like any other call.
+
+- <span className="cl-tag cl-fix">Fix</span> **Call durations show correctly in the call list**: calls that lasted 0 seconds now show `0:00`, and calls with no recorded duration show none.
+
+- <span className="cl-tag cl-fix">Fix</span> **Concurrency alerts only when they are useful**: projects with a one-call concurrency limit no longer get "calls on hold" or "calls rejected" alerts about it, and the "calls on hold" alert shows the right number of waiting calls.
+
+### Agents and conversational paths
+
+- <span className="cl-tag cl-feature">Feature</span> **Run agents on ElevenLabs' realtime voice models**: agents without a conversational path can now use ElevenLabs' realtime models, Max or Mini, with any voice from the ElevenLabs voice library. The voice picker lets you browse the library by language and accent. These agents answer right after using a tool.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Change the workflow of a workflow node**: in a conversational path, click the workflow card of a workflow node to pick a different one, without deleting the node and creating it again.
+
+- <span className="cl-tag cl-fix">Fix</span> **"Always run" post-call flows run after every call**: post-call flows set to **Always run** in a conversational path now run after every call, including when the caller hangs up or the call is transferred.
+
+- <span className="cl-tag cl-fix">Fix</span> **More dependable confirmations on conversational paths**: agents on a conversational path are more dependable about confirming a booking or other action only once it has run. They also use the details a lookup already returned instead of asking the caller again.
+
+- <span className="cl-tag cl-fix">Fix</span> **The voice picker highlights your agent's current voice**: when you open the voice picker, the voice your agent is using is now marked in the list.
+
+### Dashboard and API
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Find any project from the project switcher**: the search in the project switcher now finds any of your projects, not only the ones already shown in the list. Developers can search projects by name with the new `search` parameter on `GET /v1/project/`.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **The API reference covers billing, call statistics and phone number purchase**: it now documents how to buy, change or cancel a plan, manage payment methods, list invoices, read call statistics and buy phone numbers through the API.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **See only the permissions you can grant when creating an API key**: the API key creation modal now offers only the permissions your role allows, so the key you configure is the key you get.
+
+</Update>
+<Update label="November 10, 2026" description="Conversational paths" tags={["Fixes"]}>
+
+## More dependable conversational paths, and calls that carry on through releases
+
+- <span className="cl-tag cl-fix">Fix</span> **See what you'll actually be charged on the plans page**: the next payment on the plans page now includes your coupon discount and tax, matching the next invoice in Settings → Subscription.
+
+### Calls
+
+- <span className="cl-tag cl-fix">Fix</span> **Agents confirm a booking only once it has gone through**: agents with conversational paths now complete a booking or other action the caller confirmed, even if the caller keeps talking, and tell the caller it is done only once it has run.
+
+- <span className="cl-tag cl-fix">Fix</span> **Transfers and hang-ups go through when the caller keeps talking**: agents with conversational paths now transfer or hang up even when the caller says "vale" or "adiós" right after the agent's transfer announcement or goodbye.
+
+- <span className="cl-tag cl-fix">Fix</span> **Agents say only what is meant for the caller during an action**: when a caller speaks while the agent is booking or running an action, the agent keeps to the language of the conversation and says only what is meant for the caller.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Calls in progress carry on when we release a new version**: ongoing calls now continue to their end while a new version rolls out, and new calls are answered throughout.
+
+</Update>
+<Update label="November 3, 2026" description="400 numbers" tags={["New features", "Fixes"]}>
+
+## 400 numbers for commercial calls, and more dependable calls
+
+- <span className="cl-tag cl-feature">Feature</span> **Buy 400 numbers for commercial calls**: the buy flow now offers 400 numbers, the numbering Spanish rules require for commercial calls. Pick **Commercial (400)** in the new **Prefix** dropdown, which also lists each province with its landline prefixes. 400 numbers only make outbound calls and need no province document. Developers can list them through the API with `number_type=commercial_400`.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Add numbers in a new province with only that province's invoice**: verification now works per province. When you buy numbers in a province your project has not verified yet, the buy flow asks only for that province's invoice, and the signed document is needed only the first time your project is verified. Numbers in provinces you have already verified are charged and activated right away.
+
+### Calls
+
+- <span className="cl-tag cl-fix">Fix</span> **Calls keep working when Gemini has trouble**: after a Gemini error, new calls switch to Grok, and conversational paths keep moving between steps.
+
+- <span className="cl-tag cl-fix">Fix</span> **Early hang-ups end as normal hang-ups**: when a caller hangs up in the first seconds of a call, or right as the line closes, the call now ends as a normal hang-up and runs your post-call flows.
+
+- <span className="cl-tag cl-fix">Fix</span> **Agents with Grok voices follow conversational paths precisely**: they now say "Frase exacta" lines word for word, and confirm an appointment only once the booking has run.
+
+- <span className="cl-tag cl-fix">Fix</span> **Recordings start with the call at busy moments**: call recordings now start on time when many calls begin at the same moment.
+
+</Update>
+<Update label="October 27, 2026" description="Invoice and call fixes" tags={["Fixes"]}>
+
+## Clearer upcoming invoices and more natural call openings and pauses
+
+- <span className="cl-tag cl-fix">Fix</span> **See coupon discounts and tax on your next invoice**: the upcoming invoice in Settings → Subscription now shows your coupon discount and tax, so the amounts add up to the total due. Developers get the same discount and tax amounts from the upcoming invoice endpoint.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-fix">Fix</span> **Agents with Grok voices greet callers as configured**: agents that use Grok voices now say their configured greeting when a call starts, and the call log shows "Greeting Sent" only when the caller heard it.
+
+- <span className="cl-tag cl-fix">Fix</span> **Agents stay natural when the caller goes quiet**: when a caller pauses, for example after saying goodbye, the agent keeps to the language of the conversation and says only what is meant for the caller. Agents also wait for a lookup to finish before they answer.
+
+</Update>
+<Update label="October 20, 2026" description="Private plans" tags={["New features"]}>
+
+## Private plans made for your project
+
+- <span className="cl-tag cl-feature">Feature</span> **See and buy the private plan prepared for your project**: a project can now have its own private plan, with its own price and limits, that only that project can see and buy. It appears on the plans page next to the standard plans, marked with a **Custom plan** badge, and your subscription settings show its price and limits like any other plan. A plan billed only monthly says so under its price. Developers can list a project's private plans through the API.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Get a warning before you leave a private plan**: upgrading, downgrading, or cancelling from a private plan now shows a notice before you confirm. While the plan is still offered to your project, you can switch back to it from the plans page.
+
+</Update>
 <Update label="October 9, 2026" description="MCP sign-in" tags={["New features"]}>
 
 ## Sign in to the Diga MCP server with your account
