@@ -97,11 +97,11 @@ rss: true
 
 ### Dashboard and API
 
-- <span className="cl-tag cl-improvement">Improvement</span> **Find any project from the project switcher**: the search in the project switcher now finds any of your projects, not only the ones already shown in the list. Developers can search projects by name with the new `search` parameter on `GET /v1/project/`.
-
 - <span className="cl-tag cl-improvement">Improvement</span> **The API reference covers billing, call statistics and phone number purchase**: it now documents how to buy, change or cancel a plan, manage payment methods, list invoices, read call statistics and buy phone numbers through the API.
 
 - <span className="cl-tag cl-improvement">Improvement</span> **See only the permissions you can grant when creating an API key**: the API key creation modal now offers only the permissions your role allows, so the key you configure is the key you get.
+
+- <span className="cl-tag cl-fix">Fix</span> **The project switcher finds all your projects**: searching in the project switcher now finds any of your projects, including the ones not shown in the list. Developers can search projects by name with the new `search` parameter on `GET /v1/project/`.
 
 </Update>
 <Update label="November 10, 2026" description="Conversational paths" tags={["Fixes"]}>
