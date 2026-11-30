@@ -126,7 +126,10 @@ rss: true
 ## Números 400 para llamadas comerciales y llamadas más fiables
 
 - <span className="cl-tag cl-feature">Nueva</span> **Compra números 400 para llamadas comerciales**: el flujo de compra ofrece ahora números 400, la numeración que la normativa española exige para las llamadas comerciales. Elige **Comercial (400)** en el nuevo desplegable **Prefijo**, que también lista cada provincia con sus prefijos fijos. Los números 400 solo hacen llamadas salientes y no necesitan documento de provincia. Los desarrolladores pueden listarlos mediante la API con `number_type=commercial_400`.
-  {/* screenshot */}
+
+  <Frame>
+    <img src="/images/changelog/comprar-numeros-400.png" alt="Captura de pantalla del diálogo de compra de números de teléfono en Diga con el filtro de prefijo Comercial (400)" />
+  </Frame>
 
 - <span className="cl-tag cl-improvement">Mejora</span> **Añade números en una provincia nueva solo con la factura de esa provincia**: la verificación funciona ahora por provincia. Al comprar números en una provincia que tu proyecto aún no ha verificado, el flujo de compra pide solo la factura de esa provincia, y el documento firmado solo hace falta la primera vez que se verifica tu proyecto. Los números de provincias que ya has verificado se cobran y se activan al momento.
 

@@ -126,7 +126,10 @@ rss: true
 ## 400 numbers for commercial calls, and more dependable calls
 
 - <span className="cl-tag cl-feature">Feature</span> **Buy 400 numbers for commercial calls**: the buy flow now offers 400 numbers, the numbering Spanish rules require for commercial calls. Pick **Commercial (400)** in the new **Prefix** dropdown, which also lists each province with its landline prefixes. 400 numbers only make outbound calls and need no province document. Developers can list them through the API with `number_type=commercial_400`.
-  {/* screenshot */}
+
+  <Frame>
+    <img src="/images/changelog/comprar-numeros-400.png" alt="Screenshot of the phone number purchase dialog in Diga with the Commercial (400) prefix filter applied" />
+  </Frame>
 
 - <span className="cl-tag cl-improvement">Improvement</span> **Add numbers in a new province with only that province's invoice**: verification now works per province. When you buy numbers in a province your project has not verified yet, the buy flow asks only for that province's invoice, and the signed document is needed only the first time your project is verified. Numbers in provinces you have already verified are charged and activated right away.
 
