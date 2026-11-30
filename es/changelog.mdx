@@ -4,6 +4,149 @@ description: "Registro de actualizaciones y mejoras de la plataforma Diga"
 rss: true
 ---
 
+<Update label="1 de diciembre de 2026" description="WhatsApp" tags={["Nuevas features", "Mejoras"]}>
+
+## Tus agentes ya responden por WhatsApp
+
+<span className="cl-tag cl-feature">Nueva</span> **El mismo agente que atiende tus llamadas ya puede responder los mensajes de WhatsApp de tus clientes.** Usa el mismo prompt o camino conversacional, las mismas herramientas y las mismas bases de conocimiento, adaptados a una conversación escrita.
+
+<Frame>
+  <iframe
+    className="w-full aspect-video rounded-xl"
+    src="https://www.youtube.com/embed/sTCpztduOM4"
+    title="Whatsapp ya está en Diga"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+    allowFullScreen
+  ></iframe>
+</Frame>
+
+- **Conecta tu número de WhatsApp Business**: vincula un número a través de Meta o envía un enlace de conexión a quien lo gestiona. También puedes conectar un número que ya usas en la app WhatsApp Business: sigue funcionando en tu móvil mientras el agente responde en él, y tú eliges a qué contactos responde el agente. Consulta [Conectar un número](/es/whatsapp/conectar-numero).
+
+- **Elige qué agente responde en cada número**: asigna cualquier agente o versión a un número, o elige los números de WhatsApp de un agente al publicarlo, junto a sus números de llamadas. En cada número puedes configurar los tiempos de las respuestas, de los traspasos a personas y del cierre de conversaciones inactivas. Consulta [Ajustes del número](/es/whatsapp/ajustes).
+
+- **Toma el control de una conversación cuando quieras**: sigue todas las conversaciones en **Registros de mensajes**, que se actualizan en directo. Toma cualquiera para responder tú, envía imágenes, vídeos, documentos y audios, y devuélvela al agente. Consulta [Conversaciones](/es/whatsapp/conversaciones).
+
+- **Tu agente entiende notas de voz, imágenes y documentos**: el agente escucha las notas de voz y lee las imágenes y los documentos que envían tus contactos, y tú puedes reproducirlos y verlos en la conversación.
+
+- **Inicia conversaciones con plantillas**: crea y edita plantillas en un editor con vista previa en directo, con una cabecera con imagen, vídeo o documento, variables, un pie y botones, y después fíltralas, búscalas y bórralas en bloque. Consulta [Plantillas](/es/whatsapp/plantillas).
+
+- **Vigila el estado de cada número**: cada número muestra su estado, su calificación de calidad y su límite de mensajes de Meta, y cuando está limitado, en riesgo, bloqueado o desconectado, una alerta indica el motivo de Meta y el siguiente paso.
+
+Empieza por la [introducción a WhatsApp](/es/whatsapp/introduccion).
+
+### Caminos conversacionales
+
+- <span className="cl-tag cl-feature">Nueva</span> **Inserta un nodo en mitad de una rama**: pasa el cursor por la conexión entre dos nodos y haz clic en `+` para añadir entre ellos un nodo de conversación, de herramienta, de flujo o de transferencia. La rama conserva su condición original.
+
+  <Frame>
+    <img src="/images/changelog/insertar-nodo-en-rama.png" alt="Captura de pantalla del editor de caminos conversacionales en Diga con el botón para insertar un nodo en mitad de una rama" />
+  </Frame>
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Los caminos conversacionales grandes se abren, se recorren y se editan más rápido**: el editor responde con fluidez en caminos con muchos nodos, al abrirlos, al moverte por el lienzo y al escribir en un nodo.
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Haz zoom con el teclado y oriéntate con un minimapa**: `Ctrl/Cmd` con `+`, `-` y `0` acerca, aleja y ajusta ahora la vista del editor, y un nuevo botón de la barra de herramientas muestra u oculta un minimapa del camino. Los nodos y los botones de la barra de herramientas muestran el cursor de mano donde puedes hacer clic.
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Las condiciones vacías se muestran como la rama por defecto**: una rama sin condición aparece ahora como **Por defecto**, y el campo de condición sugiere cómo escribir una. Aparece un aviso cuando un nodo tiene más de una rama por defecto.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Haz clic en una rama para seleccionarla**: una rama seleccionada resalta su línea, pone su condición por delante de las demás y muestra de qué nodo sale y a cuál llega.
+
+### Flujos
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los flujos funcionan sea cual sea tu nombre**: los proyectos pueden usar flujos ahora aunque el nombre de la persona que los configura contenga un punto o una barra, como «Dpto. Técnico».
+
+</Update>
+<Update label="24 de noviembre de 2026" description="Grabación tras una transferencia" tags={["Nuevas features", "Correcciones"]}>
+
+## Grabación tras una transferencia, voces en tiempo real de ElevenLabs y llamadas más fiables
+
+### Llamadas
+
+- <span className="cl-tag cl-feature">Nueva</span> **Conserva la grabación y la transcripción tras una transferencia a una persona**: cuando un agente transfiere una llamada añadiendo a una persona, la grabación y la transcripción continúan ahora después de que esa persona responda. Sus intervenciones aparecen en la transcripción como **Agente humano**, y tus flujos posteriores a la llamada y tus webhooks reciben la conversación completa. Está activado por defecto. Para detener ambas en el momento del traspaso, desactiva **Seguir grabando tras una transferencia** en la sección Privacidad del editor del agente.
+
+  <Frame>
+    <img src="/images/changelog/seguir-grabando-tras-transferencia.png" alt="Captura de pantalla de los ajustes de privacidad de un agente en Diga con la opción «Seguir grabando tras una transferencia» activada" />
+  </Frame>
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Las llamadas se actualizan en directo**: las llamadas se actualizan ahora en el panel a medida que cambian de estado.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los agentes completan una reserva o consulta cuando la persona que llama sigue hablando**: cuando quien llama confirma en dos tiempos («Sí… sí») o habla mientras hay una acción en curso, el agente ejecuta la acción una sola vez y le dice que está hecha solo cuando se ha ejecutado.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los agentes responden sin demora cuando la persona que llama hace una pausa a mitad de frase**: cuando quien llama hace una pausa breve y después continúa, el agente responde ahora en cuanto termina.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Las llamadas que esperan en la cola ejecutan tus flujos**: las llamadas atendidas tras esperar en la cola ejecutan ahora tus flujos previos y posteriores a la llamada como cualquier otra llamada.
+
+- <span className="cl-tag cl-fix">Corrección</span> **La duración de las llamadas se muestra bien en la lista de llamadas**: las llamadas que duraron 0 segundos muestran ahora `0:00`, y las llamadas sin duración registrada no muestran ninguna.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Alertas de concurrencia solo cuando son útiles**: los proyectos con un límite de concurrencia de una llamada ya no reciben alertas de «llamadas en espera» o «llamadas rechazadas» por ese motivo, y la alerta de «llamadas en espera» muestra el número correcto de llamadas que esperan.
+
+### Agentes y caminos conversacionales
+
+- <span className="cl-tag cl-feature">Nueva</span> **Usa los modelos de voz en tiempo real de ElevenLabs en tus agentes**: los agentes sin camino conversacional pueden usar ahora los modelos en tiempo real de ElevenLabs, Max o Mini, con cualquier voz de la biblioteca de voces de ElevenLabs. El selector de voces te permite explorar la biblioteca por idioma y acento. Estos agentes responden justo después de usar una herramienta.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Cambia el flujo de un nodo de flujo**: en un camino conversacional, haz clic en la tarjeta del flujo de un nodo de flujo para elegir otro, sin borrar el nodo y volver a crearlo.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los flujos posteriores a la llamada con «Ejecutar siempre» se ejecutan tras cada llamada**: los flujos posteriores a la llamada configurados como **Ejecutar siempre** en un camino conversacional se ejecutan ahora tras cada llamada, también cuando la persona que llama cuelga o la llamada se transfiere.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Confirmaciones más fiables en los caminos conversacionales**: los agentes con caminos conversacionales confirman de forma más fiable una reserva u otra acción solo cuando se ha ejecutado. Además, usan los datos que una consulta ya ha devuelto en lugar de volver a pedírselos a la persona que llama.
+
+- <span className="cl-tag cl-fix">Corrección</span> **El selector de voces resalta la voz actual de tu agente**: al abrir el selector de voces, la voz que usa tu agente aparece ahora marcada en la lista.
+
+### Panel y API
+
+- <span className="cl-tag cl-improvement">Mejora</span> **La referencia de la API cubre la facturación, las estadísticas de llamadas y la compra de números**: ahora documenta cómo contratar, cambiar o cancelar un plan, gestionar métodos de pago, listar facturas, consultar estadísticas de llamadas y comprar números de teléfono mediante la API.
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Consulta solo los permisos que puedes conceder al crear una clave de API**: el modal de creación de claves de API ofrece ahora solo los permisos que tu rol permite, de modo que la clave que configuras es la clave que obtienes.
+
+- <span className="cl-tag cl-fix">Corrección</span> **El selector de proyectos encuentra todos tus proyectos**: la búsqueda del selector de proyectos encuentra ahora cualquiera de tus proyectos, también los que no aparecían en la lista. Los desarrolladores pueden buscar proyectos por nombre con el nuevo parámetro `search` de `GET /v1/project/`.
+
+</Update>
+<Update label="10 de noviembre de 2026" description="Caminos conversacionales" tags={["Correcciones"]}>
+
+## Caminos conversacionales más fiables y llamadas que siguen durante los lanzamientos
+
+- <span className="cl-tag cl-fix">Corrección</span> **Consulta en la página de planes lo que se te va a cobrar de verdad**: el próximo pago en la página de planes incluye ahora el descuento de tu cupón y los impuestos, y coincide con la próxima factura en Ajustes → Suscripción.
+
+### Llamadas
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los agentes confirman una reserva solo cuando se ha terminado de ejecutar**: los agentes con caminos conversacionales completan ahora la reserva u otra acción que la persona que llama ha confirmado, aunque siga hablando durante la ejecución de la herramienta, y le dicen que está hecha solo cuando se ha terminado de ejecutar.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Las transferencias y los cuelgues se completan aunque la persona que llama siga hablando**: los agentes con caminos conversacionales transfieren o cuelgan ahora incluso cuando quien llama dice «vale» o «adiós» justo después de que el agente anuncie la transferencia o se despida.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los agentes dicen solo lo que va dirigido a la persona que llama durante una acción**: cuando quien llama habla mientras el agente hace una reserva o ejecuta una acción, el agente mantiene el idioma de la conversación y dice solo lo que va dirigido a esa persona.
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Las llamadas en curso siguen cuando lanzamos una nueva versión**: las llamadas en curso continúan ahora hasta el final mientras se despliega una nueva versión, y las llamadas nuevas se atienden en todo momento.
+
+</Update>
+<Update label="3 de noviembre de 2026" description="Números 400" tags={["Nuevas features", "Correcciones"]}>
+
+## Números 400 para llamadas comerciales y llamadas más fiables
+
+- <span className="cl-tag cl-feature">Nueva</span> **Compra números 400 para llamadas comerciales**: el flujo de compra ofrece ahora números 400, la numeración que la normativa española exige para las llamadas comerciales. Elige **Comercial (400)** en el nuevo desplegable **Prefijo**, que también lista cada provincia con sus prefijos fijos. Los números 400 solo hacen llamadas salientes y no necesitan documento de provincia. Los desarrolladores pueden listarlos mediante la API con `number_type=commercial_400`.
+
+  <Frame>
+    <img src="/images/changelog/comprar-numeros-400.png" alt="Captura de pantalla del diálogo de compra de números de teléfono en Diga con el filtro de prefijo Comercial (400)" />
+  </Frame>
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Añade números en una provincia nueva solo con la factura de esa provincia**: la verificación funciona ahora por provincia. Al comprar números en una provincia que tu proyecto aún no ha verificado, el flujo de compra pide solo la factura de esa provincia, y el documento firmado solo hace falta la primera vez que se verifica tu proyecto. Los números de provincias que ya has verificado se cobran y se activan al momento.
+
+### Llamadas
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los cuelgues tempranos terminan como cuelgues normales**: cuando la persona que llama cuelga en los primeros segundos de la llamada, o justo cuando se cierra la línea, la llamada termina ahora como un cuelgue normal y ejecuta tus flujos posteriores a la llamada.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Las grabaciones empiezan con la llamada en momentos de mucha actividad**: las grabaciones de llamadas empiezan ahora a tiempo cuando muchas llamadas comienzan a la vez.
+
+</Update>
+<Update label="27 de octubre de 2026" description="Correcciones en facturas y llamadas" tags={["Correcciones"]}>
+
+## Próximas facturas más claras y pausas de llamada más naturales
+
+- <span className="cl-tag cl-fix">Corrección</span> **Consulta los descuentos por cupón y los impuestos de tu próxima factura**: la próxima factura en Ajustes → Suscripción muestra ahora el descuento de tu cupón y los impuestos, de modo que los importes cuadran con el total a pagar. Los desarrolladores obtienen los mismos importes de descuento e impuestos desde el endpoint de la próxima factura.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los agentes mantienen la naturalidad cuando la persona que llama se queda en silencio**: cuando quien llama hace una pausa, por ejemplo después de despedirse, el agente mantiene el idioma de la conversación y dice solo lo que va dirigido a esa persona. Además, los agentes esperan a que termine una consulta antes de responder.
+
+</Update>
 <Update label="9 de octubre de 2026" description="Inicio de sesión en MCP" tags={["Nuevas features"]}>
 
 ## Inicia sesión en el servidor MCP de Diga con tu cuenta
