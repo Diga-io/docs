@@ -70,7 +70,10 @@ rss: true
 ### Llamadas
 
 - <span className="cl-tag cl-feature">Nueva</span> **Conserva la grabación y la transcripción tras una transferencia a una persona**: cuando un agente transfiere una llamada añadiendo a una persona, la grabación y la transcripción continúan ahora después de que esa persona responda. Sus intervenciones aparecen en la transcripción como **Agente humano**, y tus flujos posteriores a la llamada y tus webhooks reciben la conversación completa. Está activado por defecto. Para detener ambas en el momento del traspaso, desactiva **Seguir grabando tras una transferencia** en la sección Privacidad del editor del agente.
-  {/* screenshot */}
+
+  <Frame>
+    <img src="/images/changelog/seguir-grabando-tras-transferencia.png" alt="Captura de pantalla de los ajustes de privacidad de un agente en Diga con la opción «Seguir grabando tras una transferencia» activada" />
+  </Frame>
 
 - <span className="cl-tag cl-fix">Corrección</span> **Los agentes completan una reserva o consulta cuando la persona que llama sigue hablando**: cuando quien llama confirma en dos tiempos («Sí… sí») o habla mientras hay una acción en curso, el agente ejecuta la acción una sola vez y le dice que está hecha solo cuando se ha ejecutado.
 

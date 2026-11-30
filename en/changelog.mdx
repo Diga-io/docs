@@ -70,7 +70,10 @@ rss: true
 ### Calls
 
 - <span className="cl-tag cl-feature">Feature</span> **Keep the recording and transcript after a transfer to a person**: when an agent transfers a call by adding a person to it, the recording and transcript now continue after that person answers. Their lines appear in the transcript as **Human agent**, and your post-call flows and webhooks receive the whole conversation. This is on by default. To stop both at the handoff, turn off **Keep recording after a transfer** in the Privacy section of the agent editor.
-  {/* screenshot */}
+
+  <Frame>
+    <img src="/images/changelog/seguir-grabando-tras-transferencia.png" alt="Screenshot of an agent's privacy settings in Diga with the option to keep recording after a transfer turned on" />
+  </Frame>
 
 - <span className="cl-tag cl-fix">Fix</span> **Agents complete a booking or lookup when the caller keeps talking**: when a caller confirms in two short bursts ("Sí… sí") or speaks while an action is in progress, the agent runs the action once and tells the caller it is done only once it has run.
 
