@@ -4,31 +4,35 @@ description: "Release notes and platform improvements for Diga"
 rss: true
 ---
 
-<Update label="December 1, 2026" description="WhatsApp number settings" tags={["New features", "Improvements"]}>
+<Update label="December 1, 2026" description="WhatsApp" tags={["New features", "Improvements"]}>
 
-## More control over your WhatsApp numbers and templates, and a faster conversational paths editor
+## Your agents now answer on WhatsApp
 
-- <span className="cl-tag cl-fix">Fix</span> **Workflows work whatever your name contains**: projects can now use workflows when the name of the person setting them up contains a dot or a slash, such as "Dpto. Técnico".
+<span className="cl-tag cl-feature">Feature</span> **The same agent that handles your calls can now answer your customers' WhatsApp messages.** It uses the same prompt or conversational path, the same tools and the same knowledge bases, adapted to a written conversation.
 
-### WhatsApp
+<Frame>
+  <iframe
+    className="w-full aspect-video rounded-xl"
+    src="https://www.youtube.com/embed/sTCpztduOM4"
+    title="Whatsapp ya está en Diga"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+    allowFullScreen
+  ></iframe>
+</Frame>
 
-- <span className="cl-tag cl-feature">Feature</span> **Choose who your agent answers on a number you also use in the WhatsApp Business app**: have the agent answer everyone, only contacts not saved in your phone, or only saved ones. You can also exclude specific contacts, keep the agent out of chats you wrote in recently, and import the app's chats only if you want to. On any WhatsApp number, you can add a signature to the agent's messages so contacts can tell the agent from you.
-  {/* screenshot */}
+- **Connect your WhatsApp Business number**: link a number through Meta, or send a connect link to whoever owns it. You can also connect a number you already use in the WhatsApp Business app: it keeps working on your phone while the agent answers on it too, and you choose which contacts the agent answers. See [Connect a Number](/en/whatsapp/connect-number).
 
-- <span className="cl-tag cl-feature">Feature</span> **Choose an agent's WhatsApp numbers when you publish it**: the **Publish agent** and **Edit phone numbers** modal now has a **WhatsApp number** tab next to **Call number**. Pick one or more of your connected WhatsApp numbers, and see a warning when another agent answers a number you chose. An agent can be published with only a WhatsApp number.
-  {/* screenshot */}
+- **Choose which agent answers on each number**: assign any agent or version to a number, or pick an agent's WhatsApp numbers when you publish it, next to its call numbers. On each number you can set the timings for replies, handovers to people and closing inactive conversations. See [Number Settings](/en/whatsapp/settings).
 
-- <span className="cl-tag cl-feature">Feature</span> **Create and edit WhatsApp templates in a full editor with a live preview**: build a template step by step with an image, video or document header, variables with their examples, a footer and buttons (website, call, quick reply, copy code), and see how it will look in WhatsApp as you write. Opening a template shows its preview and status, and **Edit** takes you to the editor.
-  {/* screenshot */}
+- **Take over a conversation whenever you want**: follow every conversation in **Messages logs**, which update live. Take over any of them to answer yourself, send images, videos, documents and audio, and hand it back to the agent. See [Conversations](/en/whatsapp/conversations).
 
-- <span className="cl-tag cl-improvement">Improvement</span> **See why Meta limits or blocks a number, and what to do about it**: each WhatsApp number's page now shows its connection, quality rating and messaging limit, when Diga last checked with Meta, and a button to check again. When a number is limited, at risk, blocked or disconnected, an alert gives Meta's reason and the next step. On the same page you can set, for each number, the timings for replies, handovers to people and closing inactive conversations.
-  {/* screenshot */}
+- **Your agent understands voice notes, images and documents**: the agent hears the voice notes and reads the images and documents your contacts send, and you can play and view them in the conversation.
 
-- <span className="cl-tag cl-improvement">Improvement</span> **Assign any agent or version to a WhatsApp number**: the **Agent** field of a WhatsApp number now uses the same picker as call numbers, so you can choose any agent or version, drafts included. When you pick one that is not published, Diga asks you to confirm and publishes it for you when you save. The agent's other numbers answer with that version too.
+- **Start conversations with templates**: create and edit templates in an editor with a live preview, with an image, video or document header, variables, a footer and buttons, then filter, search and bulk delete them. See [Templates](/en/whatsapp/templates).
 
-- <span className="cl-tag cl-improvement">Improvement</span> **Filter, search and bulk delete templates**: the **Account templates** tab of a WhatsApp number now filters templates by status and category, searches them, and lets you delete several at once. Each template shows its message text, language and region, and a rejected template shows the reason.
+- **Keep an eye on each number's health**: each number shows its status, quality rating and messaging limit from Meta, and when a number is limited, at risk, blocked or disconnected, an alert gives Meta's reason and the next step.
 
-- <span className="cl-tag cl-improvement">Improvement</span> **Find and connect WhatsApp numbers from one page**: the WhatsApp numbers page now has a status filter, a search by number, and a warning on numbers with no agent assigned. A single **Connect number** button offers **Connect with Meta** or **Send a connect link**, and **Connect with Meta** also accepts numbers you use in the WhatsApp Business app.
+Start with the [introduction to WhatsApp](/en/whatsapp/introduction).
 
 ### Conversational paths
 
@@ -43,29 +47,14 @@ rss: true
 
 - <span className="cl-tag cl-fix">Fix</span> **Click a branch to select it**: a selected branch highlights its line, brings its condition in front of the others, and shows which node it goes from and to.
 
+### Workflows
+
+- <span className="cl-tag cl-fix">Fix</span> **Workflows work whatever your name contains**: projects can now use workflows when the name of the person setting them up contains a dot or a slash, such as "Dpto. Técnico".
+
 </Update>
-<Update label="November 24, 2026" description="WhatsApp Messages" tags={["New features", "Fixes"]}>
+<Update label="November 24, 2026" description="Recording after a transfer" tags={["New features", "Fixes"]}>
 
-## WhatsApp conversations in their own log, ElevenLabs realtime voices, and more dependable calls
-
-### WhatsApp
-
-- <span className="cl-tag cl-feature">Feature</span> **Browse your WhatsApp conversations in their own Messages log**: the sidebar has a new **Logs** section with Call logs and Messages logs side by side. In Messages logs you can filter by date, status and agent, search, export, and start a new conversation by sending a template. Call logs now lists calls only.
-  {/* screenshot */}
-
-- <span className="cl-tag cl-feature">Feature</span> **Connect a number you already use in the WhatsApp Business app**: the number keeps working in the app on your phone while your agent answers on it too. Replies you send from the phone appear in the conversation, and the agent stays quiet while you are answering. You can also choose whether the agent answers always or only as a backup after a few minutes.
-
-- <span className="cl-tag cl-feature">Feature</span> **Your agent understands voice notes, images and documents**: your WhatsApp agent can now hear the voice notes and read the images and documents your contacts send, and you can play and view them in the conversation.
-
-- <span className="cl-tag cl-feature">Feature</span> **Send files from a conversation you have taken over**: attach images, videos, documents and audio, with an optional caption on everything except audio. Developers can do the same through the API.
-
-- <span className="cl-tag cl-feature">Feature</span> **Create richer WhatsApp templates**: templates can now have an image, video or document header and buttons (quick reply, website, call, copy code). You can edit them and send them from Diga.
-
-- <span className="cl-tag cl-feature">Feature</span> **See the health of each WhatsApp number**: each number shows its status, quality rating and messaging limit from Meta. It also shows when it was connected and, if it lost its connection, since when.
-
-- <span className="cl-tag cl-improvement">Improvement</span> **Connect links last 7 days and connect one number**: the link you send a client to connect their WhatsApp number now works for 7 days and for exactly one number. An attempt that fails does not use it up. After connecting, your client sees whether the number works, and you get an email if it needs attention.
-
-- <span className="cl-tag cl-improvement">Improvement</span> **Conversations and calls update live**: WhatsApp conversations and calls now update in the dashboard as messages arrive and calls change status.
+## Recording after a transfer, ElevenLabs realtime voices, and more dependable calls
 
 ### Calls
 
@@ -74,6 +63,8 @@ rss: true
   <Frame>
     <img src="/images/changelog/seguir-grabando-tras-transferencia.png" alt="Screenshot of an agent's privacy settings in Diga with the option to keep recording after a transfer turned on" />
   </Frame>
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Calls update live**: calls now update in the dashboard as they change status.
 
 - <span className="cl-tag cl-fix">Fix</span> **Agents complete a booking or lookup when the caller keeps talking**: when a caller confirms in two short bursts ("Sí… sí") or speaks while an action is in progress, the agent runs the action once and tells the caller it is done only once it has run.
 

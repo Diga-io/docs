@@ -4,31 +4,35 @@ description: "Registro de actualizaciones y mejoras de la plataforma Diga"
 rss: true
 ---
 
-<Update label="1 de diciembre de 2026" description="Ajustes de números de WhatsApp" tags={["Nuevas features", "Mejoras"]}>
+<Update label="1 de diciembre de 2026" description="WhatsApp" tags={["Nuevas features", "Mejoras"]}>
 
-## Más control sobre tus números y plantillas de WhatsApp, y un editor de caminos conversacionales más rápido
+## Tus agentes ya responden por WhatsApp
 
-- <span className="cl-tag cl-fix">Corrección</span> **Los flujos funcionan sea cual sea tu nombre**: los proyectos pueden usar flujos ahora aunque el nombre de la persona que los configura contenga un punto o una barra, como «Dpto. Técnico».
+<span className="cl-tag cl-feature">Nueva</span> **El mismo agente que atiende tus llamadas ya puede responder los mensajes de WhatsApp de tus clientes.** Usa el mismo prompt o camino conversacional, las mismas herramientas y las mismas bases de conocimiento, adaptados a una conversación escrita.
 
-### WhatsApp
+<Frame>
+  <iframe
+    className="w-full aspect-video rounded-xl"
+    src="https://www.youtube.com/embed/sTCpztduOM4"
+    title="Whatsapp ya está en Diga"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+    allowFullScreen
+  ></iframe>
+</Frame>
 
-- <span className="cl-tag cl-feature">Nueva</span> **Elige a quién responde tu agente en un número que también usas en la app WhatsApp Business**: haz que el agente responda a todos, solo a los contactos que no tienes guardados en el móvil o solo a los guardados. También puedes excluir contactos concretos, mantener al agente fuera de los chats en los que has escrito hace poco e importar los chats de la app solo si quieres. En cualquier número de WhatsApp puedes añadir una firma a los mensajes del agente para que tus contactos distingan al agente de ti.
-  {/* screenshot */}
+- **Conecta tu número de WhatsApp Business**: vincula un número a través de Meta o envía un enlace de conexión a quien lo gestiona. También puedes conectar un número que ya usas en la app WhatsApp Business: sigue funcionando en tu móvil mientras el agente responde en él, y tú eliges a qué contactos responde el agente. Consulta [Conectar un número](/es/whatsapp/conectar-numero).
 
-- <span className="cl-tag cl-feature">Nueva</span> **Elige los números de WhatsApp de un agente al publicarlo**: el modal de **Publicar agente** y **Editar números de teléfono** tiene ahora una pestaña **Número de WhatsApp** junto a **Número de llamadas**. Elige uno o varios de tus números de WhatsApp conectados y verás un aviso cuando otro agente ya responda en un número que has elegido. Un agente puede publicarse solo con un número de WhatsApp.
-  {/* screenshot */}
+- **Elige qué agente responde en cada número**: asigna cualquier agente o versión a un número, o elige los números de WhatsApp de un agente al publicarlo, junto a sus números de llamadas. En cada número puedes configurar los tiempos de las respuestas, de los traspasos a personas y del cierre de conversaciones inactivas. Consulta [Ajustes del número](/es/whatsapp/ajustes).
 
-- <span className="cl-tag cl-feature">Nueva</span> **Crea y edita plantillas de WhatsApp en un editor completo con vista previa en directo**: crea una plantilla paso a paso con una cabecera con imagen, vídeo o documento, variables con sus ejemplos, un pie y botones (sitio web, llamada, respuesta rápida, copiar código), y ve cómo quedará en WhatsApp mientras escribes. Al abrir una plantilla ves su vista previa y su estado, y **Editar** te lleva al editor.
-  {/* screenshot */}
+- **Toma el control de una conversación cuando quieras**: sigue todas las conversaciones en **Registros de mensajes**, que se actualizan en directo. Toma cualquiera para responder tú, envía imágenes, vídeos, documentos y audios, y devuélvela al agente. Consulta [Conversaciones](/es/whatsapp/conversaciones).
 
-- <span className="cl-tag cl-improvement">Mejora</span> **Consulta por qué Meta limita o bloquea un número y qué hacer al respecto**: la página de cada número de WhatsApp muestra ahora su conexión, su calificación de calidad y su límite de mensajes, cuándo lo comprobó Diga con Meta por última vez y un botón para volver a comprobarlo. Cuando un número está limitado, en riesgo, bloqueado o desconectado, una alerta indica el motivo de Meta y el siguiente paso. En la misma página puedes configurar, para cada número, los tiempos de las respuestas, de los traspasos a personas y del cierre de conversaciones inactivas.
-  {/* screenshot */}
+- **Tu agente entiende notas de voz, imágenes y documentos**: el agente escucha las notas de voz y lee las imágenes y los documentos que envían tus contactos, y tú puedes reproducirlos y verlos en la conversación.
 
-- <span className="cl-tag cl-improvement">Mejora</span> **Asigna cualquier agente o versión a un número de WhatsApp**: el campo **Agente** de un número de WhatsApp usa ahora el mismo selector que los números de llamadas, así que puedes elegir cualquier agente o versión, borradores incluidos. Si eliges una versión sin publicar, Diga te pide confirmación y la publica por ti al guardar. Los demás números del agente también responden con esa versión.
+- **Inicia conversaciones con plantillas**: crea y edita plantillas en un editor con vista previa en directo, con una cabecera con imagen, vídeo o documento, variables, un pie y botones, y después fíltralas, búscalas y bórralas en bloque. Consulta [Plantillas](/es/whatsapp/plantillas).
 
-- <span className="cl-tag cl-improvement">Mejora</span> **Filtra, busca y borra plantillas en bloque**: en la pestaña **Plantillas de la cuenta** de un número de WhatsApp puedes ahora filtrar las plantillas por estado y categoría, buscarlas y borrar varias a la vez. Cada plantilla muestra el texto del mensaje, el idioma y la región, y una plantilla rechazada muestra el motivo.
+- **Vigila el estado de cada número**: cada número muestra su estado, su calificación de calidad y su límite de mensajes de Meta, y cuando está limitado, en riesgo, bloqueado o desconectado, una alerta indica el motivo de Meta y el siguiente paso.
 
-- <span className="cl-tag cl-improvement">Mejora</span> **Encuentra y conecta números de WhatsApp desde una sola página**: la página de números de WhatsApp tiene ahora un filtro por estado, una búsqueda por número y un aviso en los números sin agente asignado. Un único botón **Conectar número** ofrece **Conectar con Meta** o **Enviar un enlace de conexión**, y **Conectar con Meta** acepta también números que usas en la app WhatsApp Business.
+Empieza por la [introducción a WhatsApp](/es/whatsapp/introduccion).
 
 ### Caminos conversacionales
 
@@ -43,29 +47,14 @@ rss: true
 
 - <span className="cl-tag cl-fix">Corrección</span> **Haz clic en una rama para seleccionarla**: una rama seleccionada resalta su línea, pone su condición por delante de las demás y muestra de qué nodo sale y a cuál llega.
 
+### Flujos
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los flujos funcionan sea cual sea tu nombre**: los proyectos pueden usar flujos ahora aunque el nombre de la persona que los configura contenga un punto o una barra, como «Dpto. Técnico».
+
 </Update>
-<Update label="24 de noviembre de 2026" description="Mensajes de WhatsApp" tags={["Nuevas features", "Correcciones"]}>
+<Update label="24 de noviembre de 2026" description="Grabación tras una transferencia" tags={["Nuevas features", "Correcciones"]}>
 
-## Conversaciones de WhatsApp en su propio registro, voces en tiempo real de ElevenLabs y llamadas más fiables
-
-### WhatsApp
-
-- <span className="cl-tag cl-feature">Nueva</span> **Consulta tus conversaciones de WhatsApp en su propio registro de mensajes**: la barra lateral tiene una nueva sección **Registros**, con Registros de llamadas y Registros de mensajes uno junto al otro. En Registros de mensajes puedes filtrar por fecha, estado y agente, buscar, exportar e iniciar una conversación nueva enviando una plantilla. Registros de llamadas muestra ahora solo llamadas.
-  {/* screenshot */}
-
-- <span className="cl-tag cl-feature">Nueva</span> **Conecta un número que ya usas en la app WhatsApp Business**: el número sigue funcionando en la app de tu móvil mientras tu agente también responde en él. Las respuestas que envías desde el móvil aparecen en la conversación, y el agente no interviene mientras estás respondiendo. También puedes elegir si el agente responde siempre o solo como respaldo pasados unos minutos.
-
-- <span className="cl-tag cl-feature">Nueva</span> **Tu agente entiende notas de voz, imágenes y documentos**: tu agente de WhatsApp puede ahora escuchar las notas de voz y leer las imágenes y los documentos que envían tus contactos, y tú puedes reproducirlos y verlos en la conversación.
-
-- <span className="cl-tag cl-feature">Nueva</span> **Envía archivos desde una conversación de la que has tomado el control**: adjunta imágenes, vídeos, documentos y audios, con un pie de texto opcional en todos menos en los audios. Los desarrolladores pueden hacer lo mismo mediante la API.
-
-- <span className="cl-tag cl-feature">Nueva</span> **Crea plantillas de WhatsApp más completas**: las plantillas pueden tener ahora una cabecera con imagen, vídeo o documento y botones (respuesta rápida, sitio web, llamada, copiar código). Puedes editarlas y enviarlas desde Diga.
-
-- <span className="cl-tag cl-feature">Nueva</span> **Consulta el estado de cada número de WhatsApp**: cada número muestra su estado, su calificación de calidad y su límite de mensajes de Meta. También muestra cuándo se conectó y, si ha perdido la conexión, desde cuándo.
-
-- <span className="cl-tag cl-improvement">Mejora</span> **Los enlaces de conexión duran 7 días y conectan un solo número**: el enlace que envías a un cliente para conectar su número de WhatsApp funciona ahora durante 7 días y para un único número. Un intento fallido no lo gasta. Tras la conexión, tu cliente ve si el número funciona, y tú recibes un correo si necesita atención.
-
-- <span className="cl-tag cl-improvement">Mejora</span> **Las conversaciones y las llamadas se actualizan en directo**: las conversaciones de WhatsApp y las llamadas se actualizan ahora en el panel a medida que llegan mensajes y las llamadas cambian de estado.
+## Grabación tras una transferencia, voces en tiempo real de ElevenLabs y llamadas más fiables
 
 ### Llamadas
 
@@ -74,6 +63,8 @@ rss: true
   <Frame>
     <img src="/images/changelog/seguir-grabando-tras-transferencia.png" alt="Captura de pantalla de los ajustes de privacidad de un agente en Diga con la opción «Seguir grabando tras una transferencia» activada" />
   </Frame>
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Las llamadas se actualizan en directo**: las llamadas se actualizan ahora en el panel a medida que cambian de estado.
 
 - <span className="cl-tag cl-fix">Corrección</span> **Los agentes completan una reserva o consulta cuando la persona que llama sigue hablando**: cuando quien llama confirma en dos tiempos («Sí… sí») o habla mientras hay una acción en curso, el agente ejecuta la acción una sola vez y le dice que está hecha solo cuando se ha ejecutado.
 
