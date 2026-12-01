@@ -4,6 +4,28 @@ description: "Release notes and platform improvements for Diga"
 rss: true
 ---
 
+<Update label="December 1, 2026" description="Email Agents" tags={["New features", "Improvements"]}>
+
+## Your agents can now answer Outlook email
+
+### Email agents
+
+- <span className="cl-tag cl-feature">Feature</span> **Answer your Outlook mail with an agent**: Connect a mailbox in the new Mailboxes section, assign an agent, and set per-mailbox rules for which contacts it replies to and when. The agent reads the thread and responds as a reply-all — left in Drafts, sent right away, or sent after a delay.
+  {/* screenshot */}
+
+- <span className="cl-tag cl-feature">Feature</span> **Follow email conversations live and take over**: Every email thread appears in Messages logs and updates live. Take over any conversation to reply yourself, and hand it back to the agent when you are done.
+
+- <span className="cl-tag cl-feature">Feature</span> **HTTP tools receive the files a contact sends and can return files to attach**: Files a contact sends in an email are available to the agent's HTTP tools as signed links. Files those tools return can be attached to the reply.
+
+- <span className="cl-tag cl-feature">Feature</span> **Accept the Terms and Conditions when you create your account**: New accounts now include a required checkbox to accept the Terms and Conditions before continuing. The link opens in your language.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **The API now uses "conversation" for every channel**: Call `/v1/conversation` and read `conversation_id` in responses and webhooks. Permissions are now named `conversations.*` — for example `conversations.view`. The old `/v1/call` routes, `call_id` fields, and `calls.*` permission names keep working until 31 May 2027.
+
+- <span className="cl-tag cl-fix">Fix</span> **Reconnecting a service updates the existing connection**: Reconnect now updates the selected connection instead of creating a duplicate.
+
+- <span className="cl-tag cl-fix">Fix</span> **The Back and Next buttons in the WhatsApp template editor stay in view**: The buttons and step indicator now stay fixed at the bottom while you scroll through a long template form.
+
+</Update>
 <Update label="December 1, 2026" description="WhatsApp" tags={["New features", "Improvements"]}>
 
 ## Your agents now answer on WhatsApp
