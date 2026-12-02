@@ -23,8 +23,8 @@ A SIP trunk is an IP telephony connection that allows you to make and receive ca
 Before importing a custom number, make sure you have:
 
 <Steps>
-  <Step title="Number in E.164 format">
-    Your number must be in international E.164 format (e.g.: +34912345678)
+  <Step title="Your number as your provider uses it">
+    Diga does not require a specific format. Have the number written exactly as your SIP provider sends it on incoming calls (e.g.: +34912345678 or 912345678)
   </Step>
 
   <Step title="Configured SIP provider">
@@ -63,7 +63,7 @@ Outbound configuration (the SIP trunk credentials and the address) is **optional
 
 #### Phone Number
 
-The number you are importing in international E.164 format (e.g. `+34675897654`). This field also accepts a SIP user identifier (e.g. `user@domain.com`).
+The number you are importing, written exactly as your SIP provider sends it on incoming calls. Any format is accepted: international (e.g. `+34675897654`), national (e.g. `675897654`) or a SIP user identifier (e.g. `user@domain.com`). If it does not match what your provider sends, incoming calls will not reach your agent.
 
 #### Media encryption
 
@@ -195,12 +195,10 @@ Only the number itself is free in Diga. Call time still consumes your minutes in
 ### Error importing the number
 
 **Possible causes**:
-1. Incorrect number format (not E.164)
-2. The number is already imported in another project
-3. Invalid SIP credentials
+1. The number is already imported in another project
+2. Invalid SIP credentials
 
 **Solutions**:
-- Make sure to use E.164 format with + at the beginning
 - Verify that the number is not in use in another project
 - Confirm that the credentials are correct
 
