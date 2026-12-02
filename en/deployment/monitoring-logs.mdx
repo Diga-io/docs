@@ -36,6 +36,7 @@ Each log entry shows:
 | **Contact phone** | Customer or contact number |
 | **End reason** | How the call ended |
 | **Duration** | Total conversation time |
+| **Credits** | Credits the call consumed |
 | **Date** | Exact date and time of the call |
 | **Actions** | Link to view full details |
 
@@ -58,6 +59,14 @@ The **End reason** column tells you how each call ended:
 
   <Accordion title="User did not answer" icon="phone-missed">
     The contact did not answer the call.
+  </Accordion>
+
+  <Accordion title="Line busy" icon="phone-off">
+    The contact's line was busy, or they declined the call.
+  </Accordion>
+
+  <Accordion title="Call rejected" icon="ban">
+    The contact's line or carrier rejected the call, for example because the number doesn't exist or is out of service. The call logs show the SIP code.
   </Accordion>
 
   <Accordion title="Call error" icon="triangle-alert">
@@ -84,7 +93,7 @@ In the log header you'll see two indicators of your plan consumption:
 | Indicator | What it shows |
 |---|---|
 | **Live · X/Y concurrent calls** | Calls in progress right now against your plan's cap. If the cap is exceeded, the indicator flags the **overlimit** calls |
-| **Min left: X/Y** | The minutes left in your plan. Hover over it to see when they reset |
+| **Credits left: X/Y** | The credits left in your plan. Hover over it to see roughly how many minutes on Gemini they're worth and when they reset. If you're using extra credits, the indicator shows how many so far |
 
 Both indicators link to [Settings > Usage](/en/platform/usage), where you get the full breakdown.
 
@@ -103,6 +112,7 @@ At the top you will find:
 - **Agent**: Name of the agent that handled it
 - **Type**: Whether it was inbound or outbound
 - **Duration**: Total conversation time
+- **Credits**: Credits the call consumed, with their breakdown: the call minutes on the agent's model and, on outbound calls, the dial attempt
 
 ### Contact Information
 
