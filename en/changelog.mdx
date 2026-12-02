@@ -4,6 +4,45 @@ description: "Release notes and platform improvements for Diga"
 rss: true
 ---
 
+<Update label="December 8, 2026" description="Credits" tags={["New features", "Improvements"]}>
+
+## Your account balance, usage and billing now work in credits
+
+### Credits
+
+- <span className="cl-tag cl-feature">Feature</span> **See your credit balance and usage across the dashboard**: the Usage page, Subscription settings, sidebar and call log now all show your balance in credits—how many are included, used and rolled over—alongside approximately how many Gemini minutes or WhatsApp conversations those credits represent. The Usage page adds a daily credit chart with a breakdown by call type and AI usage in flows, plus a projection to your renewal date.
+
+- <span className="cl-tag cl-feature">Feature</span> **See the credits each call used in the call log**: the call log and call detail now show how many credits each call consumed, broken down by voice time, outbound dial attempts and WhatsApp replies, so you can see at a glance what drove your balance.
+
+- <span className="cl-tag cl-feature">Feature</span> **Compare plans, voice models and AI usage in credits**: the plans page and plan-change modals compare options by included credits and price per extra credit. The rates table in Subscription settings shows each voice model and AI model with its credit cost, converted to euros at your plan's rate. The model picker in the agent editor shows the credit cost per minute for each voice model.
+
+### Calls
+
+- <span className="cl-tag cl-feature">Feature</span> **Choose which number shows when you transfer a call by SIP Invite**: a new "Number shown" setting in the transfer tool and transfer path node lets you pick whether the destination sees your agent's number or the caller's number.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **Busy and rejected outbound calls appear in the call log**: outbound calls that reach a busy signal or are rejected now appear in the call log alongside answered calls.
+
+- <span className="cl-tag cl-fix">Fix</span> **Zoom controls on call recordings respond across their full area**: the zoom in, zoom out and reset buttons below the waveform on call details now respond to clicks anywhere on the button.
+
+### WhatsApp
+
+- <span className="cl-tag cl-improvement">Improvement</span> **WhatsApp notifications show readable text**: notifications about your WhatsApp numbers and template status now show the message text instead of internal codes.
+
+- <span className="cl-tag cl-fix">Fix</span> **All your templates load reliably**: the template list now loads all pages of your templates, even when the WhatsApp API does not return a total page count.
+
+- <span className="cl-tag cl-fix">Fix</span> **Template editor navigation stays in view on long forms**: the Back and Next buttons and step indicator remain fixed at the bottom of the template editor while you scroll through a longer template.
+
+### Dashboard
+
+- <span className="cl-tag cl-fix">Fix</span> **"Select all" in a list acts on every row you selected**: in the calls, knowledge bases and integrations lists, selecting all and running a bulk action now applies to every row you marked, across all pages.
+
+- <span className="cl-tag cl-fix">Fix</span> **Creating a knowledge base shows the result**: submitting a new knowledge base now confirms when it succeeds and shows an error when it does not. The option is also hidden for roles without permission to create knowledge bases.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **New users accept the Terms and Conditions during onboarding**: the first step of onboarding now includes a required checkbox for the Terms and Conditions. Continue stays disabled until the box is checked.
+
+- <span className="cl-tag cl-fix">Fix</span> **The Conversations page, analytics and AI Copilot always appear in the navigation**: these sections now remain accessible to all users who have permission for them.
+
+</Update>
 <Update label="December 1, 2026" description="WhatsApp" tags={["New features", "Improvements"]}>
 
 ## Your agents now answer on WhatsApp
