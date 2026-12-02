@@ -56,8 +56,9 @@ Para habilitar la transferencia en tu agente:
 2. Ve a la pestaña **Herramientas**
 3. Activa la herramienta **Transferir**
 4. Configura la herramienta. Puedes definir:
-    - **Número de redirección**: El número al que se transferirá la llamada.
-    - **Extensión de redirección**: Si usas un sistema PBX, puedes definir una extensión interna. En el caso de que no indiques número de redirección, la extensión se realizará con ese mismo número.
+    - **Número o extensión de redirección**: El número de teléfono (por ejemplo `+34612345678`) o, si usas un sistema PBX, la extensión interna (por ejemplo `123`) a la que se transfiere la llamada.
+    - **Tipo de transferencia**: **SIP Invite** (por defecto) hace que tu agente llame al destino y lo añada a la llamada. **SIP Refer** entrega la llamada a tu proveedor de telefonía; solo funciona con tus propios números importados.
+    - **Número mostrado**: Con SIP Invite, elige qué número ve quien descuelga: el número de tu agente (por defecto) o el número de la persona que habla con tu agente. Si ese número está oculto o no se conoce, ve el número de tu agente.
     - **Descripción de transferencia**: Explicación de cuándo el agente debe usar la herramienta
 
 
