@@ -23,10 +23,10 @@ Diga offers five plans to suit different needs:
 
 <CardGroup cols={2}>
   <Card title="Free" icon="gift">
-    Ideal for **trying out the platform** with no commitment. Includes limited minutes for your first tests.
+    Ideal for **trying out the platform** with no commitment. Includes limited credits for your first tests.
   </Card>
   <Card title="Basic" icon="rocket">
-    For projects in the **launch phase** that need more minutes and storage.
+    For projects in the **launch phase** that need more credits and storage.
   </Card>
   <Card title="Pro" icon="briefcase">
     The **most popular** plan. For teams in production with higher call volume.
@@ -46,8 +46,8 @@ Diga offers five plans to suit different needs:
 
 Each plan differs in these features:
 
-- **Included minutes** per month
-- **Price per extra minute**, once the included ones are used up
+- **Included credits** per month
+- **Price per extra credit**, once the included ones are used up
 - **Concurrent calls** allowed
 - **[Use of Melo](/en/platform/melo)**, your weekly AI assistant quota
 - **RAG Storage**, the space for your agents' [knowledge bases](/en/build/knowledge-bases)
@@ -55,12 +55,36 @@ Each plan differs in these features:
 - **Support** included
 
 <Info>
-Included minutes are allocated **monthly**, on both monthly and annual billing.
+Included credits are allocated **monthly**, on both monthly and annual billing.
 </Info>
 
 <Note>
 Check the exact figures for each plan on the [pricing page](https://www.diga.io/pricing), where they're always up to date. To see how much of your plan limits you've used, go to [Settings > Usage](/en/platform/usage).
 </Note>
+
+## Credits and rates
+
+Usage in Diga is measured in **credits**. Each plan includes a number of credits per month, and calls, WhatsApp replies and the AI steps in your flows consume them.
+
+Each item costs **the same credits on every plan**. What changes from one plan to another is the price of each credit.
+
+| Item | Credits |
+|---|---|
+| Voice call on **Gemini** | 7 per minute |
+| Voice call on **GPT-Live** | 12 per minute |
+| Voice call on **Grok** | 14 per minute |
+| Voice call on **ElevenLabs Max** | 21 per minute |
+| Voice call on **ElevenLabs Mini** | 14 per minute |
+| **WhatsApp** | 1 per agent reply |
+| **Outbound call** | 1 per dial attempt, answered or not |
+| **AI in flows** | Based on the tokens each step uses, or per image for image models |
+
+- **Voice calls**: charged by the call's duration and the agent's model. Each call's total is rounded up to 0.1 credit. You choose the model in the agent editor header, where the selector shows each model's credits per minute and its price on your plan.
+- **Outbound calls**: the dial attempt credit is charged on top of the credits for the call's minutes.
+- **WhatsApp**: only the agent's replies are charged. Messages from the contact and messages your team sends don't consume credits.
+- **AI in flows**: the steps of the **AI** piece in your [flows](/en/build/flows/creating-workflows#ai-steps) run on models Diga provides. Each call to the model is rounded up to 0.1 credit.
+
+In **Settings > Subscription**, the **Rates** table shows every item with its credits and its price in euros on your plan, including the models available for AI in flows. See how to read it in [Subscription](/en/platform/subscription#rates).
 
 ## Billing period
 
@@ -70,12 +94,12 @@ You can choose between two billing periods:
 - **Annual plan**: billed once a year with a discount on the monthly price.
 
 <Info>
-Even if you pay annually, minutes are distributed **monthly**. For example, an annual plan with 120,000 minutes per year will receive 10,000 minutes each month.
+Even if you pay annually, credits are allocated **monthly**.
 </Info>
 
 ### Change the billing period
 
-You can switch between monthly and annual billing from **Settings > Subscription > Manage Subscription**.
+You can switch between monthly and annual billing from the **Billing period** section in **Settings > Subscription**.
 
 **From monthly to annual**:
 - Applied at the end of the current monthly period if you stay on the same plan. In case of a plan change, it's applied immediately.
@@ -83,7 +107,7 @@ You can switch between monthly and annual billing from **Settings > Subscription
 
 **From annual to monthly**:
 - Applied at the end of the current annual period.
-- Minutes remain monthly throughout the period.
+- Credits keep being allocated every month throughout the period.
 
 ## Change plans
 
@@ -93,7 +117,7 @@ When you upgrade to a higher plan:
 
 - The change is applied **immediately**.
 - You're billed the prorated difference.
-- Unused minutes are transferred to the new plan (with the new plan's rollover limit).
+- Unused credits are transferred to the new plan, up to a maximum of **2x** the new plan's included credits.
 
 <Steps>
   <Step title="Access Plans and Pricing">
@@ -116,7 +140,7 @@ When you change to a lower plan:
 
 - The change is applied at the **end of the current billing period**.
 - No proration: you keep your current plan until the paid period ends.
-- Rollover minutes exceeding the new plan's limit are lost.
+- Unused credits aren't transferred to the new plan.
 
 <Steps>
   <Step title="Access Plans and Pricing">
@@ -134,7 +158,7 @@ When you change to a lower plan:
 </Steps>
 
 <Warning>
-When downgrading, you'll lose any rollover minutes that exceed the new plan's limit.
+When downgrading, the credits you haven't used by the end of the period don't carry over to the new plan.
 </Warning>
 
 ### Return to the free plan
@@ -153,9 +177,14 @@ In addition to the base plan, the following charges apply:
 - Phone numbers have a monthly cost per number.
 - They're billed monthly regardless of your billing period.
 
-**Extra minutes (additional usage)**
-- They're only charged if you have [usage-based billing](/en/platform/usage#usage-based-billing) enabled and go beyond your plan's included minutes.
-- They're billed monthly, alongside the rest of the period's charges.
+**Extra credits (additional usage)**
+- They're only charged if you have [usage-based billing](/en/platform/usage#usage-based-billing) enabled and go beyond your plan's included and rollover credits.
+- Each extra credit costs the same as your plan's credits and is billed on your next invoice.
+- The Free plan has no extra credits: calls and WhatsApp replies stop at 0 credits.
+
+**Extra simultaneous calls**
+- On paid plans you can add slots to take more calls at the same time, at a monthly price per slot. You manage them from [Settings > Subscription](/en/platform/subscription#simultaneous-calls).
+- When you add a slot, the prorated part of the current period is charged. After that it's charged on each invoice.
 
 ## FAQ
 
@@ -166,10 +195,13 @@ In addition to the base plan, the following charges apply:
   <Accordion title="Can I change plans at any time?">
     Yes. You can change plans at any time from Settings > Subscription > Plans and Pricing.
   </Accordion>
-  <Accordion title="What happens to my minutes when I change plans?">
-    On an upgrade, remaining minutes are transferred. On a downgrade, rollover minutes exceeding the new plan's limit are lost at the end of the period.
+  <Accordion title="What happens to my credits when I change plans?">
+    On an upgrade, remaining credits are transferred to the new plan. On a downgrade, unused credits don't carry over to the new plan at the end of the period.
   </Accordion>
-  <Accordion title="What if I need more minutes but don't want to change plans?">
-    You can enable **usage-based billing** from [Settings > Usage](/en/platform/usage). Extra minutes will be billed monthly.
+  <Accordion title="What if I need more credits but don't want to change plans?">
+    You can enable **usage-based billing** from [Settings > Usage](/en/platform/usage). Extra credits are billed on your next invoice.
+  </Accordion>
+  <Accordion title="Does a call cost the same on every plan?">
+    In credits, yes: each model consumes the same credits per minute on every plan. The price in euros depends on your plan's credit price, which you can see in the **Rates** table in [Settings > Subscription](/en/platform/subscription#rates).
   </Accordion>
 </AccordionGroup>
