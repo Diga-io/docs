@@ -4,6 +4,45 @@ description: "Registro de actualizaciones y mejoras de la plataforma Diga"
 rss: true
 ---
 
+<Update label="8 de diciembre de 2026" description="Créditos" tags={["Nuevas features", "Mejoras"]}>
+
+## Tu saldo, uso y facturación ahora funcionan en créditos
+
+### Créditos
+
+- <span className="cl-tag cl-feature">Nueva</span> **Consulta tu saldo y uso de créditos en todo el panel**: la página de Uso, los ajustes de Suscripción, la barra lateral y el registro de llamadas muestran ahora tu saldo en créditos —los incluidos, los usados y los acumulados— junto con una estimación de cuántos minutos de Gemini o conversaciones de WhatsApp representan. La página de Uso añade un gráfico diario de créditos con un desglose por tipo de llamada y uso de IA en flujos, más una proyección hasta tu fecha de renovación.
+
+- <span className="cl-tag cl-feature">Nueva</span> **Consulta los créditos que usó cada llamada en el registro**: el registro de llamadas y el detalle de la llamada muestran ahora cuántos créditos consumió cada llamada, desglosados por tiempo de voz, intentos de marcación saliente y respuestas de WhatsApp, para que veas de un vistazo en qué se fueron tus créditos.
+
+- <span className="cl-tag cl-feature">Nueva</span> **Compara planes, modelos de voz y uso de IA en créditos**: la página de planes y los modales de cambio de plan comparan las opciones por créditos incluidos y precio por crédito extra. La tabla de tarifas en Ajustes → Suscripción muestra cada modelo de voz e IA con su coste en créditos, convertido a euros según la tarifa de tu plan. El selector de modelos en el editor del agente muestra el coste en créditos por minuto de cada modelo de voz.
+
+### Llamadas
+
+- <span className="cl-tag cl-feature">Nueva</span> **Elige qué número se muestra al transferir una llamada por SIP Invite**: un nuevo ajuste **Número mostrado** en la herramienta de transferencia y en el nodo de transferencia te permite elegir si el destino ve el número de tu agente o el de quien llama.
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Las llamadas salientes ocupadas o rechazadas aparecen en el registro de llamadas**: las llamadas salientes que encuentran señal de ocupado o son rechazadas aparecen ahora en el registro junto a las llamadas contestadas.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los controles de zoom en grabaciones responden en toda su área**: los botones de acercar, alejar y restablecer que hay bajo la forma de onda en el detalle de la llamada responden ahora a clics en cualquier parte del botón.
+
+### WhatsApp
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Las notificaciones de WhatsApp muestran texto legible**: las notificaciones sobre tus números de WhatsApp y el estado de las plantillas muestran ahora el texto del mensaje en lugar de códigos internos.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Todas tus plantillas se cargan correctamente**: la lista de plantillas carga ahora todas las páginas, incluso cuando la API de WhatsApp no devuelve el número total de páginas.
+
+- <span className="cl-tag cl-fix">Corrección</span> **La navegación del editor de plantillas permanece visible en formularios largos**: los botones Atrás y Siguiente y el indicador de paso permanecen fijos en la parte inferior del editor de plantillas mientras te desplazas por una plantilla larga.
+
+### Panel
+
+- <span className="cl-tag cl-fix">Corrección</span> **«Seleccionar todo» actúa sobre todas las filas marcadas**: en las listas de llamadas, bases de conocimiento e integraciones, seleccionar todo y ejecutar una acción en bloque se aplica ahora a todas las filas que marcaste, en todas las páginas.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Crear una base de conocimiento muestra el resultado**: al crear una nueva base de conocimiento se confirma ahora si se creó correctamente y se muestra un error cuando no. La opción también se oculta para los roles sin permiso para crear bases de conocimiento.
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Los nuevos usuarios aceptan los Términos y Condiciones durante el onboarding**: el primer paso del onboarding incluye ahora una casilla obligatoria para los Términos y Condiciones. Continuar permanece desactivado hasta que se marque.
+
+- <span className="cl-tag cl-fix">Corrección</span> **La página de Conversaciones, las estadísticas y AI Copilot siempre aparecen en la navegación**: estas secciones permanecen ahora accesibles para todos los usuarios que tienen permiso para verlas.
+
+</Update>
 <Update label="1 de diciembre de 2026" description="WhatsApp" tags={["Nuevas features", "Mejoras"]}>
 
 ## Tus agentes ya responden por WhatsApp
