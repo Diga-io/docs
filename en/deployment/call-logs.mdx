@@ -15,7 +15,7 @@ Events are organized into categories based on the type of activity:
 
 <AccordionGroup>
   <Accordion title="Call lifecycle" icon="phone">
-    Events that mark key moments in the call: when recording started, when the call completed, or if it failed.
+    Events that mark key moments in the call: when recording started, when the call completed, or if it failed. On a WhatsApp conversation this category is called **Conversation lifecycle**.
 
     | Event | Description |
     |-------|-------------|
@@ -130,6 +130,17 @@ Events are organized into categories based on the type of activity:
     | Workflow Tool Interrupted | A workflow tool was interrupted |
     | Workflow Tool Triggered | A workflow tool was triggered |
     | Workflow Approval Granted | A workflow execution was approved |
+  </Accordion>
+
+  <Accordion title="WhatsApp messages" icon="message-circle">
+    On a WhatsApp conversation, events about each message sent to the contact: when it went out and, if WhatsApp didn't deliver it, why. The text of the message is never logged.
+
+    | Event | Description |
+    |-------|-------------|
+    | WhatsApp Message Sent | A message you sent from the dashboard or the API went out: a text, a template (with its name) or a file |
+    | WhatsApp Message Failed | WhatsApp refused the message (stage `send`) or couldn't deliver it (stage `delivery`). It shows WhatsApp's reason, the same one you see under the message in the **Messages** tab |
+
+    Agent replies don't log a **WhatsApp Message Sent** event. If WhatsApp refuses an agent reply, you see **WhatsApp Message Failed** with source `agent`. Delivered and read messages show as ticks in the **Messages** tab, not as log events.
   </Accordion>
 </AccordionGroup>
 
