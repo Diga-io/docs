@@ -15,7 +15,7 @@ Los eventos se organizan en categorías según el tipo de actividad:
 
 <AccordionGroup>
   <Accordion title="Ciclo de vida de la llamada" icon="phone">
-    Eventos que marcan los momentos clave de la llamada: cuándo se inició la grabación, cuándo se completó la llamada o si falló.
+    Eventos que marcan los momentos clave de la llamada: cuándo se inició la grabación, cuándo se completó la llamada o si falló. En una conversación de WhatsApp esta categoría se llama **Ciclo de vida de la conversación**.
 
     | Evento | Descripción |
     |--------|-------------|
@@ -130,6 +130,17 @@ Los eventos se organizan en categorías según el tipo de actividad:
     | Herramienta de workflow interrumpida | Una herramienta de workflow fue interrumpida |
     | Herramienta de workflow activada | Se activó una herramienta de workflow |
     | Aprobación de workflow concedida | Se aprobó la ejecución de un workflow |
+  </Accordion>
+
+  <Accordion title="Mensajes de WhatsApp" icon="message-circle">
+    En una conversación de WhatsApp, eventos sobre cada mensaje enviado al contacto: cuándo salió y, si WhatsApp no lo entregó, por qué. El texto del mensaje nunca se guarda en los logs.
+
+    | Evento | Descripción |
+    |--------|-------------|
+    | Mensaje de WhatsApp enviado | Salió un mensaje que enviaste desde el dashboard o la API: un texto, una plantilla (con su nombre) o un archivo |
+    | Mensaje de WhatsApp no entregado | WhatsApp rechazó el mensaje (etapa `send`) o no pudo entregarlo (etapa `delivery`). Muestra el motivo de WhatsApp, el mismo que ves bajo el mensaje en la pestaña **Mensajes** |
+
+    Las respuestas del agente no generan el evento **Mensaje de WhatsApp enviado**. Si WhatsApp rechaza una respuesta del agente, ves **Mensaje de WhatsApp no entregado** con origen `agent`. Los mensajes entregados y leídos se muestran como ticks en la pestaña **Mensajes**, no como eventos de log.
   </Accordion>
 </AccordionGroup>
 
