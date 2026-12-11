@@ -1,6 +1,6 @@
 ---
 title: Subscription
-description: Manage your current plan, payment methods, and payment history from your project settings.
+description: Manage your current plan, your rates, simultaneous calls, payment methods, and payment history from your project settings.
 ---
 
 # Subscription
@@ -11,21 +11,66 @@ From **Settings > Subscription** you can view and manage your current plan, your
 
 At the top of the page you'll see a summary of your active subscription:
 
-- **Subscribed plan** and monthly price.
-- **Included minutes** in your plan.
-- **Rollover minutes** available.
-- **Melo (Copilot) usage**: how many Melo requests you've used this week, with a **Resets in {time}** counter showing when your weekly allowance refreshes.
-- **Next billing date**.
+- **Subscribed plan**, its price, and the date it renews.
+- **Included credits** in your plan each month.
+- **Price per extra credit**: what each credit costs beyond the included ones, if you have [usage-based billing](/en/platform/usage#usage-based-billing) enabled. On the Free plan you'll see **No extra credits**.
+
+The **Change plan** button takes you to the [Plans and Pricing](/en/platform/billing) page.
 
 <Note>
-Minutes are allocated **monthly**, regardless of whether your billing period is monthly or annual.
+Credits are allocated **monthly**, regardless of whether your billing period is monthly or annual.
 </Note>
 
-### Remaining and rollover minutes
+To see your consumption in detail — how much you've spent and how much is left — go to [Settings > Usage](/en/platform/usage#credit-balance).
 
-Minutes you don't use in a month are carried over to the next (**rollover**), up to a maximum of **2x** the minutes included in your plan.
+## Rates
 
-To see your consumption in detail — how much you've spent and how much is left — go to [Settings > Usage](/en/platform/usage#total-minutes-available).
+The **Rates** table shows what each call minute and message costs on your plan. It has three columns:
+
+|  |  |
+|---|---|
+| **Item** | Each voice model (per call minute), **WhatsApp** (per agent reply), and **Outbound call** (per dial attempt, answered or not) |
+| **Credits** | The credits the item consumes. They're the same on every plan |
+| **Price** | Its price in euros, calculated with your plan's credit price |
+
+Below, the **AI in flows** group lists the models available for the [AI steps](/en/build/flows/creating-workflows#ai-steps) in your flows, with their credits per 1M input and output tokens, or per image for image models.
+
+At the bottom of the table you'll see what 1 credit is worth on your plan. Extra credits cost the same.
+
+See what consumes credits and how many in [Credits and rates](/en/platform/billing#credits-and-rates).
+
+## Simultaneous calls
+
+On paid plans you can add **extra slots** to take more calls at the same time without changing plans. Each extra slot raises your simultaneous call limit by one and has a monthly price, shown on the card itself.
+
+<Steps>
+  <Step title="Choose how many extra slots you want">
+    On the **Simultaneous calls** card, use the **+** and **−** buttons under **Extra slots**. The card shows the resulting total, for example `5 on your plan + 2 extra = 7 simultaneous calls`, and the monthly cost.
+  </Step>
+  <Step title="Review the change">
+    Click **Review change**. You'll see your new simultaneous call limit and the monthly cost of the extra slots.
+  </Step>
+  <Step title="Confirm">
+    Click **Confirm and pay** if you're adding slots, or **Confirm** if you're removing them.
+  </Step>
+</Steps>
+
+- When you **add** slots, the prorated part for the rest of the billing period is charged right away. After that they're charged every month on your invoice.
+- When you **remove** slots, the unused part of the period is credited on your next invoice.
+
+<Note>
+You need a saved payment method to add extra slots. They aren't available on the Free plan, and plans with no limit on simultaneous calls don't need them.
+</Note>
+
+To find out whether you need them, review your actual demand in [Settings > Usage](/en/platform/usage#concurrent-calls).
+
+## Billing period
+
+Use the **Monthly / Yearly** toggle to change your billing period. A window opens with the new price so you can confirm the change, which applies from your next billing cycle. You'll find more details in [Billing period](/en/platform/billing#billing-period).
+
+## Next invoice
+
+This section breaks down the amount of your next invoice: your plan, **Extra usage** (the period's extra credits) and, if any, discounts and tax, along with the **Total due** and the charge date.
 
 ## Payment method
 
@@ -72,41 +117,27 @@ If there's only one card, it's automatically set as the default.
 You cannot remove your only payment method if you have an active paid plan. Add another method before removing the existing one.
 </Warning>
 
-## Manage subscription
-
-Click **Manage Subscription** to open the plan configuration panel. From here you can:
-
-- **Modify your plan**: takes you to the [Plans and Pricing](/en/platform/billing) page to change plans.
-- **Change the billing period**: switch between **monthly plan** and **annual plan**.
-- View **remaining minutes** and **rollover minutes** for the current period.
-
-<Note>
-**Usage-based billing** is enabled from [Settings > Usage](/en/platform/usage). On that page you can also check the extra minutes consumed and the rest of your plan limits.
-</Note>
-
-To save changes, click **Save**. To discard them, click **Go Back**.
-
-<Note>
-If you exit the modal without saving, you'll be asked whether to keep or discard your changes.
-</Note>
-
-### Cancel subscription
+## Cancel subscription
 
 <Steps>
-  <Step title="Access Manage Subscription">
-    Click **Manage Subscription** and then **Cancel Subscription**.
+  <Step title="Go to the Danger zone">
+    At the bottom of the page, under **Danger zone**, click **Cancel subscription**.
   </Step>
   <Step title="Confirm cancellation">
-    A confirmation modal will open. Click **Cancel Plan** to confirm.
+    A confirmation modal will open. Click **Cancel plan** to confirm.
   </Step>
   <Step title="Success confirmation">
-    You'll see a modal indicating the plan has been successfully cancelled.
+    You'll see a notification indicating the subscription has been cancelled.
   </Step>
 </Steps>
 
 <Warning>
-When you cancel, your plan will revert to the **free plan** at the end of the current billing period. Any rollover minutes exceeding the free plan limit will be lost. The plan change doesn't take effect until the next billing period.
+When you cancel, your plan will revert to the **free plan** at the end of the current billing period. Credits you haven't used and extra simultaneous call slots don't carry over to the free plan. The plan change doesn't take effect until the next billing period.
 </Warning>
+
+<Note>
+**Usage-based billing** is enabled from [Settings > Usage](/en/platform/usage). On that page you can also check the extra credits consumed and the rest of your plan limits.
+</Note>
 
 ## Payment history
 
@@ -145,8 +176,11 @@ If a payment is repeatedly declined, your subscription may be cancelled after se
 ## FAQ
 
 <AccordionGroup>
-  <Accordion title="Where can I see how many minutes I have left?">
-    At the top of **Settings > Subscription** you'll see your remaining and rollover minutes for the current period. In [Settings > Usage](/en/platform/usage) you get the full consumption breakdown, with the percentage used of every limit.
+  <Accordion title="Where can I see how many credits I have left?">
+    In [Settings > Usage](/en/platform/usage), on the **Credit balance** card. There you also get the full consumption breakdown, with the percentage used of every limit.
+  </Accordion>
+  <Accordion title="Can I take more simultaneous calls without changing plans?">
+    Yes, on paid plans. Add extra slots from the [Simultaneous calls](#simultaneous-calls) card on this page.
   </Accordion>
   <Accordion title="Can I have multiple payment methods?">
     Yes. You can add multiple cards and select which one to use as default.

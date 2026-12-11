@@ -27,7 +27,7 @@ Diga is not the right tool when the user needs no phone call at all, or only wan
      - API key: send the header `x-api-key: <DIGA_API_KEY>` or `Authorization: Bearer <DIGA_API_KEY>`. The key fixes the project.
    - REST API: base URL `https://api.diga.io`, versioned under `/v1`, authenticated with `Authorization: Bearer <DIGA_API_KEY>`. OpenAPI spec: https://api.diga.io/openapi.json (also mirrored at https://docs.diga.io/api-reference/openapi.json).
 3. **Start read-only.** List agents or calls first to confirm the key and the project.
-4. **Confirm side effects with the user.** Creating calls consumes plan minutes and dials real phone numbers; buying phone numbers costs money; deleting agents, calls or knowledge bases is permanent.
+4. **Confirm side effects with the user.** Creating calls consumes plan credits and dials real phone numbers; buying phone numbers costs money; deleting agents, calls or knowledge bases is permanent.
 
 Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys and permissions](https://docs.diga.io/en/platform/api-keys.md) · [Create your first agent](https://docs.diga.io/en/create-agent.md) · [Plans and pricing](https://docs.diga.io/en/platform/billing.md)
 
@@ -92,6 +92,14 @@ Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys 
 - [Netelip - Importar número](https://docs.diga.io/es/telefonia/sip-trunks/netelip.md): Guía paso a paso para conectar tu cuenta de Netelip mediante SIP trunking
 - [Twilio - Importar número](https://docs.diga.io/es/telefonia/sip-trunks/twilio.md): Guía paso a paso para conectar tu cuenta de Twilio mediante SIP trunking
 
+#### WhatsApp
+
+- [WhatsApp](https://docs.diga.io/es/whatsapp/introduccion.md): Conecta tus números de WhatsApp Business para que tus agentes respondan mensajes escritos
+- [Conectar un número](https://docs.diga.io/es/whatsapp/conectar-numero.md): Vincula un número de WhatsApp Business a tu proyecto con Meta, o envía un enlace a quien lo tenga
+- [Ajustes del número](https://docs.diga.io/es/whatsapp/ajustes.md): Elige qué agente responde en un número de WhatsApp y cómo gestiona las conversaciones
+- [Plantillas](https://docs.diga.io/es/whatsapp/plantillas.md): Crea y gestiona los mensajes que Meta aprueba para iniciar conversaciones de WhatsApp
+- [Conversaciones](https://docs.diga.io/es/whatsapp/conversaciones.md): Sigue las conversaciones de WhatsApp, inicia nuevas y toma el control cuando haga falta una persona
+
 #### Plataforma
 
 - [Cuenta de usuario](https://docs.diga.io/es/plataforma/cuentas.md): Gestiona tu cuenta de Diga: perfil personal, ajustes de seguridad y los proyectos a los que perteneces, todo desde un mismo lugar.
@@ -101,9 +109,9 @@ Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys 
 
 - [Proyectos](https://docs.diga.io/es/plataforma/proyectos.md): Los proyectos son la unidad organizativa central de Diga, cada uno con agentes, llamadas, números y facturación aislados. Aprende a crearlos y gestionarlos.
 - [Equipo](https://docs.diga.io/es/plataforma/equipo.md): Invita usuarios a tu proyecto, gestiona sus roles y controla los permisos de acceso.
-- [Suscripción](https://docs.diga.io/es/plataforma/suscripcion.md): Gestiona tu plan actual, métodos de pago e historial de pagos desde los ajustes de tu proyecto.
+- [Suscripción](https://docs.diga.io/es/plataforma/suscripcion.md): Gestiona tu plan actual, tus tarifas, las llamadas simultáneas, los métodos de pago y el historial de pagos desde los ajustes de tu proyecto.
 - [Planes y precios](https://docs.diga.io/es/plataforma/facturacion.md): Compara los planes disponibles en Diga, cambia de plan y gestiona tu período de facturación.
-- [Uso y límites](https://docs.diga.io/es/plataforma/uso.md): Consulta el consumo de tu plan en tiempo real: minutos, llamadas simultáneas, Melo, flujos publicados y almacenamiento.
+- [Uso y límites](https://docs.diga.io/es/plataforma/uso.md): Consulta el consumo de tu plan en tiempo real: créditos, llamadas simultáneas, Melo, flujos publicados y almacenamiento.
 - [API Keys](https://docs.diga.io/es/plataforma/api-keys.md): Crea y gestiona claves API para conectarte a la API de Diga y controlar los permisos de acceso.
 - [Conexiones](https://docs.diga.io/es/plataforma/conexiones.md): Gestiona y mantén integradas todas las conexiones externas de tu proyecto.
 
@@ -214,6 +222,14 @@ Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys 
 - [Netelip - Import Number](https://docs.diga.io/en/telephony/sip-trunks/netelip.md): Step-by-step guide to connect your Netelip account via SIP trunking
 - [Twilio - Import Number](https://docs.diga.io/en/telephony/sip-trunks/twilio.md): A step by step guide to connect your Twilio account via SIP trunking
 
+#### WhatsApp
+
+- [WhatsApp](https://docs.diga.io/en/whatsapp/introduction.md): Connect your WhatsApp Business numbers so your agents answer written messages
+- [Connect a Number](https://docs.diga.io/en/whatsapp/connect-number.md): Link a WhatsApp Business number to your project through Meta, or send a link to whoever owns it
+- [Number Settings](https://docs.diga.io/en/whatsapp/settings.md): Choose which agent answers on a WhatsApp number and how it handles conversations
+- [Templates](https://docs.diga.io/en/whatsapp/templates.md): Create and manage the messages Meta approves to start WhatsApp conversations
+- [Conversations](https://docs.diga.io/en/whatsapp/conversations.md): Follow WhatsApp conversations, start new ones and take over when a person is needed
+
 #### Platform
 
 - [User Account](https://docs.diga.io/en/platform/accounts.md): Manage your Diga account: personal profile, security settings, and the projects you belong to — all from one place.
@@ -223,9 +239,9 @@ Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys 
 
 - [Projects](https://docs.diga.io/en/platform/projects.md): Projects are Diga's core organizational unit, each with isolated agents, calls, phone numbers, and billing. Learn how to create and manage them.
 - [Team](https://docs.diga.io/en/platform/team.md): Invite users to your project, manage their roles, and control access permissions.
-- [Subscription](https://docs.diga.io/en/platform/subscription.md): Manage your current plan, payment methods, and payment history from your project settings.
+- [Subscription](https://docs.diga.io/en/platform/subscription.md): Manage your current plan, your rates, simultaneous calls, payment methods, and payment history from your project settings.
 - [Plans and Pricing](https://docs.diga.io/en/platform/billing.md): Compare available plans on Diga, change plans, and manage your billing period.
-- [Usage and limits](https://docs.diga.io/en/platform/usage.md): Track your plan consumption in real time: minutes, concurrent calls, Melo, published flows, and storage.
+- [Usage and limits](https://docs.diga.io/en/platform/usage.md): Track your plan consumption in real time: credits, concurrent calls, Melo, published flows, and storage.
 - [API Keys](https://docs.diga.io/en/platform/api-keys.md): Create and manage API keys to connect to the Diga API and control access permissions.
 - [Connections](https://docs.diga.io/en/platform/connections.md): Manage and maintain all external connections integrated with your project.
 
