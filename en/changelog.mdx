@@ -4,6 +4,19 @@ description: "Release notes and platform improvements for Diga"
 rss: true
 ---
 
+<Update label="December 2, 2026" description="Conversations API" tags={["New features", "Improvements"]}>
+
+## The API now says "conversation" on every channel
+
+- <span className="cl-tag cl-improvement">Improvement</span> **The API uses "conversation" for every channel**: call `/v1/conversation` and read `conversation_id` in responses and webhooks. Permissions are now named `conversations.*`, for example `conversations.view`. The old `/v1/call` routes, `call_id` fields and `calls.*` permission names keep working until May 31, 2027.
+
+- <span className="cl-tag cl-feature">Feature</span> **Accept the Terms and Conditions when you create your account**: new accounts include a required checkbox to accept the Terms and Conditions before continuing. The link opens in your language.
+
+- <span className="cl-tag cl-fix">Fix</span> **Reconnecting a service updates the existing connection**: reconnecting now updates the connection you selected instead of creating a duplicate.
+
+- <span className="cl-tag cl-fix">Fix</span> **The Back and Next buttons in the WhatsApp template editor stay in view**: the buttons and the step indicator stay fixed at the bottom while you scroll through a long template form.
+
+</Update>
 <Update label="December 1, 2026" description="WhatsApp" tags={["New features", "Improvements"]}>
 
 ## Your agents now answer on WhatsApp
