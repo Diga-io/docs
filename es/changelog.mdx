@@ -4,6 +4,53 @@ description: "Registro de actualizaciones y mejoras de la plataforma Diga"
 rss: true
 ---
 
+<Update label="15 de diciembre de 2026" description="Sonidos de fondo, Navegación entre llamadas" tags={["Nuevas features", "Correcciones"]}>
+
+## Sonidos de fondo para agentes, reproducción mejorada de detalles de llamada y correcciones varias
+
+### Detalles de llamada
+
+- <span className="cl-tag cl-feature">Nueva</span> **Navega por tu lista filtrada con los nuevos botones ↑/↓ del encabezado**: un contador de posición indica dónde estás, la navegación mantiene tus filtros y el orden activos, y el botón Atrás del navegador te devuelve a la lista.
+
+- <span className="cl-tag cl-feature">Nueva</span> **La pestaña de Trazas resalta el span activo mientras se reproduce la grabación**: a medida que suena el audio, el paso en ejecución se ilumina en la pestaña de Trazas, igual que la pestaña de Transcripción sigue la línea hablada.
+
+- <span className="cl-tag cl-fix">Corrección</span> **La grabación, la transcripción, los registros y las trazas se mantienen sincronizados durante la reproducción**: la línea hablada se resalta mientras suena el audio, hacer clic en cualquier línea o span salta a ese momento, y el contador y la línea de tiempo coinciden ahora con la grabación.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los tiempos de los mensajes en las transcripciones descargadas se muestran en tu zona horaria**: los tiempos del ZIP descargado reflejan ahora tu horario local en lugar de UTC.
+
+### Flujos
+
+- <span className="cl-tag cl-feature">Nueva</span> **Los flujos de Llamada finalizada se activan ahora también en llamadas realizadas desde el marcador**: cualquier flujo de Llamada finalizada habilitado en el proyecto se ejecuta al final de una llamada del marcador, con o sin traspaso a un agente. Usa el nuevo campo `call_kind` — `agent`, `dialer` o `dialer_to_agent` — para enrutar cada tipo de forma diferente dentro del mismo flujo.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los flujos posteriores a la llamada reciben la URL de la grabación cuando está lista**: cuando la grabación está activada, `recording_url` se incluye ahora en el payload de Llamada finalizada tras subir el archivo, en lugar de llegar vacío.
+
+- <span className="cl-tag cl-fix">Corrección</span> **El editor de flujos se mantiene sincronizado con Melo**: los cambios que Melo hace en un flujo abierto aparecen de inmediato en el constructor, y cuando Melo te lleva a otro flujo, el editor cambia a él sin perder tu conversación con Melo.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los ajustes del paso del flujo se mantienen visibles al activar o desactivar un parámetro**: el panel de ajustes mantiene su posición cuando cambias un ajuste dentro de un paso.
+
+### Agente de voz
+
+- <span className="cl-tag cl-feature">Nueva</span> **Sube o genera sonidos de fondo y asígnalos a un agente**: añade sonidos a la biblioteca del proyecto subiendo un WAV o MP3, o genera uno a partir de un prompt de texto con ElevenLabs. Asigna cualquier sonido a un agente y elige su volumen, de forma independiente al audio de fondo predefinido.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Las llamadas entrantes se reintentan cuando todos los workers del agente están ocupados**: una llamada que llega cuando todos los workers están al límite se reenvía automáticamente. Una llamada que ningún worker puede atender se cuelga de forma limpia y aparece en tu lista de llamadas.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Una llamada saliente sin respuesta se registra una sola vez como no contestada**: una llamada que nadie descuelga se completa con el estado correcto y aparece una vez en tu lista de llamadas.
+
+- <span className="cl-tag cl-fix">Corrección</span> **El saludo del agente se reproduce completo antes de cualquier recordatorio de silencio**: la comprobación de inactividad espera a que el agente haya hablado, por lo que los mensajes de «¿sigues ahí?» no pueden llegar antes de que termine el mensaje de apertura. Los agentes de ElevenLabs empiezan a hablar aproximadamente medio segundo después de conectar la llamada.
+
+- <span className="cl-tag cl-fix">Corrección</span> **El agente de voz de Gemini informa cuando una llamada a herramienta no pudo ejecutarse, en lugar de inventar el resultado**: cuando el interlocutor vuelve a hablar antes de que una herramienta haya terminado, el agente registra la acción como no ejecutada para que el modelo no invente su resultado.
+
+### Panel
+
+- <span className="cl-tag cl-improvement">Mejora</span> **Los números de WhatsApp muestran su alias y cuenta Business, y las plantillas explican las decisiones de Meta**: la tabla de números incluye columnas de Alias y Cuenta, y una plantilla rechazada, pausada o desactivada muestra ahora el motivo de Meta y un enlace Más información. La pestaña de Prueba del editor de agentes tiene una nueva pantalla inicial donde eliges entre una prueba de llamada y una prueba de WhatsApp.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Elegir las herramientas de una integración funciona con Confirmar y Volver**: el panel de añadir herramientas tiene un pie claro con Confirmar/Volver que aplica o descarta tu selección. Las integraciones MCP ya no muestran la opción de crear herramienta, y los guardados fallidos muestran el motivo como una notificación.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Las estadísticas de llamadas y la estimación de Evals Monitoring cuentan solo llamadas reales**: el recuento de llamadas, el porcentaje de llamadas útiles, la duración media y la estimación de llamadas por semana excluyen ahora las llamadas de prueba de evals y del editor de agentes.
+
+- <span className="cl-tag cl-fix">Corrección</span> **El enlace de restablecimiento de contraseña abre solo el formulario de restablecimiento**: el enlace ya no inicia sesión antes de que establezcas una nueva contraseña, y completar el restablecimiento cierra todas las demás sesiones activas.
+
+</Update>
 <Update label="8 de diciembre de 2026" description="Página de suscripción" tags={["Nuevas features", "Correcciones"]}>
 
 ## Nuevos controles en la suscripción, acceso a las llamadas para todos los roles, y correcciones en WhatsApp y Bases de conocimiento
