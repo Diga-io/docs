@@ -1,0 +1,176 @@
+---
+title: "API Keys de organización"
+description: "Crea keys sk-admin para gestionar los proyectos, las personas, el uso y la facturación de tu organización desde tus propias aplicaciones."
+---
+
+Las **API keys de organización** empiezan por `sk-admin-` y gestionan la organización desde tus propias aplicaciones: crean proyectos, generan sus keys, invitan a personas, consultan el uso o cambian la facturación. Nunca actúan dentro de un proyecto.
+
+Los propietarios las crean y gestionan desde **Ajustes > Organización > API Keys org.**
+
+## ¿Qué key necesitas?
+
+| | API key de proyecto | API key de organización |
+|---|---|---|
+| **Empieza por** | `sk-...` | `sk-admin-...` |
+| **Qué hace** | Trabaja con los agentes, llamadas, números y flujos de **un proyecto** | Gestiona **una organización**: proyectos, personas, uso y facturación |
+| **Rutas** | Las de proyecto, como `/v1/agent/` | Solo `/v1/organizations/...` |
+| **Quién la crea** | Los Administradores del proyecto, y los propietarios y miembros de la organización con la API | Los propietarios |
+| **Dónde** | [Ajustes > Proyecto > API Keys](/es/plataforma/api-keys) | Ajustes > Organización > API Keys org. |
+
+Lo habitual es usar las dos: una key de organización crea un proyecto por cliente y genera una key de proyecto, y tu integración trabaja con esa key de proyecto. Consulta [Dar de alta clientes con la API](/es/plataforma/proyectos-organizacion#dar-de-alta-clientes-con-la-api).
+
+## Crear una key
+
+<Steps>
+  <Step title="Haz clic en Nueva API key">
+    La encontrarás en **Ajustes > Organización > API Keys org.**
+  </Step>
+  <Step title="Ponle nombre y elige cuándo caduca">
+    La caducidad puede ser de **30 días**, **90 días**, **1 año** o **Sin caducidad**. Con la API puedes poner cualquier fecha futura.
+
+    <Warning>
+      La caducidad no se puede cambiar después. Para ampliarla, crea una key nueva.
+    </Warning>
+  </Step>
+  <Step title="Elige qué puede hacer">
+    Con **Restringir clave** desactivado, la key tiene **acceso total**. Actívalo para elegir **Escribir**, **Leer** o **Sin acceso** en cada recurso.
+  </Step>
+  <Step title="Copia la key">
+    La key completa se muestra **solo una vez**. Guárdala en un lugar seguro antes de cerrar la ventana.
+  </Step>
+</Steps>
+
+## Permisos
+
+Una key tiene uno de estos dos tipos de acceso:
+
+- **Acceso total** (`unrestricted`): todos los scopes, incluidos los que Diga añada en el futuro.
+- **Restringida**: solo los scopes que elijas.
+
+| Scope | Qué permite | En el panel |
+|---|---|---|
+| `projects.read` | Listar los proyectos y ver sus detalles | Proyectos: Leer |
+| `projects.write` | Crear y editar proyectos | Proyectos: Escribir |
+| `projects.delete` | Eliminar proyectos | Proyectos: Escribir |
+| `project_keys.read` | Listar las API keys de cualquier proyecto, sin su secreto | API keys de proyecto: Leer |
+| `project_keys.write` | Crear y revocar las API keys de cualquier proyecto | API keys de proyecto: Escribir |
+| `members.read` | Listar los miembros y las invitaciones pendientes | Miembros: Leer |
+| `members.write` | Invitar y eliminar miembros | Miembros: Escribir |
+| `usage.read` | Consultar el uso de todos los proyectos y exportarlo en CSV | Uso: Leer |
+| `billing.read` | Ver los datos de facturación, tarjetas, facturas, quién paga cada proyecto y la factura compartida | Facturación: Leer |
+| `billing.write` | Cambiar los datos de facturación, las tarjetas, quién paga cada proyecto y la factura compartida | Facturación: Escribir |
+| `audit.read` | Consultar el [registro de actividad](#registro-de-actividad) | Solo con acceso total o con la API |
+
+En el panel, **Escribir** incluye **Leer**, y en **Proyectos** también incluye eliminar. Con la API eliges cada scope por separado, por ejemplo `projects.write` sin `projects.delete`.
+
+<Warning>
+  Una key con acceso total puede eliminar proyectos, crear keys de cualquiera de ellos y cambiar la facturación. Restringe cada key a lo que necesite tu aplicación.
+</Warning>
+
+## Usar la key
+
+Envía la key en el header `Authorization`. Empieza por `GET /v1/organizations`: devuelve la organización de la key, y su `id` es el `organization_id` que necesitan las demás rutas. Funciona con cualquier key de organización, tenga los scopes que tenga.
+
+```bash
+curl "https://api.diga.io/v1/organizations" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY"
+```
+
+```json
+[
+  {
+    "id": "9b1e8400-e29b-41d4-a716-446655440000",
+    "name": "Agencia Norte",
+    "is_personal": false,
+    "access": "admin_key",
+    "my_role": null,
+    "project_count": 12,
+    "member_count": 4,
+    "created_at": "2026-12-01T09:30:00Z"
+  }
+]
+```
+
+Con ese `id` puedes, por ejemplo, listar los proyectos:
+
+```bash
+curl "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/projects" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY"
+```
+
+Encontrarás todas las rutas en la pestaña **API reference**, en **Organizations** y **Organization billing**.
+
+### Reglas
+
+- **No envíes `x-project-id`.** La key pertenece a una organización, no a un proyecto, y la petición se rechaza con `403`.
+- **Solo funciona en su organización.** Cualquier otra responde `404`.
+- **No funciona dentro de los proyectos.** Para agentes, llamadas o flujos, usa una [API key de proyecto](/es/plataforma/api-keys).
+- **Nunca gestiona propietarios.** No puede crearlos, ascenderlos, degradarlos ni eliminarlos.
+- **Algunas acciones necesitan a una persona**: gestionar las keys de organización, transferir proyectos, gestionar invitados, renombrar la organización y las preferencias de notificaciones.
+- **Depende del propietario que la creó.** Si esa persona deja de ser propietaria, la key deja de funcionar.
+
+### Errores habituales
+
+| Código | Error | Qué significa |
+|---|---|---|
+| `401` | `INVALID_API_KEY` | La key es incorrecta o está revocada |
+| `403` | `Expired API key` | La fecha de caducidad de la key ya ha pasado |
+| `403` | `MISSING_ORGANIZATION_SCOPE` | A la key le falta un scope. `required` indica cuál |
+| `403` | `ADMIN_KEY_NOT_ALLOWED` | Has usado la key en una ruta de proyecto o has enviado `x-project-id` |
+| `403` | `ADMIN_KEY_CREATOR_NOT_OWNER` | La persona que creó la key ya no es propietaria |
+| `403` | `ADMIN_KEY_CANNOT_MANAGE_OWNERS` | El cambio afecta a un propietario y solo puede hacerlo otro propietario |
+| `403` | `ORGANIZATION_USER_SESSION_REQUIRED` | Esa acción necesita la sesión de una persona |
+| `404` | `ORGANIZATION_NOT_FOUND` | La organización no existe o no es la de la key |
+
+## Editar una key
+
+Abre la key desde la tabla para cambiar su nombre o sus permisos. El secreto no cambia y los nuevos permisos se aplican desde la siguiente petición. La caducidad no se puede editar.
+
+## Revocar una key
+
+Selecciona una o varias keys, haz clic en el icono de la papelera y confirma con **Revocar**.
+
+<Warning>
+  La key deja de funcionar de inmediato y no se puede recuperar. Sustitúyela antes en tus aplicaciones.
+</Warning>
+
+## Estados de una key
+
+| Estado | Significado |
+|---|---|
+| **Acceso total** | Tiene todos los scopes |
+| **Restringida** | Solo tiene los scopes que elegiste |
+| **Caduca pronto** | Caduca en 7 días o menos |
+| **Caducada** | Ya no funciona |
+
+## Registro de actividad
+
+Diga registra los cambios que hacen en la organización las personas y las keys: miembros, invitaciones, transferencias, proyectos, API keys y facturación. Cada evento indica quién lo hizo, cuándo y desde qué dirección IP, y nunca incluye secretos.
+
+Los propietarios, o una key con `audit.read`, pueden consultarlo con la API. Puedes filtrar por tipo de evento, proyecto y fechas. Los eventos se conservan **12 meses**.
+
+```bash
+curl "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/audit-events?event_type=admin_key.created" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY"
+```
+
+## Buenas prácticas
+
+- Crea **una key por aplicación**, solo con los scopes que necesite.
+- Ponle una **caducidad** y sustituye la key antes de que llegue.
+- Guarda la key en tu servidor. No la pongas en código que llegue al navegador ni en un repositorio.
+- **Antes de que un propietario salga** de la organización, sustituye las keys que creó: dejarán de funcionar.
+
+## Preguntas frecuentes
+
+<AccordionGroup>
+  <Accordion title="¿Puedo volver a ver una key?">
+    No. Si la pierdes, crea otra y revoca la antigua.
+  </Accordion>
+  <Accordion title="¿Una key de organización puede crear otra?">
+    No. Solo las crean los propietarios, con su propia sesión.
+  </Accordion>
+  <Accordion title="¿Puedo usarla en el servidor MCP?">
+    Sí. Consulta [Usa una API key de organización](/es/mcp/servidor-mcp#usa-una-api-key-de-organización).
+  </Accordion>
+</AccordionGroup>

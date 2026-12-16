@@ -1,0 +1,147 @@
+---
+title: "Organization Billing"
+description: "Set up your organization's card and billing details, choose who pays for each project, and export usage and invoices."
+---
+
+An organization can pay for several projects with its own card. You choose, project by project, whether the organization pays or the project does.
+
+Owners manage the organization's billing from **Settings > Organization > Org Subscription**.
+
+<Note>
+  Each project keeps **its own plan, credits, and limits**, whoever pays. To receive a single invoice for all of them, turn on the [shared invoice](/en/platform/shared-invoice).
+</Note>
+
+## Set up organization billing
+
+<Steps>
+  <Step title="Set up billing">
+    In **Settings > Organization > Org Subscription**, click **Set up billing**. Nothing changes for your projects: each one keeps paying as before until you choose otherwise.
+  </Step>
+  <Step title="Add a card">
+    You enter it on a secure Stripe page. Nothing is charged, and the card becomes the organization's default.
+  </Step>
+  <Step title="Fill in the billing information">
+    Add the legal business name, email, address, and tax ID. They appear on every invoice the organization pays.
+  </Step>
+</Steps>
+
+You can save several cards and choose the default one, which pays every invoice of the organization. If you remove the default card, another saved card takes its place.
+
+## Choose who pays for each project
+
+By default, each project pays with **its own billing**. Its Administrators, including the organization's owners, can change it:
+
+<Steps>
+  <Step title="Open the project's subscription">
+    Go to **Settings > Project > Subscription** and find the **Who pays** section.
+  </Step>
+  <Step title="Click Change who pays">
+    Choose **Organization's card** or **Own billing**. For its own billing, the project needs a card of its own: if it doesn't have one, you'll add it in this step.
+  </Step>
+  <Step title="Confirm">
+    You'll see the date the change takes effect. Until then you can take it back with **Cancel change**.
+  </Step>
+</Steps>
+
+### When the change applies
+
+The change takes effect **at the project's next renewal**:
+
+- Until then, the current payer keeps paying, extra usage included.
+- From the renewal, the new payer pays for the same plan, with the same renewal day and all its included credits.
+- There are no prorations or refunds.
+- Each phone number changes payer at its own renewal.
+- If the project has no subscription, the change applies right away.
+
+If the organization has the shared invoice on, a project it starts paying for [joins that invoice](/en/platform/shared-invoice#when-each-project-joins).
+
+### What changes when the organization pays
+
+- The organization's owners manage the card and billing details. The project can't change them.
+- The project's Administrators still choose its plan, and the organization's card is charged.
+- The project can only have a **monthly** plan.
+- Payment and credit notices for the project go to the organization's owners instead of the project's members.
+- Each project has its own invoice, with its name on it, unless you turn on the shared invoice.
+
+### When you can't change it
+
+| Reason | What to do |
+|---|---|
+| The organization has no billing or card | An owner sets it up in **Org Subscription** |
+| The project has an unpaid invoice | Pay it first |
+| The project has an annual plan | Switch it to monthly: organizations only pay for monthly plans |
+| The project has a plan change or cancellation scheduled | Wait until it applies, or undo it |
+| The project is billed in another currency | [Contact support](https://www.diga.io/contact) |
+
+### With the API
+
+```bash
+curl -X POST "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/projects/$PROJECT_ID/billing" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"paid_by": "organization"}'
+```
+
+The key needs `billing.write`. In the response, `pending_change.effective_at` says when the change applies. To go back to the project's own billing, send `"paid_by": "project"`: if the project has no card, the answer is `409 PROJECT_PAYMENT_METHOD_REQUIRED` with a `checkout_url` to add it.
+
+## Invoices and monthly summary
+
+Owners can see every invoice the organization has paid, each with its project and PDF. The **monthly summary** groups them by project: current plan, number of invoices, total, and amount paid.
+
+With the API, use a key with `billing.read`:
+
+| What you get | Route |
+|---|---|
+| The organization's invoices | `GET /v1/organizations/{organization_id}/billing/invoices` |
+| A month's summary by project | `GET /v1/organizations/{organization_id}/billing/summary?month=2026-12` |
+| The shared invoice by project, as CSV | `GET /v1/organizations/{organization_id}/billing/summary/export?month=2026-12` |
+
+Amounts are in the currency's minor unit (cents), except in the CSV, which uses whole units such as euros. The CSV only has rows if the organization has had the shared invoice on.
+
+## Export usage as CSV
+
+The organization's usage adds up the activity of all its projects: conversations, calls and their duration, WhatsApp conversations, credits used, and estimated cost. Owners and members can see it. It never includes the content of a conversation.
+
+With the API, use a key with `usage.read`:
+
+```bash
+curl "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/usage?group_by=project&start=2026-12-01&end=2027-01-01&format=csv" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY" \
+  -o usage.csv
+```
+
+| Parameter | Values | Default |
+|---|---|---|
+| `group_by` | `project` or `day` | `project` |
+| `start` | First day, included (UTC) | First day of the current month |
+| `end` | Last day, **not included** (UTC) | First day of the month after `start` |
+| `format` | `json` or `csv` | `json` |
+
+The range can cover up to 366 days. By project, each row includes your `external_id`, so you can match it with your own system.
+
+<Note>
+  `estimated_cost_eur` is an estimate at each project's current credit price, not an invoice.
+</Note>
+
+## Notifications
+
+Owners receive the notices about the organization's payments and about the projects it pays for: low or used-up credits, declined payments, new invoices, and plan changes. They always appear in the dashboard, and each owner chooses which ones also arrive **by email**. All of them are on by default.
+
+Each owner's preferences are their own and separate from [each project's notifications](/en/platform/usage#usage-notifications). To change them outside the dashboard, use the [MCP server](/en/mcp/mcp-server#work-with-organizations) signed in with Diga: organization API keys can't.
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Is anything charged when I set up the organization's billing?">
+    No. You only start paying when a project you chose renews, or when you buy something for a project the organization already pays for.
+  </Accordion>
+  <Accordion title="Do I lose credits when I change who pays?">
+    No. You use the current period's credits until the renewal, and then the project starts a new period with all its included credits.
+  </Accordion>
+  <Accordion title="Why does a project say it pays with another organization's card?">
+    It was transferred to you while its previous organization was paying for it, and it kept that card. Choose who pays so it stops depending on it. See [Transfer a project](/en/platform/organization-projects#transfer-a-project).
+  </Accordion>
+  <Accordion title="Can the organization pay for an annual plan?">
+    No, only monthly plans. A project with an annual plan can keep it with its own billing.
+  </Accordion>
+</AccordionGroup>

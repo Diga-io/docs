@@ -1,0 +1,134 @@
+---
+title: "Organization Projects and Transfers"
+description: "Create and manage the projects in your organization, onboard clients with the API, and transfer a project to another organization."
+---
+
+From **Settings > Organization > Projects**, owners and members see every project in the organization with its calls this month and the people who reach it. From here you can open, create, delete, and transfer projects.
+
+## Create a project
+
+<Steps>
+  <Step title="Click Create project">
+    You'll find it on the organization's **Projects** page.
+  </Step>
+  <Step title="Name it">
+    Type the project's name and click **Create**.
+  </Step>
+</Steps>
+
+You're the project's Administrator, and the organization's owners and members reach it right away. The project starts on the free plan with its own billing. To pay for it with the organization's card, see [Choose who pays for each project](/en/platform/organization-billing#choose-who-pays-for-each-project).
+
+## Onboard clients with the API
+
+If you create a project for each client, you can automate it with an [organization API key](/en/platform/organization-api-keys) (`sk-admin-...`).
+
+### 1. Create the project with your own ID
+
+`external_id` is your own ID for the project, for example the client's ID in your CRM. It's optional, up to 200 characters, and unique among the organization's projects. The key needs `projects.write`.
+
+```bash
+curl -X POST "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/projects" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Clínica Sol", "external_id": "crm-4411"}'
+```
+
+The response is `201` with the new project's `id`. With an organization API key, the project's Administrator is the owner who created the key. Their profile needs an email, first name, and last name, or the answer is `409 PROJECT_ADMIN_PROFILE_INCOMPLETE`.
+
+### 2. Retry without creating duplicates
+
+If a project with that `external_id` already exists, Diga doesn't create another one. It answers `409` with the ID of the existing project:
+
+```json
+{
+  "status": "error",
+  "error_code": "PROJECT_EXTERNAL_ID_EXISTS",
+  "message": "A project of this organization already has external_id 'crm-4411'.",
+  "project_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+So you can repeat the request after a timeout: treat this `409` as "already created" and use its `project_id`. It also holds when two requests arrive at the same time.
+
+To find a project by your ID, list the projects with the filter `?external_id=crm-4411`. To change or clear the ID, update the project with a new `external_id` or with `null`.
+
+### 3. Create a key to work inside the project
+
+Organization API keys don't work with agents or calls. Create a [project API key](/en/platform/api-keys) for that. The organization key needs `project_keys.write`.
+
+```bash
+curl -X POST "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/projects/$PROJECT_ID/api-keys" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Client integration", "permissions": ["agents.view", "conversations.view", "conversations.create"]}'
+```
+
+The response includes the complete key in `value`, **only once**. Keys created this way are always restricted to the permissions you list, and you can set an `expiry_date`.
+
+## Delete a project
+
+Owners can delete any project, and members only those where they're Administrators. Deleting a project cancels its subscription and releases its phone numbers.
+
+<Warning>
+  Deleting a project is **permanent**. You can't delete the last project you have access to, or one with a pending transfer.
+</Warning>
+
+With the API, deleting needs its own scope, `projects.delete`, so you can give a key permission to create and edit projects without letting it delete them.
+
+## Transfer a project
+
+You can move a project to another organization, for example to hand it over to your client. An owner of the source organization asks for the transfer and an owner of the destination accepts it.
+
+<Steps>
+  <Step title="Request the transfer">
+    In the project's row, choose **Transfer project**. Select one of your organizations, or choose **Send to an owner's email** if the destination isn't yours.
+  </Step>
+  <Step title="Wait for the answer">
+    The project shows **Transfer pending**. The other owner sees the request on their **Projects** page, or in the email link if you sent it by email. Whoever receives it by email chooses which of their organizations gets the project.
+  </Step>
+  <Step title="The owner accepts">
+    The project moves at that moment. If they decline, it stays where it was.
+  </Step>
+</Steps>
+
+A request **expires after 7 days**, and you can cancel it before it's accepted. Each project can have only one pending request, and it can't be deleted in the meantime.
+
+### What moves and what stays
+
+| | After the transfer |
+|---|---|
+| **Agents, calls, numbers, and integrations** | Move with the project, unchanged |
+| **Guests** | Keep their access and role |
+| **Owners and members of the source organization** | Keep their access as guests of the project: owners as Administrators, members as Members |
+| **Project API keys** | Keep working while the person who created them still has access |
+| **Billing** | The subscription, plan, and renewal date stay the same |
+| **Card** | The project keeps paying with the card it used, even if the source organization was paying for it |
+
+Owners of the destination organization can remove those guests like any other. That also stops the API keys they created.
+
+<Warning>
+  If the source organization was paying for the project, **its card is still charged** after the transfer until someone changes who pays. Agree on it with the other organization, and change it from [Who pays](/en/platform/organization-billing#choose-who-pays-for-each-project) once the project has moved. The change applies at the next renewal.
+</Warning>
+
+### When a project can't be transferred
+
+- It has a [change of who pays](/en/platform/organization-billing#choose-who-pays-for-each-project) pending. Wait until it applies, or cancel it.
+- It's on the organization's [shared invoice](/en/platform/shared-invoice). The transfer can't be accepted until the project has left it.
+
+<Note>
+  Transfers need an owner's session: organization API keys can't request or accept them. You can send up to 10 requests by email every 24 hours, and up to 3 to the same address.
+</Note>
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Do I need a card to accept a project?">
+    No. You can accept it without setting up the organization's billing, because the project keeps its own.
+  </Accordion>
+  <Accordion title="Can I move only some agents?">
+    A transfer moves the whole project. To copy an agent to another project, see [Duplicate Agents Across Projects](/en/build/agents/duplicate-agents).
+  </Accordion>
+  <Accordion title="Does external_id change the project's ID in Diga?">
+    No. Diga always generates its own `id`. The `external_id` is a reference for you.
+  </Accordion>
+</AccordionGroup>

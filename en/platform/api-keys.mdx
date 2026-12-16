@@ -7,6 +7,10 @@ API keys allow you to connect to the Diga API and use its features from your own
 
 Access this section from **Settings > Project > API Keys**.
 
+<Info>
+This page covers **project** API keys (`sk-...`), which work with one project's agents, calls, and data. To create projects, manage people, or read usage across your organization, use an [organization API key](/en/platform/organization-api-keys) (`sk-admin-...`).
+</Info>
+
 <Note>
 Only project **administrators** can create, view, and manage API keys. See the [Team](/en/platform/team) page for more information about roles and permissions.
 </Note>
@@ -109,6 +113,8 @@ Deleting an API key is permanent. Any application or service using this key will
 2. Select **Delete**.
 3. Confirm the action in the confirmation modal by clicking **Delete**.
 
+A key acts on behalf of the person who created it: it also stops working if that person loses access to the project.
+
 ## Best practices
 
 <AccordionGroup>
@@ -133,7 +139,7 @@ Deleting an API key is permanent. Any application or service using this key will
     There's no fixed limit on the number of keys you can create per project.
   </Accordion>
   <Accordion title="Can I edit the permissions of an existing key?">
-    Yes. You can edit a key's name and permissions at any time from the keys table. The key's secret value never changes and is never shown again, so updating permissions doesn't require regenerating the key.
+    Yes. A key's creator and the project's administrators can edit its name and permissions at any time from the keys table. The key's secret value never changes and is never shown again, so updating permissions doesn't require regenerating the key.
   </Accordion>
   <Accordion title="What happens if I lose an API key?">
     It's not possible to recover a key once the creation modal is closed. You'll need to create a new key and update the configuration in your applications.
