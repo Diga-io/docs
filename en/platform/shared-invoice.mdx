@@ -1,0 +1,127 @@
+---
+title: "Shared Invoice"
+description: "Receive one monthly invoice for all the projects your organization pays for, while each one keeps its own plan."
+---
+
+With the **shared invoice**, the organization has one subscription and receives **one monthly invoice** for all the projects it pays for. Each project keeps its own plan.
+
+Owners turn it on from **Settings > Organization > Org Subscription**.
+
+## What changes and what doesn't
+
+| | Without the shared invoice | With the shared invoice |
+|---|---|---|
+| **Invoices** | One per project | One a month for all of them |
+| **Renewal** | Each project on its own day | All on the same day |
+| **Plan, limits, and credits** | Each project has its own | Each project has its own |
+| **Phone numbers and extra simultaneous calls** | On each project's invoices | On the shared invoice |
+| **Extra usage** | Billed for each project | Added to the shared invoice when the period ends |
+
+Credits **aren't shared** between projects: each one uses those of its own plan.
+
+## Before you start
+
+- The organization needs [billing set up and a default card](/en/platform/organization-billing#set-up-organization-billing).
+- Only the projects **the organization pays for** join. Those with their own billing stay out until you [change who pays](/en/platform/organization-billing#choose-who-pays-for-each-project).
+
+## Turn on the shared invoice
+
+In **Settings > Organization > Org Subscription**, turn on the shared invoice and confirm. With the API, the key needs `billing.write`:
+
+```bash
+curl -X PUT "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/billing/shared-invoice" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY"
+```
+
+Nothing is charged at that moment. The invoice renews every month **on the day you turned it on**.
+
+### When each project joins
+
+| Project | When it joins | What it pays |
+|---|---|---|
+| On the free plan, or without a plan | Right away | Nothing |
+| On a paid monthly plan | When its current period ends | The rest of the organization's month, in proportion and with credits in the same proportion. From the next renewal, its full plan is on the monthly invoice |
+| With its own billing | It doesn't, until you change who pays | It keeps paying with its own card |
+| On an annual plan or with an active coupon | It doesn't | It keeps its own invoice |
+| With an unpaid invoice or a scheduled change | Not yet | Once it's solved, add it again |
+
+While a project waits to join, its plan can't be changed.
+
+## Changes during the month
+
+What you add is charged **right away**, in proportion to the days left, on an invoice of its own. What you lower waits for the renewal.
+
+| Change | When it applies | When you pay |
+|---|---|---|
+| A project joins | When its own plan's period ends | Right away, in proportion |
+| Upgrade a plan, or move from free to a paid one | Right away | Right away, in proportion |
+| Buy numbers or extra simultaneous calls | Right away | Right away, in proportion |
+| Lower a plan or cancel it | At the renewal | From the renewal you pay for the new plan |
+| Extra usage | While it's used | On the monthly invoice, when the period ends |
+
+If the card is declined when you upgrade or buy something, the change isn't made.
+
+To know what the next invoice will cover, check its preview: it shows the total and each project's share. With the API, use `GET /v1/organizations/{organization_id}/billing/shared-invoice/upcoming`. Extra usage so far appears separately, because it's added when the period ends.
+
+## Take out a project or turn off the shared invoice
+
+Both work like cancelling a subscription: they apply **at the organization's next renewal**.
+
+- Until then, the project keeps its plan, limits, and credits. Nothing is charged or refunded.
+- In the meantime, the project can't change its plan or buy numbers or extra simultaneous calls.
+- At the renewal, the project goes back to a subscription and an invoice of its own, with the same plan and all its included credits. **The organization keeps paying for it.**
+
+Before the renewal you can take it back: add the project again, or turn the shared invoice back on. A project that was still waiting to join leaves right away.
+
+If you'd rather have the project pay for itself, [change who pays](/en/platform/organization-billing#choose-who-pays-for-each-project) to its own billing. That also applies at the organization's renewal.
+
+## If a payment fails
+
+<Warning>
+  While an invoice of the shared invoice is unpaid, **the projects on it have no active plan**.
+</Warning>
+
+<Steps>
+  <Step title="Update the card">
+    Add another card in **Org Subscription**, or pay the pending invoice from its link. Diga also retries the charge automatically.
+  </Step>
+  <Step title="The plans come back">
+    When the invoice is paid, the projects recover their plan. Until then, you can't add projects to the shared invoice.
+  </Step>
+</Steps>
+
+If every retry fails, **the shared invoice is cancelled** and its projects are left without a plan. The owners receive a notice. To recover them:
+
+1. If there's still an open invoice, pay it.
+2. Turn the shared invoice on again.
+
+All the projects that were on it come back right away, with their last plan, numbers, and extra simultaneous calls, and **the first month is charged at that moment**. If the charge is declined, nothing is created and you can try again. Projects you had taken out stay out.
+
+## With the API
+
+| Action | Route | Scope |
+|---|---|---|
+| See its status and each project | `GET .../billing/shared-invoice` | `billing.read` |
+| Preview the next invoice | `GET .../billing/shared-invoice/upcoming` | `billing.read` |
+| Turn it on, or on again | `PUT .../billing/shared-invoice` | `billing.write` |
+| Turn it off | `DELETE .../billing/shared-invoice` | `billing.write` |
+| Add a project | `PUT .../billing/shared-invoice/projects/{project_id}` | `billing.write` |
+| Take out a project | `DELETE .../billing/shared-invoice/projects/{project_id}` | `billing.write` |
+
+Every route starts with `/v1/organizations/{organization_id}`.
+
+When you turn it on, the response says what happened to each project in `status`: `active` (joined), `pending` (joins when its period ends), `skipped` (stays out), or `blocked` (can't join yet). For the last two, `reason` says why. If a project was blocked, solve the cause and repeat the request: the ones that already joined don't change.
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Can I see how much each project costs on the shared invoice?">
+    Yes. The monthly summary breaks it down by plan, numbers, extra simultaneous calls, and extra usage, and you can [export it as CSV](/en/platform/organization-billing#invoices-and-monthly-summary).
+  </Accordion>
+  <Accordion title="Do I get other invoices besides the monthly one?">
+    Yes, when something is added mid-month: a project that joins, an upgrade, or a number. From the next renewal it's all on the monthly invoice.
+  </Accordion>
+  <Accordion title="Can a project on the shared invoice be transferred?">
+    Not while it's on it. Take it out first and, once it has left at the renewal, transfer it.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,134 @@
+---
+title: "Proyectos y transferencias"
+description: "Crea y gestiona los proyectos de tu organización, da de alta clientes con la API y transfiere un proyecto a otra organización."
+---
+
+Desde **Ajustes > Organización > Proyectos**, los propietarios y miembros ven todos los proyectos de la organización, con sus llamadas del mes y las personas que acceden a ellos. Desde aquí puedes abrir, crear, eliminar y transferir proyectos.
+
+## Crear un proyecto
+
+<Steps>
+  <Step title="Haz clic en Crear proyecto">
+    Lo encontrarás en la página **Proyectos** de la organización.
+  </Step>
+  <Step title="Ponle nombre">
+    Escribe el nombre del proyecto y haz clic en **Crear**.
+  </Step>
+</Steps>
+
+Eres el Administrador del proyecto, y los propietarios y miembros de la organización acceden a él desde ese momento. El proyecto empieza en el plan gratuito y con su propia facturación. Para pagarlo con la tarjeta de la organización, consulta [Elegir quién paga cada proyecto](/es/plataforma/facturacion-organizacion#elegir-quién-paga-cada-proyecto).
+
+## Dar de alta clientes con la API
+
+Si creas un proyecto por cliente, puedes automatizarlo con una [API key de organización](/es/plataforma/api-keys-organizacion) (`sk-admin-...`).
+
+### 1. Crea el proyecto con tu propio ID
+
+`external_id` es tu propio ID para el proyecto, por ejemplo el del cliente en tu CRM. Es opcional, admite hasta 200 caracteres y es único entre los proyectos de la organización. La key necesita `projects.write`.
+
+```bash
+curl -X POST "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/projects" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Clínica Sol", "external_id": "crm-4411"}'
+```
+
+La respuesta es `201` con el `id` del nuevo proyecto. Con una API key de organización, el Administrador del proyecto es el propietario que creó la key. Su perfil necesita email, nombre y apellidos; si falta alguno, la respuesta es `409 PROJECT_ADMIN_PROFILE_INCOMPLETE`.
+
+### 2. Reintenta sin crear duplicados
+
+Si ya existe un proyecto con ese `external_id`, Diga no crea otro. Responde `409` con el ID del proyecto existente:
+
+```json
+{
+  "status": "error",
+  "error_code": "PROJECT_EXTERNAL_ID_EXISTS",
+  "message": "A project of this organization already has external_id 'crm-4411'.",
+  "project_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+Así puedes repetir la petición tras un timeout: trata este `409` como «ya creado» y usa su `project_id`. También se cumple si dos peticiones llegan a la vez.
+
+Para encontrar un proyecto por tu ID, lista los proyectos con el filtro `?external_id=crm-4411`. Para cambiar o borrar el ID, actualiza el proyecto con otro `external_id` o con `null`.
+
+### 3. Crea una key para trabajar dentro del proyecto
+
+Las API keys de organización no funcionan con agentes ni llamadas. Para eso, crea una [API key de proyecto](/es/plataforma/api-keys). La key de organización necesita `project_keys.write`.
+
+```bash
+curl -X POST "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/projects/$PROJECT_ID/api-keys" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Integración del cliente", "permissions": ["agents.view", "conversations.view", "conversations.create"]}'
+```
+
+La respuesta incluye la key completa en `value`, **solo una vez**. Las keys creadas así siempre quedan restringidas a los permisos que indiques, y puedes ponerles una fecha de caducidad con `expiry_date`.
+
+## Eliminar un proyecto
+
+Los propietarios pueden eliminar cualquier proyecto, y los miembros solo aquellos de los que son Administradores. Al eliminar un proyecto se cancela su suscripción y se liberan sus números de teléfono.
+
+<Warning>
+  Eliminar un proyecto es **permanente**. No puedes eliminar el último proyecto al que tienes acceso ni uno con una transferencia pendiente.
+</Warning>
+
+Con la API, eliminar requiere un scope propio, `projects.delete`, así que puedes dar a una key permiso para crear y editar proyectos sin que pueda eliminarlos.
+
+## Transferir un proyecto
+
+Puedes mover un proyecto a otra organización, por ejemplo para entregárselo a tu cliente. Un propietario de la organización de origen solicita la transferencia y un propietario de la de destino la acepta.
+
+<Steps>
+  <Step title="Solicita la transferencia">
+    En la fila del proyecto, elige **Transferir proyecto**. Selecciona una de tus organizaciones o, si el destino no es tuyo, elige **Enviar al email de un propietario**.
+  </Step>
+  <Step title="Espera la respuesta">
+    El proyecto muestra **Transferencia pendiente**. El otro propietario ve la solicitud en su página **Proyectos**, o en el enlace del email si la enviaste por email. Quien la recibe por email elige cuál de sus organizaciones se queda el proyecto.
+  </Step>
+  <Step title="El propietario acepta">
+    El proyecto se mueve en ese momento. Si la rechaza, se queda donde estaba.
+  </Step>
+</Steps>
+
+Una solicitud **caduca a los 7 días**, y puedes cancelarla antes de que se acepte. Cada proyecto solo puede tener una solicitud pendiente y, mientras tanto, no se puede eliminar.
+
+### Qué se mueve y qué se mantiene
+
+| | Después de la transferencia |
+|---|---|
+| **Agentes, llamadas, números e integraciones** | Se mueven con el proyecto, sin cambios |
+| **Invitados** | Mantienen su acceso y su rol |
+| **Propietarios y miembros de la organización de origen** | Mantienen su acceso como invitados del proyecto: los propietarios como Administradores y los miembros como Miembros |
+| **API keys de proyecto** | Siguen funcionando mientras la persona que las creó tenga acceso |
+| **Facturación** | La suscripción, el plan y la fecha de renovación no cambian |
+| **Tarjeta** | El proyecto sigue pagando con la tarjeta que usaba, aunque lo pagara la organización de origen |
+
+Los propietarios de la organización de destino pueden eliminar a esos invitados como a cualquier otro. Al hacerlo, también dejan de funcionar las API keys que crearon.
+
+<Warning>
+  Si la organización de origen pagaba el proyecto, **se sigue cobrando en su tarjeta** después de la transferencia hasta que alguien cambie quién paga. Acuérdalo con la otra organización y cámbialo desde [Quién paga](/es/plataforma/facturacion-organizacion#elegir-quién-paga-cada-proyecto) cuando el proyecto se haya movido. El cambio se aplica en la siguiente renovación.
+</Warning>
+
+### Cuándo no se puede transferir un proyecto
+
+- Tiene pendiente un [cambio de quién paga](/es/plataforma/facturacion-organizacion#elegir-quién-paga-cada-proyecto). Espera a que se aplique o cancélalo.
+- Está en la [factura compartida](/es/plataforma/factura-compartida) de la organización. La transferencia no se puede aceptar hasta que el proyecto haya salido de ella.
+
+<Note>
+  Las transferencias necesitan la sesión de un propietario: las API keys de organización no pueden solicitarlas ni aceptarlas. Puedes enviar hasta 10 solicitudes por email cada 24 horas, y hasta 3 a la misma dirección.
+</Note>
+
+## Preguntas frecuentes
+
+<AccordionGroup>
+  <Accordion title="¿Necesito una tarjeta para aceptar un proyecto?">
+    No. Puedes aceptarlo sin configurar la facturación de la organización, porque el proyecto mantiene la suya.
+  </Accordion>
+  <Accordion title="¿Puedo mover solo algunos agentes?">
+    Una transferencia mueve el proyecto entero. Para copiar un agente a otro proyecto, consulta [Duplicar Agentes Entre Proyectos](/es/build/agentes/duplicar-agentes).
+  </Accordion>
+  <Accordion title="¿El external_id cambia el ID del proyecto en Diga?">
+    No. Diga siempre genera su propio `id`. El `external_id` es una referencia para ti.
+  </Accordion>
+</AccordionGroup>

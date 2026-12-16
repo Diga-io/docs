@@ -1,0 +1,176 @@
+---
+title: "Organization API Keys"
+description: "Create sk-admin keys to manage your organization's projects, people, usage, and billing from your own applications."
+---
+
+**Organization API keys** start with `sk-admin-` and manage the organization from your own applications: create projects, generate their keys, invite people, read usage, or change billing. They never act inside a project.
+
+Owners create and manage them from **Settings > Organization > Org API Keys**.
+
+## Which key do you need?
+
+| | Project API key | Organization API key |
+|---|---|---|
+| **Starts with** | `sk-...` | `sk-admin-...` |
+| **What it does** | Works with the agents, calls, numbers, and workflows of **one project** | Manages **one organization**: projects, people, usage, and billing |
+| **Routes** | Project routes, such as `/v1/agent/` | Only `/v1/organizations/...` |
+| **Who creates it** | Project Administrators, and an organization's owners and members with the API | Owners |
+| **Where** | [Settings > Project > API Keys](/en/platform/api-keys) | Settings > Organization > Org API Keys |
+
+A common setup uses both: an organization key creates a project for each client and generates a project key, and your integration works with that project key. See [Onboard clients with the API](/en/platform/organization-projects#onboard-clients-with-the-api).
+
+## Create a key
+
+<Steps>
+  <Step title="Click New API key">
+    You'll find it in **Settings > Organization > Org API Keys**.
+  </Step>
+  <Step title="Name it and choose when it expires">
+    The expiration can be **30 days**, **90 days**, **1 year**, or **No expiration**. With the API you can set any future date.
+
+    <Warning>
+      The expiration can't be changed later. To extend it, create a new key.
+    </Warning>
+  </Step>
+  <Step title="Choose what it can do">
+    With **Restrict key** off, the key has **full access**. Turn it on to choose **Write**, **Read**, or **No access** for each resource.
+  </Step>
+  <Step title="Copy the key">
+    The complete key is shown **only once**. Store it in a safe place before you close the window.
+  </Step>
+</Steps>
+
+## Permissions
+
+A key has one of these two kinds of access:
+
+- **Full access** (`unrestricted`): every scope, including the ones Diga adds in the future.
+- **Restricted**: only the scopes you choose.
+
+| Scope | What it allows | In the dashboard |
+|---|---|---|
+| `projects.read` | List projects and see their details | Projects: Read |
+| `projects.write` | Create and edit projects | Projects: Write |
+| `projects.delete` | Delete projects | Projects: Write |
+| `project_keys.read` | List the API keys of any project, without their secret | Project API keys: Read |
+| `project_keys.write` | Create and revoke the API keys of any project | Project API keys: Write |
+| `members.read` | List members and pending invitations | Members: Read |
+| `members.write` | Invite and remove members | Members: Write |
+| `usage.read` | Read the usage of every project and export it as CSV | Usage: Read |
+| `billing.read` | See billing details, cards, invoices, who pays for each project, and the shared invoice | Billing: Read |
+| `billing.write` | Change billing details, cards, who pays for each project, and the shared invoice | Billing: Write |
+| `audit.read` | Read the [activity log](#activity-log) | Only with full access or with the API |
+
+In the dashboard, **Write** includes **Read**, and in **Projects** it also includes deleting. With the API you choose each scope on its own, for example `projects.write` without `projects.delete`.
+
+<Warning>
+  A key with full access can delete projects, create keys for any of them, and change billing. Restrict each key to what your application needs.
+</Warning>
+
+## Use the key
+
+Send the key in the `Authorization` header. Start with `GET /v1/organizations`: it returns the key's organization, and its `id` is the `organization_id` the other routes need. It works with any organization key, whatever its scopes.
+
+```bash
+curl "https://api.diga.io/v1/organizations" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY"
+```
+
+```json
+[
+  {
+    "id": "9b1e8400-e29b-41d4-a716-446655440000",
+    "name": "Agencia Norte",
+    "is_personal": false,
+    "access": "admin_key",
+    "my_role": null,
+    "project_count": 12,
+    "member_count": 4,
+    "created_at": "2026-12-01T09:30:00Z"
+  }
+]
+```
+
+With that `id`, list the projects, for example:
+
+```bash
+curl "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/projects" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY"
+```
+
+You'll find every route in the **API Reference** tab, under **Organizations** and **Organization billing**.
+
+### Rules
+
+- **Don't send `x-project-id`.** The key belongs to an organization, not to a project, and the request is refused with `403`.
+- **It only works in its own organization.** Any other answers `404`.
+- **It doesn't work inside projects.** For agents, calls, or workflows, use a [project API key](/en/platform/api-keys).
+- **It never manages owners.** It can't create, promote, demote, or remove them.
+- **Some actions need a person**: managing organization keys, transferring projects, managing guests, renaming the organization, and notification preferences.
+- **It depends on the owner who created it.** If that person stops being an owner, the key stops working.
+
+### Common errors
+
+| Code | Error | What it means |
+|---|---|---|
+| `401` | `INVALID_API_KEY` | The key is wrong or was revoked |
+| `403` | `Expired API key` | The key's expiration date has passed |
+| `403` | `MISSING_ORGANIZATION_SCOPE` | The key lacks a scope. `required` says which one |
+| `403` | `ADMIN_KEY_NOT_ALLOWED` | You used the key on a project route or sent `x-project-id` |
+| `403` | `ADMIN_KEY_CREATOR_NOT_OWNER` | The person who created the key is no longer an owner |
+| `403` | `ADMIN_KEY_CANNOT_MANAGE_OWNERS` | The change affects an owner, and only another owner can make it |
+| `403` | `ORGANIZATION_USER_SESSION_REQUIRED` | That action needs a person's session |
+| `404` | `ORGANIZATION_NOT_FOUND` | The organization doesn't exist or isn't the key's |
+
+## Edit a key
+
+Open the key from the table to change its name or permissions. The secret stays the same and the new permissions apply from the next request. The expiration can't be edited.
+
+## Revoke a key
+
+Select one or more keys, click the trash icon, and confirm with **Revoke**.
+
+<Warning>
+  The key stops working immediately, and you can't recover it. Replace it in your applications first.
+</Warning>
+
+## Key states
+
+| State | Meaning |
+|---|---|
+| **Full access** | It has every scope |
+| **Restricted** | It only has the scopes you chose |
+| **Expires soon** | It expires in 7 days or less |
+| **Expired** | It no longer works |
+
+## Activity log
+
+Diga records the changes made in the organization, by people and by keys: members, invitations, transfers, projects, API keys, and billing. Each event says who did it, when, and from which IP address, and never includes secrets.
+
+Owners, or a key with `audit.read`, can read it with the API. You can filter by event type, project, and dates. Events are kept for **12 months**.
+
+```bash
+curl "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/audit-events?event_type=admin_key.created" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY"
+```
+
+## Best practices
+
+- Create **one key for each application**, with only the scopes it needs.
+- Set an **expiration** and replace the key before it arrives.
+- Keep the key on your server. Don't put it in code that reaches a browser or in a repository.
+- **Before an owner leaves** the organization, replace the keys they created: they'll stop working.
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Can I see a key again?">
+    No. If you lose it, create another one and revoke the old one.
+  </Accordion>
+  <Accordion title="Can an organization key create another organization key?">
+    No. Only owners create them, with their own session.
+  </Accordion>
+  <Accordion title="Can I use it in the MCP server?">
+    Yes. See [Use an organization API key](/en/mcp/mcp-server#use-an-organization-api-key).
+  </Accordion>
+</AccordionGroup>

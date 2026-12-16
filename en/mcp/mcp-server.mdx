@@ -1,6 +1,6 @@
 ---
 title: "Diga MCP server for AI assistants"
-description: "Connect Cursor, Claude, Codex, and other MCP clients to Diga by signing in with your Diga account or with a project API key."
+description: "Connect Cursor, Claude, Codex, and other MCP clients to Diga by signing in with your Diga account or with a project or organization API key."
 ---
 
 Use Diga's hosted Model Context Protocol (MCP) server to build and manage voice agents from compatible AI assistants and development tools.
@@ -15,7 +15,7 @@ Before you begin, you need:
 
 - A Diga account that belongs to at least one project
 - An MCP client that supports remote servers over Streamable HTTP
-- Only if you use an API key instead of signing in: a Diga API key from the project you want to manage. Follow [Create an API key](../platform/api-keys#create-an-api-key) and create a restricted key with only the permissions your assistant needs.
+- Only if you use an API key instead of signing in: a Diga API key from the project you want to manage. Follow [Create an API key](../platform/api-keys#create-an-api-key) and create a restricted key with only the permissions your assistant needs. To manage your organization instead of a project, use an [organization API key](../platform/organization-api-keys).
 
 ## What you can do
 
@@ -26,19 +26,21 @@ The Diga MCP server turns Diga API operations into tools your assistant can disc
 - Create and maintain knowledge bases from text, URLs, and files
 - Manage phone numbers, voices, integrations, webhooks, and workflows
 - Review project members, usage, billing, and other project resources
+- Run an [organization](../platform/organizations): create projects, manage people, transfer projects, read usage, and choose who pays
 
 Your MCP client shows the exact tools available to it, including each tool's description and required parameters.
 
 ## Choose how to authenticate
 
-Your MCP client connects to Diga over Streamable HTTP. Choose one of two ways to authenticate:
+Your MCP client connects to Diga over Streamable HTTP. Choose one of three ways to authenticate:
 
-| | Sign in with Diga (OAuth) | API key |
-|---|---|---|
-| Setup | Add the server URL only. Your client opens a browser window where you sign in to Diga. | Add the server URL plus an `x-api-key` header. |
-| Permissions | Your role in the project | The key's restrictions |
-| Project | Any project you belong to. Pick one after connecting and switch at any time. | Fixed to the project where the key was created |
-| Best for | People using an assistant interactively | Scripts, shared environments, and clients without OAuth support |
+| | Sign in with Diga (OAuth) | Project API key (`sk-...`) | Organization API key (`sk-admin-...`) |
+|---|---|---|---|
+| Setup | Add the server URL only. Your client opens a browser window where you sign in to Diga. | Add the server URL plus an `x-api-key` header. | Add the server URL plus an `x-api-key` header. |
+| Permissions | Your role in the project and in the organization | The key's restrictions | The key's scopes |
+| Works with | Any project or organization you belong to. Pick a project after connecting and switch at any time. | The project where the key was created | The organization where the key was created, never inside a project |
+| Tools | All of them: 234 | All except the organization ones: 175 | Only the organization ones open to keys: 38 |
+| Best for | People using an assistant interactively | Scripts, shared environments, and clients without OAuth support | Automating projects, people, usage, and billing |
 
 | Setting | Value |
 |---|---|
@@ -50,6 +52,8 @@ Your MCP client connects to Diga over Streamable HTTP. Choose one of two ways to
 **Signing in with Diga:** your account can belong to several projects, so the server needs to know which one to work on. The first time you ask for something, the assistant lists your projects and asks you to choose one. It can also call the `diga_select_project` tool directly. The choice is remembered for 24 hours, and you can switch projects at any time by asking the assistant.
 
 **Using an API key:** the key belongs to the project where you created it, so no selection is needed. To manage another project, replace the key with one from that project.
+
+**Using an organization API key:** there's no project to select, and `diga_select_project` isn't available. The assistant gets the organization with `diga_list_organizations`.
 </Info>
 
 ## Connect your MCP client
@@ -159,6 +163,41 @@ Choose your client. For the API key option, replace `<DIGA_API_KEY>` with your c
 Never put an API key in the server URL or commit it to source control. URLs can appear in browser history, proxy logs, and analytics. Prefer environment-variable support when your MCP client provides it.
 </Warning>
 
+## Work with organizations
+
+If you sign in with Diga, the assistant can do everything your role allows in each [organization](../platform/organizations) you belong to. These tools don't need a selected project.
+
+| Area | What you can ask for | Organization API key |
+|---|---|---|
+| **Projects** | Create, list, edit, and delete the organization's projects, and manage their API keys | ✓ |
+| **Members** | List members and invitations, and invite or remove members | ✓, except owners |
+| **Guests and access** | List, remove, or promote guests, and set what each person reaches | Only signed in |
+| **Transfers** | Request, accept, reject, or cancel the transfer of a project | Only signed in |
+| **Usage** | Credits, conversations, and estimated cost by project or day, also as CSV | ✓ |
+| **Billing** | Card, billing details, invoices, monthly summary, and who pays for each project | ✓ |
+| **Shared invoice** | Turn it on or off, add or take out projects, and preview the next invoice | ✓ |
+| **Activity log** | See who did what | ✓ |
+| **Organization API keys** | Create, edit, and revoke them | Only signed in |
+| **Notifications** | Choose which notices of the organization you get by email | Only signed in |
+
+For example:
+
+> Create a project for Clínica Sol in my organization, with crm-4411 as its external ID.
+
+> How many credits did each project in my organization use this month?
+
+> Which projects does the organization pay for, and how much will the next shared invoice be?
+
+### Use an organization API key
+
+1. Create the key in **Settings → Organization → Org API Keys** with only the [scopes](../platform/organization-api-keys#permissions) the assistant needs.
+2. Configure it like any other API key, in `x-api-key` or in `Authorization: Bearer`. In the examples above, replace `<DIGA_API_KEY>` with your `sk-admin-...` key.
+3. Start with a read-only request, such as "Which organization am I connected to?". The assistant calls `diga_list_organizations`, which returns the key's organization and its `organization_id`, the one the other tools need. It works whatever the key's scopes.
+
+The assistant sees the 38 tools open to these keys, and each one says which scope it needs. If the key lacks it, the tool returns `403`.
+
+To work with the agents or calls of a project, connect with a project API key or sign in with Diga. An assistant with an organization key can create that project key for you, if its scopes include `project_keys.write`.
+
 ## Verify the connection
 
 After saving the configuration, restart or reload your MCP client. Check that a server named **diga** appears and that its tools are available.
@@ -189,11 +228,15 @@ If you signed in with Diga and belong to more than one project, the assistant fi
   </Accordion>
 
   <Accordion title="A tool returns 403 Forbidden">
-    You are authenticated but do not have permission to use that resource. If you signed in with Diga, ask a project administrator to update your role. If you use an API key, update the key's restrictions in **Settings → Project → API Keys**, or use a different restricted key with the required permission.
+    You are authenticated but do not have permission to use that resource. If you signed in with Diga, ask a project administrator to update your role. If you use an API key, update the key's restrictions in **Settings → Project → API Keys**, or use a different restricted key with the required permission. If you use an organization API key, the message says which scope it lacks, or that the action needs a person: an owner can edit the key in **Settings → Organization → Org API Keys**, or sign in with Diga.
   </Accordion>
 
   <Accordion title="The assistant shows the wrong company or no resources">
     If you signed in with Diga, ask the assistant to switch to the intended project. If you use an API key, the key determines the project. Replace it with a key created in the intended Diga project, then restart the MCP client so it reloads the configuration.
+  </Accordion>
+
+  <Accordion title="I don't see the agent and call tools, or the organization ones">
+    It depends on how you connected. An organization API key (`sk-admin-...`) only shows organization tools, and a project API key (`sk-...`) never shows them. Sign in with Diga to see both.
   </Accordion>
 
   <Accordion title="The client cannot connect to the server">
@@ -206,5 +249,6 @@ If you signed in with Diga and belong to more than one project, the assistant fi
 - Prefer signing in with Diga for interactive use. Access follows your role and ends when you disconnect.
 - When you use API keys, create a separate key for each MCP client and environment
 - Grant only the read or write permissions the assistant needs
+- Don't give an assistant an organization API key with full access if it only needs to read: restrict it to the read scopes
 - Review tool calls before approving actions that change or delete resources
 - Rotate a key immediately if it is exposed

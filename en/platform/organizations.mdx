@@ -1,0 +1,114 @@
+---
+title: "Organizations and Roles"
+description: "Group your projects, people, and billing in an organization, and understand what owners, members, and guests can do."
+---
+
+An **organization** groups several projects with the people who work on them and, if you want, a single way to pay for them. It's the level above projects: useful if you run projects for several clients, brands, or departments.
+
+## Organization or project?
+
+| | Organization | Project |
+|---|---|---|
+| **What it holds** | Projects, people, organization API keys, and billing | Agents, calls, conversations, phone numbers, integrations, and workflows |
+| **Roles** | **Owner** and **Member**, plus **guests** of its projects | **Administrator**, **Member**, and **Reader** |
+| **API keys** | Organization keys (`sk-admin-...`) that manage projects, people, usage, and billing | Project keys (`sk-...`) that work with agents and calls |
+| **Payment** | Can pay for the projects you choose | Pays for itself with its own card unless the organization does |
+
+Projects stay isolated: grouping them in an organization doesn't mix their agents, calls, or contacts.
+
+<Note>
+  Every Diga account has a **personal organization**. You don't create organizations: you use your own, and you join other people's by invitation. You can belong to several.
+</Note>
+
+## Roles
+
+### Owners and members
+
+Owners and members belong to the organization and **reach every project in it**, including the ones created later. They don't need an invitation to each project.
+
+- **Owner**: Administrator of every project. Also manages people, organization API keys, transfers, and billing.
+- **Member**: has at least the project **Member** role in every project (**Org Team** calls it **Editor**). An owner can make them Administrator of specific projects.
+
+An organization always has at least one owner.
+
+### Guests
+
+A **guest** has a role in one or more projects but none in the organization. Guests only see the projects they were invited to. It's the right choice for clients and external collaborators.
+
+Guests are the only people you can give the **Reader** role to: an organization member never has less than the Member role in a project.
+
+### What each role can do
+
+| Action | Owner | Member | Guest |
+|---|---|---|---|
+| Open the organization's projects | All, as Administrator | All, as Member or higher | Only theirs, with their role |
+| Create projects in the organization | ✓ | ✓ | ✗ |
+| Rename or delete a project | ✓ | Only if they're its Administrator | Only if they're its Administrator |
+| Choose who pays for a project | ✓ | Only if they're its Administrator | Only if they're its Administrator |
+| See the organization's usage | ✓ | ✓ | ✗ |
+| Transfer projects | ✓ | ✗ | ✗ |
+| Manage members and guests | ✓ | ✗ | ✗ |
+| Manage organization API keys | ✓ | ✗ | ✗ |
+| Manage organization billing | ✓ | ✗ | ✗ |
+| Rename the organization | ✓ | ✗ | ✗ |
+
+For what each project role can do inside a project, see [Roles and permissions](/en/platform/team#roles-and-permissions).
+
+### How access adds up
+
+A person can have an organization role and also a role of their own in a project. Diga applies **the higher one**. For example, a member who is also Administrator of a project is Administrator there and Member in the rest.
+
+Someone removed from the organization keeps the project roles they had of their own, so they can stay as a guest. See [Remove someone](/en/platform/organization-team#remove-someone).
+
+## Where to find it in Settings
+
+**Settings** has a group for the organization and another for the project. Each shows its own name as the title.
+
+| Page | Path | Who sees it |
+|---|---|---|
+| **Org Team** | `/settings/organization/team` | Owners |
+| **Org Subscription** | `/settings/organization/subscription` | Owners |
+| **Org Usage** | `/settings/organization/usage` | Owners and members |
+| **Org API Keys** | `/settings/organization/api-keys` | Owners |
+| **Projects** | `/settings/organization/projects` | Owners and members |
+
+The project's own pages (**Team**, **Subscription**, **Usage**, **API Keys**, and **Connections**) are under `/settings/project/...`. Guests only see the project group.
+
+### Switch organizations
+
+Open the account menu in the sidebar and choose the organization. The project selector then lists the projects of that organization, and Settings shows its pages.
+
+### Rename the organization
+
+Owners can change the name from **Settings > Organization > Projects**: click the name at the top of the page.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Organization Team" icon="users" href="/en/platform/organization-team">
+    Invite people and choose which projects they reach.
+  </Card>
+  <Card title="Organization Projects" icon="layers" href="/en/platform/organization-projects">
+    Create projects and transfer them to another organization.
+  </Card>
+  <Card title="Organization API Keys" icon="key" href="/en/platform/organization-api-keys">
+    Automate projects, people, and billing with the API.
+  </Card>
+  <Card title="Organization Billing" icon="credit-card" href="/en/platform/organization-billing">
+    Pay for several projects with one card.
+  </Card>
+</CardGroup>
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Do I have to use organizations?">
+    No. Your projects already belong to your personal organization and work as before: each one with its own team and its own billing.
+  </Accordion>
+  <Accordion title="Can I create another organization?">
+    No. Each account has one personal organization, and you join others by invitation.
+  </Accordion>
+  <Accordion title="Can I leave an organization?">
+    Yes, except your personal one. If you're the only owner, make someone else an owner first.
+  </Accordion>
+</AccordionGroup>
