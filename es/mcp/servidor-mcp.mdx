@@ -1,6 +1,6 @@
 ---
 title: "Servidor MCP de Diga para asistentes de IA"
-description: "Conecta Cursor, Claude, Codex y otros clientes MCP a Diga iniciando sesión con tu cuenta de Diga o con una API key de proyecto."
+description: "Conecta Cursor, Claude, Codex y otros clientes MCP a Diga iniciando sesión con tu cuenta de Diga o con una API key de proyecto u organización."
 ---
 
 Usa el servidor Model Context Protocol (MCP) alojado por Diga para crear y gestionar agentes de voz desde asistentes de IA y herramientas de desarrollo compatibles.
@@ -15,7 +15,7 @@ Antes de comenzar, necesitas:
 
 - Una cuenta de Diga que pertenezca al menos a un proyecto
 - Un cliente MCP compatible con servidores remotos mediante Streamable HTTP
-- Solo si usas una API key en lugar de iniciar sesión: una API key de Diga del proyecto que quieres gestionar. Sigue los pasos para [crear una API key](../plataforma/api-keys#crear-una-api-key) y crea una clave restringida con solo los permisos que necesite tu asistente.
+- Solo si usas una API key en lugar de iniciar sesión: una API key de Diga del proyecto que quieres gestionar. Sigue los pasos para [crear una API key](../plataforma/api-keys#crear-una-api-key) y crea una clave restringida con solo los permisos que necesite tu asistente. Para gestionar tu organización en lugar de un proyecto, usa una [API key de organización](../plataforma/api-keys-organizacion).
 
 ## Qué puedes hacer
 
@@ -26,19 +26,21 @@ El servidor MCP de Diga convierte las operaciones de la API de Diga en herramien
 - Crear y mantener bases de conocimiento a partir de texto, URLs y archivos
 - Gestionar números de teléfono, voces, integraciones, webhooks y flujos
 - Consultar miembros, uso, facturación y otros recursos del proyecto
+- Gestionar una [organización](../plataforma/organizaciones): crear proyectos, gestionar personas, transferir proyectos, consultar el uso y elegir quién paga
 
 Tu cliente MCP muestra las herramientas exactas disponibles, incluida la descripción y los parámetros requeridos de cada una.
 
 ## Elige cómo autenticarte
 
-Tu cliente MCP se conecta a Diga mediante Streamable HTTP. Elige una de estas dos formas de autenticarte:
+Tu cliente MCP se conecta a Diga mediante Streamable HTTP. Elige una de estas tres formas de autenticarte:
 
-| | Iniciar sesión con Diga (OAuth) | API key |
-|---|---|---|
-| Configuración | Añade solo la URL del servidor. Tu cliente abre una ventana del navegador donde inicias sesión en Diga. | Añade la URL del servidor y un header `x-api-key`. |
-| Permisos | Tu rol en el proyecto | Las restricciones de la clave |
-| Proyecto | Cualquier proyecto al que pertenezcas. Elige uno después de conectar y cámbialo cuando quieras. | Fijo al proyecto donde se creó la clave |
-| Ideal para | Personas que usan un asistente de forma interactiva | Scripts, entornos compartidos y clientes sin soporte de OAuth |
+| | Iniciar sesión con Diga (OAuth) | API key de proyecto (`sk-...`) | API key de organización (`sk-admin-...`) |
+|---|---|---|---|
+| Configuración | Añade solo la URL del servidor. Tu cliente abre una ventana del navegador donde inicias sesión en Diga. | Añade la URL del servidor y un header `x-api-key`. | Añade la URL del servidor y un header `x-api-key`. |
+| Permisos | Tu rol en el proyecto y en la organización | Las restricciones de la clave | Los scopes de la clave |
+| Trabaja con | Cualquier proyecto u organización a los que pertenezcas. Elige un proyecto después de conectar y cámbialo cuando quieras. | El proyecto donde se creó la clave | La organización donde se creó la clave, nunca dentro de un proyecto |
+| Herramientas | Todas: 234 | Todas menos las de organización: 175 | Solo las de organización abiertas a las keys: 38 |
+| Ideal para | Personas que usan un asistente de forma interactiva | Scripts, entornos compartidos y clientes sin soporte de OAuth | Automatizar proyectos, personas, uso y facturación |
 
 | Ajuste | Valor |
 |---|---|
@@ -50,6 +52,8 @@ Tu cliente MCP se conecta a Diga mediante Streamable HTTP. Elige una de estas do
 **Al iniciar sesión con Diga:** tu cuenta puede pertenecer a varios proyectos, así que el servidor necesita saber en cuál trabajar. La primera vez que pides algo, el asistente lista tus proyectos y te pide que elijas uno. También puede llamar directamente a la herramienta `diga_select_project`. La elección se recuerda durante 24 horas y puedes cambiar de proyecto en cualquier momento pidiéndoselo al asistente.
 
 **Al usar una API key:** la clave pertenece al proyecto donde la creaste, así que no hace falta elegir. Para gestionar otro proyecto, sustituye la clave por una de ese proyecto.
+
+**Al usar una API key de organización:** no hay ningún proyecto que elegir, y `diga_select_project` no está disponible. El asistente obtiene la organización con `diga_list_organizations`.
 </Info>
 
 ## Conecta tu cliente MCP
@@ -159,6 +163,41 @@ Elige tu cliente. Si usas API key, sustituye `<DIGA_API_KEY>` por tu API key com
 Nunca incluyas una API key en la URL del servidor ni la subas al control de versiones. Las URLs pueden aparecer en el historial, los logs del proxy y las analíticas. Usa variables de entorno cuando tu cliente MCP lo permita.
 </Warning>
 
+## Trabaja con organizaciones
+
+Si inicias sesión con Diga, el asistente puede hacer todo lo que te permita tu rol en cada [organización](../plataforma/organizaciones) a la que pertenezcas. Estas herramientas no necesitan un proyecto seleccionado.
+
+| Área | Qué puedes pedir | API key de organización |
+|---|---|---|
+| **Proyectos** | Crear, listar, editar y eliminar los proyectos de la organización, y gestionar sus API keys | ✓ |
+| **Miembros** | Listar miembros e invitaciones, e invitar o eliminar miembros | ✓, excepto propietarios |
+| **Invitados y acceso** | Listar, eliminar o ascender invitados, y definir a qué accede cada persona | Solo con sesión |
+| **Transferencias** | Solicitar, aceptar, rechazar o cancelar la transferencia de un proyecto | Solo con sesión |
+| **Uso** | Créditos, conversaciones y coste estimado por proyecto o por día, también en CSV | ✓ |
+| **Facturación** | Tarjeta, datos de facturación, facturas, resumen mensual y quién paga cada proyecto | ✓ |
+| **Factura compartida** | Activarla o desactivarla, añadir o sacar proyectos y ver la siguiente factura | ✓ |
+| **Registro de actividad** | Ver quién hizo qué | ✓ |
+| **API keys de organización** | Crearlas, editarlas y revocarlas | Solo con sesión |
+| **Notificaciones** | Elegir qué avisos de la organización recibes por email | Solo con sesión |
+
+Por ejemplo:
+
+> Crea un proyecto para Clínica Sol en mi organización, con crm-4411 como ID externo.
+
+> ¿Cuántos créditos ha gastado este mes cada proyecto de mi organización?
+
+> ¿Qué proyectos paga la organización y de cuánto será la siguiente factura compartida?
+
+### Usa una API key de organización
+
+1. Crea la key en **Ajustes → Organización → API Keys org.** solo con los [scopes](../plataforma/api-keys-organizacion#permisos) que necesite el asistente.
+2. Configúrala como cualquier otra API key, en `x-api-key` o en `Authorization: Bearer`. En los ejemplos anteriores, sustituye `<DIGA_API_KEY>` por tu key `sk-admin-...`.
+3. Empieza con una solicitud de solo lectura, como «¿A qué organización estoy conectado?». El asistente llama a `diga_list_organizations`, que devuelve la organización de la key y su `organization_id`, el que necesitan las demás herramientas. Funciona con cualquier scope.
+
+El asistente ve las 38 herramientas abiertas a estas keys, y cada una indica qué scope necesita. Si a la key le falta, la herramienta devuelve `403`.
+
+Para trabajar con los agentes o las llamadas de un proyecto, conéctate con una API key de proyecto o inicia sesión con Diga. Un asistente con una key de organización puede crearte esa key de proyecto si sus scopes incluyen `project_keys.write`.
+
 ## Verifica la conexión
 
 Después de guardar la configuración, reinicia o recarga tu cliente MCP. Comprueba que aparece un servidor llamado **diga** y que sus herramientas están disponibles.
@@ -189,11 +228,15 @@ Si iniciaste sesión con Diga y perteneces a más de un proyecto, el asistente t
   </Accordion>
 
   <Accordion title="Una herramienta devuelve 403 Forbidden">
-    Estás autenticado, pero no tienes permiso para usar ese recurso. Si iniciaste sesión con Diga, pide a un administrador del proyecto que actualice tu rol. Si usas una API key, actualiza las restricciones de la clave en **Ajustes → Proyecto → API Keys** o usa otra clave restringida con el permiso necesario.
+    Estás autenticado, pero no tienes permiso para usar ese recurso. Si iniciaste sesión con Diga, pide a un administrador del proyecto que actualice tu rol. Si usas una API key, actualiza las restricciones de la clave en **Ajustes → Proyecto → API Keys** o usa otra clave restringida con el permiso necesario. Si usas una API key de organización, el mensaje indica qué scope le falta o que la acción necesita a una persona: un propietario puede editar la key en **Ajustes → Organización → API Keys org.**, o puedes iniciar sesión con Diga.
   </Accordion>
 
   <Accordion title="El asistente muestra una empresa incorrecta o ningún recurso">
     Si iniciaste sesión con Diga, pide al asistente que cambie al proyecto correcto. Si usas una API key, la clave determina el proyecto. Sustitúyela por una clave creada en el proyecto de Diga correcto y reinicia el cliente MCP para que vuelva a cargar la configuración.
+  </Accordion>
+
+  <Accordion title="No veo las herramientas de agentes y llamadas, o las de organización">
+    Depende de cómo te hayas conectado. Una API key de organización (`sk-admin-...`) solo muestra herramientas de organización, y una de proyecto (`sk-...`) nunca las muestra. Inicia sesión con Diga para ver las dos.
   </Accordion>
 
   <Accordion title="El cliente no puede conectarse al servidor">
@@ -206,5 +249,6 @@ Si iniciaste sesión con Diga y perteneces a más de un proyecto, el asistente t
 - Prefiere iniciar sesión con Diga para el uso interactivo. El acceso sigue tu rol y termina al desconectar.
 - Si usas API keys, crea una clave diferente para cada cliente MCP y entorno
 - Concede solo los permisos de lectura o escritura que necesite el asistente
+- No des a un asistente una API key de organización con acceso total si solo necesita leer: restríngela a los scopes de lectura
 - Revisa las llamadas a herramientas antes de aprobar acciones que modifiquen o eliminen recursos
 - Rota una clave inmediatamente si queda expuesta

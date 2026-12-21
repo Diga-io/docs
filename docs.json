@@ -161,6 +161,17 @@
                       "es/plataforma/conexiones"
                     ]
                   },
+                  {
+                    "group": "Organizaciones",
+                    "pages": [
+                      "es/plataforma/organizaciones",
+                      "es/plataforma/equipo-organizacion",
+                      "es/plataforma/proyectos-organizacion",
+                      "es/plataforma/api-keys-organizacion",
+                      "es/plataforma/facturacion-organizacion",
+                      "es/plataforma/factura-compartida"
+                    ]
+                  },
                   "es/plataforma/melo"
                 ]
               },
@@ -347,6 +358,17 @@
                       "en/platform/usage",
                       "en/platform/api-keys",
                       "en/platform/connections"
+                    ]
+                  },
+                  {
+                    "group": "Organizations",
+                    "pages": [
+                      "en/platform/organizations",
+                      "en/platform/organization-team",
+                      "en/platform/organization-projects",
+                      "en/platform/organization-api-keys",
+                      "en/platform/organization-billing",
+                      "en/platform/shared-invoice"
                     ]
                   },
                   "en/platform/melo"

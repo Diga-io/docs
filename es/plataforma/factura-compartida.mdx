@@ -1,0 +1,127 @@
+---
+title: "Factura compartida"
+description: "Recibe una sola factura al mes por todos los proyectos que paga tu organización, mientras cada uno mantiene su plan."
+---
+
+Con la **factura compartida**, la organización tiene una sola suscripción y recibe **una factura al mes** por todos los proyectos que paga. Cada proyecto mantiene su propio plan.
+
+Los propietarios la activan desde **Ajustes > Organización > Suscripción org.**
+
+## Qué cambia y qué no
+
+| | Sin factura compartida | Con factura compartida |
+|---|---|---|
+| **Facturas** | Una por proyecto | Una al mes para todos |
+| **Renovación** | Cada proyecto, su día | Todos el mismo día |
+| **Plan, límites y créditos** | Cada proyecto tiene los suyos | Cada proyecto tiene los suyos |
+| **Números de teléfono y llamadas simultáneas adicionales** | En las facturas de cada proyecto | En la factura compartida |
+| **Uso extra** | Se factura por proyecto | Se suma a la factura compartida al terminar el periodo |
+
+Los créditos **no se comparten** entre proyectos: cada uno usa los de su plan.
+
+## Antes de empezar
+
+- La organización necesita [la facturación configurada y una tarjeta predeterminada](/es/plataforma/facturacion-organizacion#configurar-la-facturación-de-la-organización).
+- Solo entran los proyectos **que paga la organización**. Los que tienen facturación propia se quedan fuera hasta que [cambies quién paga](/es/plataforma/facturacion-organizacion#elegir-quién-paga-cada-proyecto).
+
+## Activar la factura compartida
+
+En **Ajustes > Organización > Suscripción org.**, activa la factura compartida y confirma. Con la API, la key necesita `billing.write`:
+
+```bash
+curl -X PUT "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/billing/shared-invoice" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY"
+```
+
+En ese momento no se cobra nada. La factura se renueva cada mes **el día en que la activaste**.
+
+### Cuándo entra cada proyecto
+
+| Proyecto | Cuándo entra | Qué paga |
+|---|---|---|
+| En el plan gratuito o sin plan | Al momento | Nada |
+| En un plan de pago mensual | Al terminar su periodo actual | Lo que queda del mes de la organización, en proporción y con créditos en la misma proporción. Desde la siguiente renovación, su plan completo va en la factura mensual |
+| Con facturación propia | No entra hasta que cambies quién paga | Sigue pagando con su tarjeta |
+| Con plan anual o con un cupón activo | No entra | Mantiene su propia factura |
+| Con una factura sin pagar o un cambio programado | Todavía no | Cuando se resuelva, vuelve a añadirlo |
+
+Mientras un proyecto espera para entrar, su plan no se puede cambiar.
+
+## Cambios durante el mes
+
+Lo que añades se cobra **al momento**, en proporción a los días que quedan y en una factura aparte. Lo que reduces espera a la renovación.
+
+| Cambio | Cuándo se aplica | Cuándo se paga |
+|---|---|---|
+| Entra un proyecto | Al terminar el periodo de su propio plan | Al momento, en proporción |
+| Subir de plan o pasar del gratuito a uno de pago | Al momento | Al momento, en proporción |
+| Comprar números o llamadas simultáneas adicionales | Al momento | Al momento, en proporción |
+| Bajar de plan o cancelarlo | En la renovación | Desde la renovación pagas el plan nuevo |
+| Uso extra | Mientras se usa | En la factura mensual, al terminar el periodo |
+
+Si la tarjeta se rechaza al subir de plan o comprar algo, el cambio no se hace.
+
+Para saber qué incluirá la siguiente factura, consulta su vista previa: muestra el total y la parte de cada proyecto. Con la API, usa `GET /v1/organizations/{organization_id}/billing/shared-invoice/upcoming`. El uso extra acumulado aparece aparte, porque se suma al terminar el periodo.
+
+## Sacar un proyecto o desactivar la factura compartida
+
+Las dos acciones funcionan como cancelar una suscripción: se aplican **en la siguiente renovación de la organización**.
+
+- Hasta entonces, el proyecto mantiene su plan, sus límites y sus créditos. No se cobra ni se reembolsa nada.
+- Mientras tanto, el proyecto no puede cambiar de plan ni comprar números o llamadas simultáneas adicionales.
+- En la renovación, el proyecto vuelve a tener su propia suscripción y su propia factura, con el mismo plan y todos los créditos incluidos. **Lo sigue pagando la organización.**
+
+Antes de la renovación puedes deshacerlo: vuelve a añadir el proyecto o a activar la factura compartida. Un proyecto que aún esperaba para entrar sale al momento.
+
+Si prefieres que el proyecto se pague a sí mismo, [cambia quién paga](/es/plataforma/facturacion-organizacion#elegir-quién-paga-cada-proyecto) a facturación propia. También se aplica en la renovación de la organización.
+
+## Si falla un pago
+
+<Warning>
+  Mientras haya una factura compartida sin pagar, **los proyectos que incluye no tienen un plan activo**.
+</Warning>
+
+<Steps>
+  <Step title="Actualiza la tarjeta">
+    Añade otra tarjeta en **Suscripción org.** o paga la factura pendiente desde su enlace. Diga también reintenta el cobro automáticamente.
+  </Step>
+  <Step title="Los planes vuelven">
+    Cuando se paga la factura, los proyectos recuperan su plan. Hasta entonces no puedes añadir proyectos a la factura compartida.
+  </Step>
+</Steps>
+
+Si fallan todos los reintentos, **la factura compartida se cancela** y sus proyectos se quedan sin plan. Los propietarios reciben un aviso. Para recuperarlos:
+
+1. Si queda una factura pendiente, págala.
+2. Vuelve a activar la factura compartida.
+
+Todos los proyectos que estaban en ella vuelven al momento, con su último plan, sus números y sus llamadas simultáneas adicionales, y **el primer mes se cobra en ese momento**. Si el cobro se rechaza, no se crea nada y puedes volver a intentarlo. Los proyectos que habías sacado siguen fuera.
+
+## Con la API
+
+| Acción | Ruta | Scope |
+|---|---|---|
+| Ver su estado y el de cada proyecto | `GET .../billing/shared-invoice` | `billing.read` |
+| Ver la siguiente factura | `GET .../billing/shared-invoice/upcoming` | `billing.read` |
+| Activarla o reactivarla | `PUT .../billing/shared-invoice` | `billing.write` |
+| Desactivarla | `DELETE .../billing/shared-invoice` | `billing.write` |
+| Añadir un proyecto | `PUT .../billing/shared-invoice/projects/{project_id}` | `billing.write` |
+| Sacar un proyecto | `DELETE .../billing/shared-invoice/projects/{project_id}` | `billing.write` |
+
+Todas las rutas empiezan por `/v1/organizations/{organization_id}`.
+
+Al activarla, la respuesta indica qué ha pasado con cada proyecto en `status`: `active` (ha entrado), `pending` (entra al terminar su periodo), `skipped` (se queda fuera) o `blocked` (todavía no puede entrar). En los dos últimos, `reason` explica por qué. Si un proyecto quedó bloqueado, resuelve la causa y repite la petición: los que ya entraron no cambian.
+
+## Preguntas frecuentes
+
+<AccordionGroup>
+  <Accordion title="¿Puedo ver cuánto cuesta cada proyecto en la factura compartida?">
+    Sí. El resumen mensual lo desglosa en plan, números, llamadas simultáneas adicionales y uso extra, y puedes [exportarlo en CSV](/es/plataforma/facturacion-organizacion#facturas-y-resumen-mensual).
+  </Accordion>
+  <Accordion title="¿Recibo más facturas además de la mensual?">
+    Sí, cuando se añade algo a mitad de mes: un proyecto que entra, una subida de plan o un número. Desde la siguiente renovación, todo va en la factura mensual.
+  </Accordion>
+  <Accordion title="¿Se puede transferir un proyecto que está en la factura compartida?">
+    No mientras esté en ella. Sácalo primero y, cuando haya salido en la renovación, transfiérelo.
+  </Accordion>
+</AccordionGroup>

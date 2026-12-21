@@ -1,0 +1,86 @@
+---
+title: "Organization Team"
+description: "Invite people to your organization, choose which projects they reach, and manage members and guests."
+---
+
+From **Settings > Organization > Org Team**, owners see everyone who reaches the organization's projects in one list: owners, members, guests, and pending invitations.
+
+To understand what each role can do, see [Organizations and Roles](/en/platform/organizations#roles).
+
+<Note>
+  Only **owners** can open this page. To manage a single project's team, its Administrators can still use [Settings > Project > Team](/en/platform/team).
+</Note>
+
+## Invite people
+
+<Steps>
+  <Step title="Click Invite people">
+    Enter one or more email addresses.
+  </Step>
+  <Step title="Choose the role">
+    - **Member**: reaches every project.
+    - **Owner**: full control of the organization.
+    - **Guest**: only reaches the projects you select.
+  </Step>
+  <Step title="Send the invitation">
+    The person receives an email with a link. They join when they accept it with the account that was invited.
+  </Step>
+</Steps>
+
+Invitations **expire after 7 days**. From the list you can resend an invitation, which replaces the previous one, or cancel it.
+
+## Change access
+
+Click **Edit** on the person's row. Changes apply right away.
+
+| Change | What happens |
+|---|---|
+| **Make a member Administrator of some projects** | They're Administrator of the projects you choose and keep the Member role in the rest |
+| **Member to owner** | They become Administrator of every project and can manage the organization |
+| **Guest to member or owner** | They reach every project. They're still Administrator where they already were |
+| **Member to guest** | They leave the organization and keep only the projects you select, with the role you give them in each |
+| **Edit a guest** | You add or remove projects and choose their role in each: Administrator, Member, or Reader. With no projects left, they lose all access |
+
+<Note>
+  A member always has at least the Member role in every project. If someone should see only some projects, or only read, make them a **guest**.
+</Note>
+
+From a project's **Team** page you can't remove an organization member or lower them below the Member role. Change their access from **Org Team** instead.
+
+## Remove someone
+
+- **Remove a member**: they lose the access the organization gave them. If they also had a role of their own in a project, they keep it and appear in the list as a guest. Remove the guest too if you want to take away all access.
+- **Remove a guest**: they lose access to every project in the organization.
+
+API keys created by a person stop working when that person can no longer reach the project.
+
+<Warning>
+  An organization needs at least one owner. You can't remove or change the role of the last one until you name another, and nobody can leave their own personal organization.
+</Warning>
+
+## Manage people with the API
+
+With an [organization API key](/en/platform/organization-api-keys) that has `members.write`, you can invite and remove members. Keys never add, remove, promote, or demote **owners**.
+
+```bash
+curl -X POST "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/invitations" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"email": "ana@example.com", "role": "member"}'
+```
+
+Making someone an owner, managing guests, and setting someone's access project by project need an owner's session: do it from the dashboard or from the [MCP server](/en/mcp/mcp-server#work-with-organizations) by signing in with Diga.
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="What's the difference between inviting from Org Team and from a project's Team page?">
+    From **Org Team** you can give a role in the organization, which opens every project. From a project's **Team** page you invite someone to that project only: if they don't belong to the organization, they're a guest.
+  </Accordion>
+  <Accordion title="The invitation says it was sent to another account. What do I do?">
+    Sign in with the email address that received the invitation, or ask an owner to invite the address you use.
+  </Accordion>
+  <Accordion title="Do organization members count in a project's team?">
+    Yes. They appear in the project's team because they reach it through the organization.
+  </Accordion>
+</AccordionGroup>

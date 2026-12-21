@@ -9,6 +9,8 @@ Projects are the **main organizational unit** in Diga. Each project operates ind
 
 All platform resources — agents, calls, contacts, phone numbers, and integrations — are associated with a specific project, ensuring **complete data isolation** between projects.
 
+Every project belongs to an [organization](/en/platform/organizations), which groups your projects, the people who work on them, and, if you want, how they're paid for.
+
 <Note>
 You can create as many projects as you need. There's no limit on the number of projects you can manage.
 </Note>
@@ -61,6 +63,7 @@ Before deleting, keep in mind:
 - You must be a project **Administrator**.
 - **All associated resources** (agents, calls, contacts, numbers) will no longer be accessible.
 - You cannot delete your last project; create or join another project first.
+- You cannot delete a project with a pending transfer to another organization.
 
 ## FAQ
 
@@ -69,6 +72,9 @@ Before deleting, keep in mind:
     Resources are not moved between projects. However, you can duplicate an agent into another project to create a new draft with copied configuration. Calls, contacts, recordings, phone numbers, billing, project API keys, and stored integration secrets are not copied.
 
     See [Duplicate Agents Across Projects](/en/build/agents/duplicate-agents) for details.
+  </Accordion>
+  <Accordion title="Can I move a whole project to another organization?">
+    Yes. An owner of your organization requests the transfer and an owner of the other organization accepts it. See [Transfer a project](/en/platform/organization-projects#transfer-a-project).
   </Accordion>
   <Accordion title="Can I rename a project?">
     Yes. Administrators can update the project name and description at any time from **Settings > Project**.

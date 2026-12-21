@@ -7,6 +7,10 @@ Las claves API te permiten conectarte a la API de Diga y utilizar sus funciones 
 
 Accede a esta sección desde **Ajustes > Proyecto > API Keys**.
 
+<Info>
+Esta página trata de las API keys de **proyecto** (`sk-...`), que trabajan con los agentes, las llamadas y los datos de un proyecto. Para crear proyectos, gestionar personas o consultar el uso de toda tu organización, usa una [API key de organización](/es/plataforma/api-keys-organizacion) (`sk-admin-...`).
+</Info>
+
 <Note>
 Solo los **administradores** del proyecto pueden crear, ver y gestionar claves API. Consulta la página de [Equipo](/es/plataforma/equipo) para más información sobre roles y permisos.
 </Note>
@@ -109,6 +113,8 @@ Eliminar una clave API es permanente. Cualquier aplicación o servicio que utili
 2. Selecciona **Eliminar**.
 3. Confirma la acción en el modal de confirmación haciendo clic en **Eliminar**.
 
+Una clave actúa en nombre de la persona que la creó: también deja de funcionar si esa persona pierde el acceso al proyecto.
+
 ## Buenas prácticas
 
 <AccordionGroup>
@@ -133,7 +139,7 @@ Eliminar una clave API es permanente. Cualquier aplicación o servicio que utili
     No hay un límite fijo en la cantidad de claves que puedes crear por proyecto.
   </Accordion>
   <Accordion title="¿Puedo editar los permisos de una clave existente?">
-    Sí. Puedes editar el nombre y los permisos de una clave en cualquier momento desde la tabla de claves. El valor secreto de la clave nunca cambia y no se vuelve a mostrar, por lo que actualizar los permisos no requiere regenerar la clave.
+    Sí. Quien creó la clave y los administradores del proyecto pueden editar su nombre y sus permisos en cualquier momento desde la tabla de claves. El valor secreto de la clave nunca cambia y no se vuelve a mostrar, por lo que actualizar los permisos no requiere regenerar la clave.
   </Accordion>
   <Accordion title="¿Qué pasa si pierdo una clave API?">
     No es posible recuperar una clave una vez cerrado el modal de creación. Deberás crear una nueva clave y actualizar la configuración en tus aplicaciones.
