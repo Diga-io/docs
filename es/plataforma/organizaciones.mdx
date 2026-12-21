@@ -1,0 +1,114 @@
+---
+title: "Organizaciones y roles"
+description: "Agrupa tus proyectos, personas y facturación en una organización, y entiende qué pueden hacer los propietarios, miembros e invitados."
+---
+
+Una **organización** agrupa varios proyectos con las personas que trabajan en ellos y, si quieres, una única forma de pagarlos. Es el nivel por encima de los proyectos: útil si llevas proyectos de varios clientes, marcas o departamentos.
+
+## ¿Organización o proyecto?
+
+| | Organización | Proyecto |
+|---|---|---|
+| **Qué contiene** | Proyectos, personas, API keys de organización y facturación | Agentes, llamadas, conversaciones, números de teléfono, integraciones y flujos |
+| **Roles** | **Propietario** y **Miembro**, además de los **invitados** de sus proyectos | **Administrador**, **Miembro** y **Lector** |
+| **API keys** | Keys de organización (`sk-admin-...`), que gestionan proyectos, personas, uso y facturación | Keys de proyecto (`sk-...`), que trabajan con agentes y llamadas |
+| **Pago** | Puede pagar los proyectos que elijas | Se paga con su propia tarjeta, salvo que lo pague la organización |
+
+Los proyectos siguen aislados: agruparlos en una organización no mezcla sus agentes, llamadas ni contactos.
+
+<Note>
+  Cada cuenta de Diga tiene una **organización personal**. Las organizaciones no se crean: usas la tuya y te unes a las de otras personas por invitación. Puedes pertenecer a varias.
+</Note>
+
+## Roles
+
+### Propietarios y miembros
+
+Los propietarios y los miembros pertenecen a la organización y **acceden a todos sus proyectos**, incluidos los que se creen después. No necesitan una invitación a cada proyecto.
+
+- **Propietario**: es Administrador de todos los proyectos. Además gestiona las personas, las API keys de organización, las transferencias y la facturación.
+- **Miembro**: tiene como mínimo el rol **Miembro** en todos los proyectos (en **Equipo org.** aparece como **Editor**). Un propietario puede hacerle Administrador de proyectos concretos.
+
+Una organización siempre tiene al menos un propietario.
+
+### Invitados
+
+Un **invitado** tiene un rol en uno o varios proyectos, pero ninguno en la organización. Solo ve los proyectos a los que se le invitó. Es la opción adecuada para clientes y colaboradores externos.
+
+Los invitados son los únicos a los que puedes dar el rol **Lector**: un miembro de la organización nunca tiene menos que el rol Miembro en un proyecto.
+
+### Qué puede hacer cada rol
+
+| Acción | Propietario | Miembro | Invitado |
+|---|---|---|---|
+| Abrir los proyectos de la organización | Todos, como Administrador | Todos, como Miembro o superior | Solo los suyos, con su rol |
+| Crear proyectos en la organización | ✓ | ✓ | ✗ |
+| Renombrar o eliminar un proyecto | ✓ | Solo si es su Administrador | Solo si es su Administrador |
+| Elegir quién paga un proyecto | ✓ | Solo si es su Administrador | Solo si es su Administrador |
+| Ver el uso de la organización | ✓ | ✓ | ✗ |
+| Transferir proyectos | ✓ | ✗ | ✗ |
+| Gestionar miembros e invitados | ✓ | ✗ | ✗ |
+| Gestionar las API keys de organización | ✓ | ✗ | ✗ |
+| Gestionar la facturación de la organización | ✓ | ✗ | ✗ |
+| Renombrar la organización | ✓ | ✗ | ✗ |
+
+Para saber qué puede hacer cada rol dentro de un proyecto, consulta [Roles y permisos](/es/plataforma/equipo#roles-y-permisos).
+
+### Cómo se suman los accesos
+
+Una persona puede tener un rol en la organización y además uno propio en un proyecto. Diga aplica **el más alto**. Por ejemplo, un miembro que también es Administrador de un proyecto es Administrador en ese y Miembro en los demás.
+
+Quien sale de la organización conserva los roles propios que tuviera en los proyectos, así que puede quedarse como invitado. Consulta [Eliminar a alguien](/es/plataforma/equipo-organizacion#eliminar-a-alguien).
+
+## Dónde está en Ajustes
+
+En **Ajustes** hay un grupo para la organización y otro para el proyecto. Cada uno muestra su nombre como título.
+
+| Página | Ruta | Quién la ve |
+|---|---|---|
+| **Equipo org.** | `/settings/organization/team` | Propietarios |
+| **Suscripción org.** | `/settings/organization/subscription` | Propietarios |
+| **Uso org.** | `/settings/organization/usage` | Propietarios y miembros |
+| **API Keys org.** | `/settings/organization/api-keys` | Propietarios |
+| **Proyectos** | `/settings/organization/projects` | Propietarios y miembros |
+
+Las páginas del propio proyecto (**Equipo**, **Suscripción**, **Uso**, **API Keys** y **Conexiones**) están en `/settings/project/...`. Los invitados solo ven el grupo del proyecto.
+
+### Cambiar de organización
+
+Abre el menú de tu cuenta en la barra lateral y elige la organización. El selector de proyectos muestra entonces los de esa organización, y Ajustes, sus páginas.
+
+### Renombrar la organización
+
+Los propietarios pueden cambiar el nombre desde **Ajustes > Organización > Proyectos**: haz clic en el nombre, en la parte superior de la página.
+
+## Siguientes pasos
+
+<CardGroup cols={2}>
+  <Card title="Equipo de la organización" icon="users" href="/es/plataforma/equipo-organizacion">
+    Invita a personas y elige a qué proyectos acceden.
+  </Card>
+  <Card title="Proyectos de la organización" icon="layers" href="/es/plataforma/proyectos-organizacion">
+    Crea proyectos y transfiérelos a otra organización.
+  </Card>
+  <Card title="API Keys de organización" icon="key" href="/es/plataforma/api-keys-organizacion">
+    Automatiza proyectos, personas y facturación con la API.
+  </Card>
+  <Card title="Facturación de la organización" icon="credit-card" href="/es/plataforma/facturacion-organizacion">
+    Paga varios proyectos con una sola tarjeta.
+  </Card>
+</CardGroup>
+
+## Preguntas frecuentes
+
+<AccordionGroup>
+  <Accordion title="¿Tengo que usar las organizaciones?">
+    No. Tus proyectos ya pertenecen a tu organización personal y funcionan como antes: cada uno con su equipo y su facturación.
+  </Accordion>
+  <Accordion title="¿Puedo crear otra organización?">
+    No. Cada cuenta tiene una organización personal y te unes a las demás por invitación.
+  </Accordion>
+  <Accordion title="¿Puedo salir de una organización?">
+    Sí, excepto de la personal. Si eres el único propietario, haz propietario antes a otra persona.
+  </Accordion>
+</AccordionGroup>

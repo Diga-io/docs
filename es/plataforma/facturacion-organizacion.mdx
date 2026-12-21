@@ -1,0 +1,147 @@
+---
+title: "Facturación de la organización"
+description: "Configura la tarjeta y los datos fiscales de tu organización, elige quién paga cada proyecto y exporta el uso y las facturas."
+---
+
+Una organización puede pagar varios proyectos con su propia tarjeta. Tú eliges, proyecto a proyecto, si lo paga la organización o el propio proyecto.
+
+Los propietarios gestionan la facturación de la organización desde **Ajustes > Organización > Suscripción org.**
+
+<Note>
+  Cada proyecto mantiene **su plan, sus créditos y sus límites**, lo pague quien lo pague. Para recibir una única factura de todos, activa la [factura compartida](/es/plataforma/factura-compartida).
+</Note>
+
+## Configurar la facturación de la organización
+
+<Steps>
+  <Step title="Configura la facturación">
+    En **Ajustes > Organización > Suscripción org.**, haz clic en **Configurar facturación**. Nada cambia en tus proyectos: cada uno sigue pagándose como antes hasta que elijas otra cosa.
+  </Step>
+  <Step title="Añade una tarjeta">
+    La introduces en una página segura de Stripe. No se cobra nada, y la tarjeta pasa a ser la predeterminada de la organización.
+  </Step>
+  <Step title="Rellena los datos de facturación">
+    Añade la razón social, el email, la dirección y el NIF/CIF/VAT. Aparecen en todas las facturas que paga la organización.
+  </Step>
+</Steps>
+
+Puedes guardar varias tarjetas y elegir la predeterminada, que paga todas las facturas de la organización. Si eliminas la predeterminada, otra de las guardadas ocupa su lugar.
+
+## Elegir quién paga cada proyecto
+
+Por defecto, cada proyecto paga con **su propia facturación**. Sus Administradores, incluidos los propietarios de la organización, pueden cambiarlo:
+
+<Steps>
+  <Step title="Abre la suscripción del proyecto">
+    Ve a **Ajustes > Proyecto > Suscripción** y busca la sección **Quién paga**.
+  </Step>
+  <Step title="Haz clic en Cambiar quién paga">
+    Elige **Tarjeta de la organización** o **Facturación propia**. Para tener facturación propia, el proyecto necesita su tarjeta: si no la tiene, la añades en este paso.
+  </Step>
+  <Step title="Confirma">
+    Verás la fecha en que se aplica el cambio. Hasta entonces puedes deshacerlo con **Cancelar cambio**.
+  </Step>
+</Steps>
+
+### Cuándo se aplica el cambio
+
+El cambio se aplica **en la siguiente renovación del proyecto**:
+
+- Hasta entonces sigue pagando el pagador actual, incluido el uso extra.
+- Desde la renovación, el nuevo pagador paga el mismo plan, con el mismo día de renovación y todos los créditos incluidos.
+- No hay prorrateos ni reembolsos.
+- Cada número de teléfono cambia de pagador en su propia renovación.
+- Si el proyecto no tiene suscripción, el cambio se aplica al momento.
+
+Si la organización tiene activada la factura compartida, los proyectos que empiece a pagar [entran en esa factura](/es/plataforma/factura-compartida#cuándo-entra-cada-proyecto).
+
+### Qué cambia cuando paga la organización
+
+- Los propietarios de la organización gestionan la tarjeta y los datos de facturación. El proyecto no puede cambiarlos.
+- Los Administradores del proyecto siguen eligiendo su plan, y se cobra en la tarjeta de la organización.
+- El proyecto solo puede tener un plan **mensual**.
+- Los avisos de pagos y créditos del proyecto llegan a los propietarios de la organización, en lugar de a los miembros del proyecto.
+- Cada proyecto tiene su propia factura, con su nombre, salvo que actives la factura compartida.
+
+### Cuándo no se puede cambiar
+
+| Motivo | Qué hacer |
+|---|---|
+| La organización no tiene facturación o tarjeta | Un propietario la configura en **Suscripción org.** |
+| El proyecto tiene una factura sin pagar | Págala primero |
+| El proyecto tiene un plan anual | Cámbialo a mensual: las organizaciones solo pagan planes mensuales |
+| El proyecto tiene programado un cambio de plan o una cancelación | Espera a que se aplique o deshazlo |
+| El proyecto se factura en otra moneda | [Contacta con soporte](https://www.diga.io/contact) |
+
+### Con la API
+
+```bash
+curl -X POST "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/projects/$PROJECT_ID/billing" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"paid_by": "organization"}'
+```
+
+La key necesita `billing.write`. En la respuesta, `pending_change.effective_at` indica cuándo se aplica el cambio. Para volver a la facturación propia del proyecto, envía `"paid_by": "project"`: si el proyecto no tiene tarjeta, la respuesta es `409 PROJECT_PAYMENT_METHOD_REQUIRED` con una `checkout_url` para añadirla.
+
+## Facturas y resumen mensual
+
+Los propietarios pueden ver todas las facturas que ha pagado la organización, cada una con su proyecto y su PDF. El **resumen mensual** las agrupa por proyecto: plan actual, número de facturas, total e importe pagado.
+
+Con la API, usa una key con `billing.read`:
+
+| Qué obtienes | Ruta |
+|---|---|
+| Las facturas de la organización | `GET /v1/organizations/{organization_id}/billing/invoices` |
+| El resumen de un mes por proyecto | `GET /v1/organizations/{organization_id}/billing/summary?month=2026-12` |
+| La factura compartida por proyecto, en CSV | `GET /v1/organizations/{organization_id}/billing/summary/export?month=2026-12` |
+
+Los importes están en la unidad mínima de la moneda (céntimos), excepto en el CSV, que usa unidades enteras, como euros. El CSV solo tiene filas si la organización ha tenido activada la factura compartida.
+
+## Exportar el uso en CSV
+
+El uso de la organización suma la actividad de todos sus proyectos: conversaciones, llamadas y su duración, conversaciones de WhatsApp, créditos gastados y coste estimado. Pueden verlo los propietarios y los miembros. Nunca incluye el contenido de una conversación.
+
+Con la API, usa una key con `usage.read`:
+
+```bash
+curl "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/usage?group_by=project&start=2026-12-01&end=2027-01-01&format=csv" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY" \
+  -o uso.csv
+```
+
+| Parámetro | Valores | Por defecto |
+|---|---|---|
+| `group_by` | `project` o `day` | `project` |
+| `start` | Primer día, incluido (UTC) | Primer día del mes actual |
+| `end` | Último día, **no incluido** (UTC) | Primer día del mes siguiente a `start` |
+| `format` | `json` o `csv` | `json` |
+
+El rango puede cubrir hasta 366 días. Por proyecto, cada fila incluye tu `external_id`, para que la relaciones con tu propio sistema.
+
+<Note>
+  `estimated_cost_eur` es una estimación con el precio actual del crédito de cada proyecto, no una factura.
+</Note>
+
+## Notificaciones
+
+Los propietarios reciben los avisos sobre los pagos de la organización y sobre los proyectos que paga: créditos bajos o agotados, pagos rechazados, facturas nuevas y cambios de plan. Siempre aparecen en el panel, y cada propietario elige cuáles recibe también **por email**. Por defecto están todos activados.
+
+Las preferencias son de cada propietario e independientes de las [notificaciones de cada proyecto](/es/plataforma/uso#avisos-de-consumo). Para cambiarlas fuera del panel, usa el [servidor MCP](/es/mcp/servidor-mcp#trabaja-con-organizaciones) iniciando sesión con Diga: las API keys de organización no pueden hacerlo.
+
+## Preguntas frecuentes
+
+<AccordionGroup>
+  <Accordion title="¿Se cobra algo al configurar la facturación de la organización?">
+    No. Solo empiezas a pagar cuando se renueva un proyecto que hayas elegido, o cuando compras algo para un proyecto que la organización ya paga.
+  </Accordion>
+  <Accordion title="¿Pierdo créditos al cambiar quién paga?">
+    No. Usas los créditos del periodo actual hasta la renovación, y entonces el proyecto empieza un periodo nuevo con todos sus créditos incluidos.
+  </Accordion>
+  <Accordion title="¿Por qué un proyecto dice que paga con la tarjeta de otra organización?">
+    Te lo transfirieron mientras lo pagaba su organización anterior, y conservó esa tarjeta. Elige quién paga para que deje de depender de ella. Consulta [Transferir un proyecto](/es/plataforma/proyectos-organizacion#transferir-un-proyecto).
+  </Accordion>
+  <Accordion title="¿La organización puede pagar un plan anual?">
+    No, solo planes mensuales. Un proyecto con plan anual puede mantenerlo con su propia facturación.
+  </Accordion>
+</AccordionGroup>

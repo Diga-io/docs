@@ -1,0 +1,86 @@
+---
+title: "Equipo de la organización"
+description: "Invita a personas a tu organización, elige a qué proyectos acceden y gestiona miembros e invitados."
+---
+
+Desde **Ajustes > Organización > Equipo org.**, los propietarios ven en una sola lista a todas las personas que acceden a los proyectos de la organización: propietarios, miembros, invitados e invitaciones pendientes.
+
+Para saber qué puede hacer cada rol, consulta [Organizaciones y roles](/es/plataforma/organizaciones#roles).
+
+<Note>
+  Solo los **propietarios** pueden abrir esta página. Para gestionar el equipo de un proyecto concreto, sus Administradores pueden seguir usando [Ajustes > Proyecto > Equipo](/es/plataforma/equipo).
+</Note>
+
+## Invitar a personas
+
+<Steps>
+  <Step title="Haz clic en Invitar personas">
+    Introduce una o varias direcciones de email.
+  </Step>
+  <Step title="Elige el rol">
+    - **Miembro**: accede a todos los proyectos.
+    - **Propietario**: control total de la organización.
+    - **Invitado**: solo accede a los proyectos que selecciones.
+  </Step>
+  <Step title="Envía la invitación">
+    La persona recibe un email con un enlace. Se une cuando la acepta con la cuenta a la que se envió.
+  </Step>
+</Steps>
+
+Las invitaciones **caducan a los 7 días**. Desde la lista puedes reenviar una invitación, que sustituye a la anterior, o cancelarla.
+
+## Cambiar el acceso de alguien
+
+Haz clic en **Editar** en la fila de la persona. Los cambios se aplican al momento.
+
+| Cambio | Qué ocurre |
+|---|---|
+| **Hacer a un miembro Administrador de algunos proyectos** | Es Administrador de los proyectos que elijas y mantiene el rol Miembro en los demás |
+| **De miembro a propietario** | Pasa a ser Administrador de todos los proyectos y puede gestionar la organización |
+| **De invitado a miembro o propietario** | Accede a todos los proyectos. Sigue siendo Administrador donde ya lo era |
+| **De miembro a invitado** | Sale de la organización y conserva solo los proyectos que selecciones, con el rol que le des en cada uno |
+| **Editar a un invitado** | Añades o quitas proyectos y eliges su rol en cada uno: Administrador, Miembro o Lector. Si no le queda ningún proyecto, pierde todo el acceso |
+
+<Note>
+  Un miembro siempre tiene como mínimo el rol Miembro en todos los proyectos. Si alguien solo debe ver algunos proyectos, o solo leer, hazle **invitado**.
+</Note>
+
+Desde la página **Equipo** de un proyecto no puedes eliminar a un miembro de la organización ni bajarle del rol Miembro. Cambia su acceso desde **Equipo org.**
+
+## Eliminar a alguien
+
+- **Eliminar a un miembro**: pierde el acceso que le daba la organización. Si además tenía un rol propio en algún proyecto, lo conserva y aparece en la lista como invitado. Elimina también al invitado si quieres quitarle todo el acceso.
+- **Eliminar a un invitado**: pierde el acceso a todos los proyectos de la organización.
+
+Las API keys que creó una persona dejan de funcionar cuando esa persona ya no puede acceder al proyecto.
+
+<Warning>
+  Una organización necesita al menos un propietario. No puedes eliminar ni cambiar el rol del último hasta que nombres a otro, y nadie puede salir de su propia organización personal.
+</Warning>
+
+## Gestionar personas con la API
+
+Con una [API key de organización](/es/plataforma/api-keys-organizacion) que tenga `members.write` puedes invitar y eliminar miembros. Las keys nunca añaden, eliminan, ascienden ni degradan **propietarios**.
+
+```bash
+curl -X POST "https://api.diga.io/v1/organizations/$ORGANIZATION_ID/invitations" \
+  -H "Authorization: Bearer $DIGA_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"email": "ana@example.com", "role": "member"}'
+```
+
+Para hacer propietario a alguien, gestionar invitados o definir el acceso de una persona proyecto a proyecto hace falta la sesión de un propietario: hazlo desde el panel o desde el [servidor MCP](/es/mcp/servidor-mcp#trabaja-con-organizaciones) iniciando sesión con Diga.
+
+## Preguntas frecuentes
+
+<AccordionGroup>
+  <Accordion title="¿En qué se diferencia invitar desde Equipo org. y desde el Equipo de un proyecto?">
+    Desde **Equipo org.** puedes dar un rol en la organización, que abre todos los proyectos. Desde la página **Equipo** de un proyecto invitas a alguien solo a ese proyecto: si no pertenece a la organización, es un invitado.
+  </Accordion>
+  <Accordion title="La invitación dice que se envió a otra cuenta. ¿Qué hago?">
+    Inicia sesión con la dirección que recibió la invitación o pide a un propietario que invite a la que usas.
+  </Accordion>
+  <Accordion title="¿Los miembros de la organización cuentan en el equipo de un proyecto?">
+    Sí. Aparecen en el equipo del proyecto porque acceden a él a través de la organización.
+  </Accordion>
+</AccordionGroup>
