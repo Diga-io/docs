@@ -4,6 +4,25 @@ description: "Registro de actualizaciones y mejoras de la plataforma Diga"
 rss: true
 ---
 
+<Update label="22 de diciembre de 2026" description="Llamadas desviadas" tags={["Nuevas features", "Correcciones"]}>
+
+## Detalles de llamadas desviadas, nuevas opciones de SIP y WhatsApp, y correcciones en la cuenta
+
+- <span className="cl-tag cl-feature">Nueva</span> **Ve qué número desvió una llamada y por qué**: Las llamadas que llegan a través de un desvío muestran ahora el número y el motivo del desvío en la página de detalles de la llamada y en la API. Los flujos de prellamada reciben la misma información, para que puedas enrutar o gestionar las llamadas desviadas de forma diferente según su origen.
+
+- <span className="cl-tag cl-feature">Nueva</span> **Los números de tu troncal SIP pueden devolver las transferencias a la IP de origen**: Una nueva opción en la configuración SIP envía las llamadas transferidas a la dirección desde la que llegó la llamada entrante, en lugar de la dirección de salida.
+
+- <span className="cl-tag cl-feature">Nueva</span> **Elige exactamente a qué contactos responde tu agente de WhatsApp en un número compartido**: En un número de WhatsApp compartido con la app WhatsApp Business, ahora puedes restringir el agente a una lista de hasta 500 números de teléfono.
+
+- <span className="cl-tag cl-improvement">Mejora</span> **La página de Bases de conocimiento se actualiza sola**: Tras añadir, mover o eliminar documentos, la lista se refresca automáticamente, los elementos en procesamiento actualizan su estado sin recargar y aparece una alerta cuando el almacenamiento está lleno.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Las renovaciones de tarjeta de la organización que requieren autenticación 3D Secure te envían un email para completarla**: Los proyectos de la factura compartida mantienen su plan actual mientras se completa la autenticación.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Las cuentas nuevas siempre empiezan con exactamente un proyecto**: Los registros a través de Google, desde un cliente MCP o con cualquier formato de nombre crean ahora exactamente un proyecto inicial.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Registrarte desde Claude, Cursor u otro cliente MCP te devuelve directamente a terminar la conexión**: Tras completar el registro desde un cliente MCP, vuelves directamente a la página de autorización en lugar de detenerte en el panel.
+
+</Update>
 <Update label="8 de diciembre de 2026" description="Página de suscripción" tags={["Nuevas features", "Correcciones"]}>
 
 ## Nuevos controles en la suscripción, acceso a las llamadas para todos los roles, y correcciones en WhatsApp y Bases de conocimiento
