@@ -4,6 +4,25 @@ description: "Release notes and platform improvements for Diga"
 rss: true
 ---
 
+<Update label="December 22, 2026" description="Forwarded Calls" tags={["New features", "Fixes"]}>
+
+## Forwarded call details, new SIP and WhatsApp options, and account fixes
+
+- <span className="cl-tag cl-feature">Feature</span> **See which number forwarded a call and why**: Calls that arrive through a call forward now show the forwarding number and reason in the call details page and in the API. Pre-call workflows receive the same information, so you can route or handle forwarded calls differently based on their source.
+
+- <span className="cl-tag cl-feature">Feature</span> **Numbers on your own SIP trunk can send transfers back to the IP they came from**: A new toggle in the SIP configuration sends transferred calls to the address the incoming call arrived from, instead of the outbound address.
+
+- <span className="cl-tag cl-feature">Feature</span> **Choose the exact contacts your WhatsApp agent answers on a coexistence number**: On a WhatsApp number shared with the WhatsApp Business app, you can now restrict the agent to a specific list of up to 500 phone numbers.
+
+- <span className="cl-tag cl-improvement">Improvement</span> **The Knowledge Bases page updates on its own**: After you add, move or delete documents the list refreshes automatically, items that are still processing update their status without a reload, and an alert appears when your storage is full.
+
+- <span className="cl-tag cl-fix">Fix</span> **Organization card renewals that need 3D Secure authentication send you an email to complete it**: Projects on the shared invoice remain on their current plan while authentication is in progress.
+
+- <span className="cl-tag cl-fix">Fix</span> **New accounts always start with exactly one project**: Sign-ups through Google, from an MCP client, or with any name format now create exactly one starting project.
+
+- <span className="cl-tag cl-fix">Fix</span> **Signing up from Claude, Cursor or another MCP client takes you straight back to finish connecting**: After completing sign-up from an MCP client you are returned directly to the authorization page instead of stopping at the dashboard.
+
+</Update>
 <Update label="December 8, 2026" description="Subscription Page" tags={["New features", "Fixes"]}>
 
 ## New subscription controls, broader call access for all roles, and fixes for WhatsApp and Knowledge bases
