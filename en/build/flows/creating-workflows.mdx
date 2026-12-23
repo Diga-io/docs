@@ -140,6 +140,18 @@ Beyond linear actions, you can add logic to your workflows:
   </Accordion>
 </AccordionGroup>
 
+## AI Steps
+
+The **AI** piece adds artificial intelligence steps to your workflows: **Ask AI**, **Summarize Text**, **Classify Text**, **Extract Structured Data**, **Generate Image**, and **Run Agent**.
+
+Diga provides the models, so you don't need an account or an API key from any AI provider. In each step you choose the provider (**OpenAI** or **Google Gemini**) and the model.
+
+Each AI step consumes credits from your plan based on the tokens it uses, or per image for image models. Each model's credits are in the **Rates** table in [Settings > Subscription](/en/platform/subscription#rates), under the **AI in flows** group.
+
+<Warning>
+If your project runs out of credits and doesn't have [usage-based billing](/en/platform/usage#usage-based-billing) enabled, AI steps fail until you have credits again.
+</Warning>
+
 ## Execution History
 
 Every time a workflow executes, it's recorded in the execution history. From here you can see:

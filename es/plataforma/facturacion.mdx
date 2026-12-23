@@ -19,14 +19,11 @@ Desde **Ajustes > Suscripción > Planes y precios** puedes comparar los planes d
 
 ## Planes disponibles
 
-Diga ofrece cinco planes para adaptarse a diferentes necesidades:
+Diga ofrece cuatro planes para adaptarse a diferentes necesidades:
 
 <CardGroup cols={2}>
   <Card title="Free" icon="gift">
-    Ideal para **probar la plataforma** sin compromiso. Incluye minutos limitados para tus primeras pruebas.
-  </Card>
-  <Card title="Basic" icon="rocket">
-    Para proyectos en fase de **lanzamiento** que necesitan más minutos y almacenamiento.
+    Ideal para **probar la plataforma** sin compromiso. Incluye créditos limitados para tus primeras pruebas.
   </Card>
   <Card title="Pro" icon="briefcase">
     El plan **más popular**. Para equipos en producción con mayor volumen de llamadas.
@@ -34,9 +31,6 @@ Diga ofrece cinco planes para adaptarse a diferentes necesidades:
   <Card title="Scale" icon="trending-up">
     Para empresas en **expansión** con alto volumen de llamadas y más llamadas simultáneas.
   </Card>
-</CardGroup>
-
-<CardGroup cols={1}>
   <Card title="Custom" icon="building">
     Para grandes organizaciones con necesidades **a medida** y soporte prioritario. [Habla con ventas](https://www.diga.io/contact).
   </Card>
@@ -46,8 +40,8 @@ Diga ofrece cinco planes para adaptarse a diferentes necesidades:
 
 Cada plan cambia en estas características:
 
-- **Minutos incluidos** al mes
-- **Precio por minuto extra**, una vez agotados los incluidos
+- **Créditos incluidos** al mes
+- **Precio por crédito extra**, una vez agotados los incluidos
 - **Llamadas simultáneas** permitidas
 - **[Uso de Melo](/es/plataforma/melo)**, tu cuota semanal del asistente de IA
 - **Almacenamiento RAG**, el espacio para las [bases de conocimiento](/es/build/bases-conocimiento) de tus agentes
@@ -55,12 +49,36 @@ Cada plan cambia en estas características:
 - **Soporte** incluido
 
 <Info>
-Los minutos incluidos se asignan **mensualmente**, tanto en facturación mensual como anual.
+Los créditos incluidos se asignan **mensualmente**, tanto en facturación mensual como anual.
 </Info>
 
 <Note>
 Consulta las cifras exactas de cada plan en la [página de precios](https://www.diga.io/pricing), que es donde siempre están actualizadas. Para ver cuánto llevas consumido de los límites de tu plan, ve a [Ajustes > Uso](/es/plataforma/uso).
 </Note>
+
+## Créditos y tarifas
+
+El uso de Diga se mide en **créditos**. Cada plan incluye una cantidad de créditos al mes, y las llamadas, las respuestas de WhatsApp y los pasos de IA de tus flujos los van consumiendo.
+
+Cada concepto cuesta **los mismos créditos en todos los planes**. Lo que cambia de un plan a otro es el precio de cada crédito.
+
+| Concepto | Créditos |
+|---|---|
+| Llamada de voz con **Gemini** | 7 por minuto |
+| Llamada de voz con **GPT-Live** | 12 por minuto |
+| Llamada de voz con **Grok** | 14 por minuto |
+| Llamada de voz con **ElevenLabs Max** | 21 por minuto |
+| Llamada de voz con **ElevenLabs Mini** | 14 por minuto |
+| **WhatsApp** | 1 por respuesta del agente |
+| **Llamada saliente** | 1 por intento de marcación, conteste o no |
+| **IA en flujos** | Según los tokens que use cada paso, o por imagen en los modelos de imagen |
+
+- **Llamadas de voz**: se cobran según la duración de la llamada y el modelo del agente. El total de cada llamada se redondea al alza a 0,1 créditos. El modelo se elige en la cabecera del editor de agentes, donde el selector muestra los créditos por minuto y el precio de cada modelo en tu plan.
+- **Llamadas salientes**: el crédito del intento de marcación se suma a los créditos de los minutos de la llamada.
+- **WhatsApp**: solo se cobran las respuestas del agente. Los mensajes del contacto y los que envía tu equipo no consumen créditos.
+- **IA en flujos**: los pasos de la pieza **AI** de tus [flujos](/es/build/flujos/crear-flujos#pasos-de-ia) usan modelos que proporciona Diga. Cada llamada al modelo se redondea al alza a 0,1 créditos.
+
+En **Ajustes > Suscripción**, la tabla **Tarifas** muestra cada concepto con sus créditos y su precio en euros en tu plan, incluidos los modelos disponibles para la IA en flujos. Consulta cómo leerla en [Suscripción](/es/plataforma/suscripcion#tarifas).
 
 ## Período de facturación
 
@@ -70,12 +88,12 @@ Puedes elegir entre dos períodos de facturación:
 - **Plan anual**: se factura una vez al año con un descuento sobre el precio mensual.
 
 <Info>
-Aunque pagues anualmente, los minutos se distribuyen **mensualmente**. Por ejemplo, un plan anual con 120.000 minutos al año recibirá 10.000 minutos cada mes.
+Aunque pagues anualmente, los créditos se asignan **mensualmente**. Por ejemplo, un plan anual con 120.000 créditos al año recibirá 10.000 créditos cada mes.
 </Info>
 
 ### Cambiar el período de facturación
 
-Puedes alternar entre facturación mensual y anual desde **Ajustes > Suscripción > Gestionar suscripción**.
+Puedes alternar entre facturación mensual y anual desde el apartado **Periodo de facturación** de **Ajustes > Suscripción**.
 
 **De mensual a anual**:
 - Se aplica al final del período mensual actual si te mantienes en el mismo plan. En caso de cambio de plan, se aplica inmediatamente.
@@ -83,7 +101,7 @@ Puedes alternar entre facturación mensual y anual desde **Ajustes > Suscripció
 
 **De anual a mensual**:
 - Se aplica al final del período anual actual.
-- Los minutos siguen siendo mensuales durante todo el período.
+- Los créditos siguen asignándose cada mes durante todo el período.
 
 ## Cambiar de plan
 
@@ -93,7 +111,7 @@ Cuando mejoras a un plan superior:
 
 - El cambio se aplica **inmediatamente**.
 - Se te factura la diferencia prorrateada.
-- Los minutos sin usar se transfieren al nuevo plan (con el límite de rollover del nuevo plan).
+- Los créditos sin usar se transfieren al nuevo plan, hasta un máximo de **2x** los créditos incluidos del nuevo plan.
 
 <Steps>
   <Step title="Accede a Planes y precios">
@@ -116,7 +134,7 @@ Cuando cambias a un plan inferior:
 
 - El cambio se aplica al **final del período de facturación actual**.
 - No hay prorrateo: mantienes tu plan actual hasta que termine el período pagado.
-- Los minutos de rollover que excedan el límite del nuevo plan se pierden.
+- Los créditos sin usar no se transfieren al nuevo plan.
 
 <Steps>
   <Step title="Accede a Planes y precios">
@@ -134,7 +152,7 @@ Cuando cambias a un plan inferior:
 </Steps>
 
 <Warning>
-Al hacer downgrade, perderás cualquier minuto de rollover que exceda el límite del nuevo plan.
+Al hacer downgrade, los créditos que no hayas usado al terminar el período no pasan al nuevo plan.
 </Warning>
 
 ### Volver al plan gratuito
@@ -153,9 +171,14 @@ Además del plan base, se aplican los siguientes cargos:
 - Los números de teléfono tienen un coste mensual por número.
 - Se facturan mensualmente independientemente de tu período de facturación.
 
-**Minutos extra (uso adicional)**
-- Solo se cobran si tienes activada la [facturación basada en uso](/es/plataforma/uso#facturación-basada-en-uso) y superas los minutos incluidos de tu plan.
-- Se facturan mensualmente, junto al resto de cargos del período.
+**Créditos extra (uso adicional)**
+- Solo se cobran si tienes activada la [facturación basada en uso](/es/plataforma/uso#facturación-basada-en-uso) y superas los créditos incluidos y acumulados de tu plan.
+- Cada crédito extra cuesta lo mismo que los créditos de tu plan y se cobra en tu próxima factura.
+- El plan gratuito no tiene créditos extra: las llamadas y las respuestas de WhatsApp se detienen al llegar a 0 créditos.
+
+**Llamadas simultáneas extra**
+- En los planes de pago puedes añadir canales para atender más llamadas a la vez, con un precio mensual por canal. Se gestionan desde [Ajustes > Suscripción](/es/plataforma/suscripcion#llamadas-simultáneas).
+- Al añadir un canal se cobra la parte proporcional del período en curso. Después se cobra en cada factura.
 
 ## Preguntas frecuentes
 
@@ -166,10 +189,13 @@ Además del plan base, se aplican los siguientes cargos:
   <Accordion title="¿Puedo cambiar de plan en cualquier momento?">
     Sí. Puedes cambiar de plan en cualquier momento desde Ajustes > Suscripción > Planes y precios.
   </Accordion>
-  <Accordion title="¿Qué pasa con mis minutos al cambiar de plan?">
-    En un upgrade, los minutos restantes se transfieren. En un downgrade, los minutos de rollover que excedan el límite del nuevo plan se pierden al final del período.
+  <Accordion title="¿Qué pasa con mis créditos al cambiar de plan?">
+    En un upgrade, los créditos restantes se transfieren al nuevo plan. En un downgrade, los créditos sin usar no pasan al nuevo plan al final del período.
   </Accordion>
-  <Accordion title="¿Qué pasa si necesito más minutos pero no quiero cambiar de plan?">
-    Puedes activar la **facturación basada en uso** desde [Ajustes > Uso](/es/plataforma/uso). Los minutos extra se facturarán mensualmente.
+  <Accordion title="¿Qué pasa si necesito más créditos pero no quiero cambiar de plan?">
+    Puedes activar la **facturación basada en uso** desde [Ajustes > Uso](/es/plataforma/uso). Los créditos extra se cobran en tu próxima factura.
+  </Accordion>
+  <Accordion title="¿Cuesta lo mismo una llamada en todos los planes?">
+    En créditos, sí: cada modelo consume los mismos créditos por minuto en todos los planes. El precio en euros depende del precio del crédito de tu plan, que puedes ver en la tabla **Tarifas** de [Ajustes > Suscripción](/es/plataforma/suscripcion#tarifas).
   </Accordion>
 </AccordionGroup>

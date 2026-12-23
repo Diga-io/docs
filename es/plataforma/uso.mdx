@@ -1,6 +1,6 @@
 ---
 title: Uso y límites
-description: "Consulta el consumo de tu plan en tiempo real: minutos, llamadas simultáneas, Melo, flujos publicados y almacenamiento."
+description: "Consulta el consumo de tu plan en tiempo real: créditos, llamadas simultáneas, Melo, flujos publicados y almacenamiento."
 ---
 
 # Uso y límites
@@ -15,65 +15,79 @@ Los límites concretos de cada apartado dependen de tu plan. Consulta la [págin
 
 En la parte superior de la página verás un contador que indica cuánto falta para que tu plan se restablezca, por ejemplo **Tu plan se restablecerá en 25 días**. El contador se muestra de forma aproximada, así que justo después de un reinicio leerás algo como "en un mes".
 
-Al reiniciarse el ciclo se renuevan los minutos incluidos y el resto de límites mensuales.
+Al reiniciarse el ciclo se renuevan los créditos incluidos y el resto de límites mensuales.
 
 <Note>
 El uso de Melo tiene su **propio contador semanal**, independiente del ciclo de tu plan.
 </Note>
 
-## Minutos totales disponibles
+## Saldo de créditos
 
-Esta barra combina **los minutos incluidos en tu plan** y **los minutos acumulados** del mes anterior.
+La tarjeta **Saldo de créditos** muestra los créditos que te quedan, el porcentaje usado y la fecha en la que se renuevan. Debajo verás el detalle del período, por ejemplo `350,0 de 1.000 créditos usados (800 incluidos + 200 acumulados)`, y dos equivalencias orientativas: los minutos de llamada con Gemini y las conversaciones de WhatsApp que puedes atender con el saldo restante.
 
-- Los minutos no consumidos en un mes se transfieren al siguiente (**rollover**).
-- El rollover está limitado a **2x** los minutos incluidos de tu plan.
-- Los minutos acumulados se consumen antes de generar uso adicional.
+Tu saldo suma **los créditos incluidos en tu plan** y **los créditos acumulados** del mes anterior.
+
+- Los créditos no consumidos en un mes se transfieren al siguiente (**rollover**).
+- El rollover está limitado a **2x** los créditos incluidos de tu plan.
+- El plan gratuito no acumula créditos de un mes a otro.
+
+Consulta qué consume créditos y cuántos en [Créditos y tarifas](/es/plataforma/facturacion#créditos-y-tarifas).
 
 <Warning>
-Cuando llegas al **100%** de tus minutos, tus agentes dejan de recibir llamadas. Para seguir recibiéndolas tienes dos opciones: activar la **facturación basada en uso** o [mejorar tu plan](/es/plataforma/facturacion#cambiar-de-plan).
+Cuando llegas al **100%** de tus créditos, tus agentes dejan de atender llamadas y de responder por WhatsApp, y los pasos de IA de tus flujos fallan. Para que sigan funcionando tienes dos opciones: activar la **facturación basada en uso** o [mejorar tu plan](/es/plataforma/facturacion#cambiar-de-plan).
 </Warning>
 
 ## Facturación basada en uso
 
-La facturación basada en uso te permite **seguir realizando y recibiendo llamadas después de agotar los minutos incluidos** en tu plan. Los minutos consumidos por encima de tu plan se facturan al precio por minuto extra de tu tarifa.
+La facturación basada en uso te permite **seguir haciendo y recibiendo llamadas y respondiendo por WhatsApp después de gastar los créditos incluidos** en tu plan. Los créditos que uses por encima de tu plan son **créditos extra**: cuestan lo mismo que los créditos de tu plan y se cobran en tu próxima factura.
+
+<Note>
+El plan gratuito no tiene facturación basada en uso: las llamadas y las respuestas de WhatsApp se detienen al llegar a 0 créditos.
+</Note>
 
 ### Activar la facturación basada en uso
 
 <Steps>
   <Step title="Activa el interruptor">
-    En el apartado de minutos, activa **Habilitar facturación basada en uso**.
+    En la tarjeta **Saldo de créditos**, activa **Activar facturación basada en uso**.
   </Step>
   <Step title="Confirma en el modal">
-    Se abrirá una ventana explicando que el uso adicional se cobrará según las tarifas de tu plan actual. Haz clic en **Activar**.
+    Se abrirá una ventana con el precio de cada crédito extra en tu plan. Haz clic en **Activar**.
   </Step>
   <Step title="Comprueba la confirmación">
     Verás un aviso confirmando que la facturación basada en uso está activada.
   </Step>
 </Steps>
 
-Para desactivarla, vuelve a pulsar el interruptor. Recibirás un aviso recordándote que tus agentes dejarán de funcionar al alcanzar los límites del plan.
+Para desactivarla, vuelve a pulsar el interruptor. Recibirás un aviso recordándote que tus agentes se detendrán al alcanzar los límites del plan.
 
 <Tabs>
   <Tab title="Activada">
-    - Al agotar tus minutos incluidos y acumulados, las llamadas continúan.
-    - Los minutos extra se facturan mensualmente.
+    - Al agotar tus créditos incluidos y acumulados, tus agentes siguen funcionando con créditos extra.
+    - Los créditos extra se cobran en tu próxima factura.
   </Tab>
   <Tab title="Desactivada">
-    - Al agotar tus minutos, las nuevas llamadas se bloquean.
+    - Al agotar tus créditos, las llamadas y las respuestas de WhatsApp se detienen.
     - No se generan cargos adicionales.
     - Debes esperar al reinicio del plan o mejorar tu suscripción.
   </Tab>
 </Tabs>
 
-### Minutos extra
+### Créditos extra
 
-Justo debajo del interruptor verás la fila **Minutos extra**, con el precio por minuto de tu plan y los minutos adicionales consumidos en el período actual.
+Justo debajo del interruptor verás la fila **Créditos extra**, con el precio por crédito de tu plan y los créditos extra consumidos en el período actual junto a su importe.
 
-Los minutos extra son el consumo que supera los minutos incluidos en tu plan y se facturan mensualmente. Consulta el precio por minuto de cada plan en la [página de precios](https://www.diga.io/pricing).
+Los créditos extra son los que usas más allá de los incluidos y acumulados. El precio por crédito de tu plan aparece también en [Ajustes > Suscripción](/es/plataforma/suscripcion#plan-actual).
+
+## Uso de créditos
+
+La gráfica **Uso de créditos** muestra los créditos usados cada día del período de facturación actual, repartidos por concepto: los modelos de voz de tus llamadas, las **respuestas de WhatsApp**, los **intentos de llamada saliente** y la **IA en flujos**. Pasa el ratón por un día para ver su desglose.
+
+Sobre la gráfica verás los **Créditos usados** en el período, la **Media diaria**, una **previsión** de los créditos que habrás usado al terminar el período y los **Créditos extra** con su importe.
 
 ## Llamadas simultáneas
 
-Este apartado muestra **cuántas llamadas han intentado ejecutarse a la vez**. Arriba a la derecha aparece el tope de tu plan (**Plan limit**) y debajo encontrarás tres medidas distintas:
+Este apartado muestra **cuántas llamadas han intentado ejecutarse a la vez**. Arriba a la derecha aparece tu límite (**Límite del plan**, o el desglose entre tu plan y tus canales extra si has añadido alguno) y debajo encontrarás tres medidas distintas:
 
 | Medida | Período | Qué te dice |
 |---|---|---|
@@ -85,7 +99,7 @@ Este apartado muestra **cuántas llamadas han intentado ejecutarse a la vez**. A
 Demanda no es lo mismo que llamadas atendidas. Cuenta cada llamada desde que entra hasta que termina, incluido el tiempo que haya esperado a que se liberase una línea. Por eso las dos medidas de 30 días pueden superar el límite de tu plan, mientras que el contador en tiempo real nunca lo hace.
 </Note>
 
-Tener tres medidas te permite distinguir entre un pico puntual y un problema recurrente. Si tu **pico medio** es 1 y tu **momento de mayor actividad** fue 4, aquel fue un día raro. Si el pico medio ya roza tu límite, estás funcionando cerca del tope todos los días que recibes llamadas, y conviene plantearse un plan mayor antes de que empiecen las esperas.
+Tener tres medidas te permite distinguir entre un pico puntual y un problema recurrente. Si tu **pico medio** es 1 y tu **momento de mayor actividad** fue 4, aquel fue un día raro. Si el pico medio ya roza tu límite, estás funcionando cerca del tope todos los días que recibes llamadas, y conviene añadir canales extra o plantearse un plan mayor antes de que empiecen las esperas.
 
 ### Llamadas por encima del límite
 
@@ -95,9 +109,9 @@ Cuando la demanda supera el tope de tu plan, el exceso se marca como **overlimit
 
 Overlimit no significa que esas llamadas se perdieran. Quien llama cuando todas las líneas están ocupadas espera en cola y entra en cuanto se libera una, y esa espera es justo lo que aparece por encima del límite. Las llamadas que de verdad no llegaron a entrar son las que quedan registradas en el [registro de llamadas](/es/despliegue/monitoreo-logs) con el motivo **Límite de concurrencia alcanzado** o **Tiempo de espera agotado**, así que ese es el sitio donde comprobar cuántas perdiste realmente.
 
-<Warning>
-El límite de llamadas simultáneas viene determinado por tu plan y no se puede subir por separado. Si ves overlimit de forma recurrente, necesitas un plan con más llamadas simultáneas.
-</Warning>
+<Note>
+Si ves overlimit de forma recurrente, necesitas más llamadas simultáneas. En los planes de pago puedes añadir canales extra sin cambiar de plan desde [Ajustes > Suscripción](/es/plataforma/suscripcion#llamadas-simultáneas), o pasar a un plan con un límite mayor.
+</Note>
 
 ## Uso de Melo
 
@@ -106,7 +120,7 @@ El límite de llamadas simultáneas viene determinado por tu plan y no se puede 
 Cuando agotas la cuota, **Melo deja de funcionar** hasta que se renueve al inicio de la siguiente semana.
 
 <Note>
-El uso de Melo **no consume minutos de llamada**: son límites independientes.
+El uso de Melo **no consume créditos**: son límites independientes.
 </Note>
 
 ## Flujos publicados
@@ -123,34 +137,34 @@ Si alcanzas el límite, no podrás añadir nuevos documentos hasta que liberes e
 
 ## Avisos de consumo
 
-Además de las barras, la plataforma te avisa cuando te acercas a un límite. Cada situación puede avisarte en dos sitios: **dentro de esta página**, junto a la barra correspondiente, y como **banner en el resto del panel**.
+Además de las barras, la plataforma te avisa cuando te acercas a un límite. Los avisos aparecen **dentro de esta página**, junto al apartado correspondiente, y en las **notificaciones** del panel.
 
 | Situación | Cómo te avisa | Qué hacer |
 |---|---|---|
-| Te queda poco margen de minutos | *Has usado el 80% de tus minutos incluidos* en esta página, y *te estás quedando sin minutos de llamada* en el resto del panel | Revisa tu ritmo de consumo y valora activar la facturación basada en uso |
-| Has agotado los minutos | *Has alcanzado el límite de minutos de tu plan* en esta página, y *te has quedado sin recursos* en el resto del panel | Mejora tu plan o activa la facturación basada en uso para seguir recibiendo llamadas |
-| Te acercas al límite de llamadas simultáneas | Banner de aviso en el panel | Valora un plan con más llamadas simultáneas |
+| Te quedan pocos créditos | *Has usado el 80% de tus créditos incluidos* en esta página, y la notificación *Te quedan pocos créditos* | Revisa tu ritmo de consumo y valora activar la facturación basada en uso |
+| Has agotado los créditos | *Has consumido todos los créditos de tu plan* en esta página, y la notificación *Créditos agotados* | Mejora tu plan o activa la facturación basada en uso para seguir recibiendo llamadas |
+| Te acercas al límite de llamadas simultáneas | Banner de aviso en el panel | Añade canales extra o valora un plan con más llamadas simultáneas |
 | Has alcanzado el máximo de flujos publicados | *Tienes cambios sin publicar* al intentar publicar | Mejora tu plan para poder seguir publicando |
 
 ## Preguntas frecuentes
 
 <AccordionGroup>
-  <Accordion title="¿Dónde veo cuántos minutos me quedan?">
-    En **Ajustes > Uso**, en la barra de **Minutos totales disponibles**. Ahí se suman los minutos incluidos de tu plan y los acumulados del mes anterior.
+  <Accordion title="¿Dónde veo cuántos créditos me quedan?">
+    En **Ajustes > Uso**, en la tarjeta **Saldo de créditos**. Ahí se suman los créditos incluidos de tu plan y los acumulados del mes anterior.
   </Accordion>
-  <Accordion title="¿Qué pasa cuando agoto todos mis minutos?">
-    Si tienes la facturación basada en uso desactivada, tus agentes dejan de recibir llamadas hasta el reinicio del plan. Si la tienes activada, las llamadas continúan y los minutos extra se facturan mensualmente.
+  <Accordion title="¿Qué pasa cuando agoto todos mis créditos?">
+    Si tienes la facturación basada en uso desactivada, tus agentes dejan de atender llamadas y de responder por WhatsApp hasta el reinicio del plan. Si la tienes activada, siguen funcionando con créditos extra, que se cobran en tu próxima factura.
   </Accordion>
-  <Accordion title="¿Melo consume minutos de llamada?">
-    No. Melo tiene su propia cuota semanal, independiente de los minutos de llamada.
+  <Accordion title="¿Melo consume créditos?">
+    No. Melo tiene su propia cuota semanal, independiente de tus créditos.
   </Accordion>
   <Accordion title="¿Qué pasa si un mes supero mi volumen habitual de forma puntual?">
-    Depende de la facturación basada en uso. Si la tienes **activada**, las llamadas siguen entrando y los minutos de más se facturan como minutos extra en la factura de ese mes. Si la tienes **desactivada**, las llamadas se bloquean al llegar al 100% y se reanudan cuando se reinicia el plan.
+    Depende de la facturación basada en uso. Si la tienes **activada**, las llamadas siguen entrando y los créditos de más se cobran como créditos extra en tu próxima factura. Si la tienes **desactivada**, las llamadas se bloquean al llegar al 100% y se reanudan cuando se reinicia el plan.
   </Accordion>
   <Accordion title="¿Cómo evito cargos inesperados?">
-    Mantén desactivada la facturación basada en uso. Así nunca se generan minutos extra: las llamadas se bloquean al agotar tu plan.
+    Mantén desactivada la facturación basada en uso. Así nunca se generan créditos extra: las llamadas y las respuestas de WhatsApp se detienen al agotar tu plan.
   </Accordion>
   <Accordion title="¿Puedo subir el límite de llamadas simultáneas sin cambiar de plan?">
-    No. El número de llamadas simultáneas viene determinado por tu plan. Consulta la [página de precios](https://www.diga.io/pricing) para ver el límite de cada uno. Si necesitas un tope mayor del que ofrecen los planes publicados, [habla con ventas](https://www.diga.io/contact) para valorar un plan a medida.
+    Sí, en los planes de pago. Cada plan incluye un número de llamadas simultáneas, y puedes añadir canales extra con un precio mensual por canal desde [Ajustes > Suscripción](/es/plataforma/suscripcion#llamadas-simultáneas). En el plan gratuito necesitas pasar antes a un plan de pago.
   </Accordion>
 </AccordionGroup>

@@ -89,6 +89,14 @@ Closing is checked every few minutes, so it can happen up to 5 minutes late. A c
 
 If the contact writes after the conversation closes, a new conversation starts. The agent keeps the context: it reads the latest messages with that contact, even from earlier conversations.
 
+## Credits and limits
+
+Each reply the agent sends on WhatsApp consumes **1 credit** from your plan. Messages from the contact and messages your team sends don't consume credits. In each conversation's detail you'll see the credits it has consumed.
+
+If your project runs out of credits and doesn't have [usage-based billing](/en/platform/usage#usage-based-billing) enabled, the agent stops replying until you have credits again. The conversation stays open in the meantime.
+
+Once the agent has sent 200 messages in the same conversation, it stops replying and [asks for a person](/en/whatsapp/conversations).
+
 ## Flows and WhatsApp
 
 | Flow type | On WhatsApp |

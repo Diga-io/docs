@@ -36,6 +36,7 @@ Cada entrada del registro muestra:
 | **Teléfono de contacto** | Número del cliente o contacto |
 | **Motivo de finalización** | Cómo terminó la llamada |
 | **Duración** | Tiempo total de la conversación |
+| **Créditos** | Créditos que ha consumido la llamada |
 | **Fecha** | Fecha y hora exacta de la llamada |
 | **Acciones** | Enlace para ver los detalles completos |
 
@@ -58,6 +59,14 @@ La columna **Motivo de finalización** te indica cómo terminó cada llamada:
 
   <Accordion title="El usuario no contestó" icon="phone-missed">
     El contacto no respondió a la llamada.
+  </Accordion>
+
+  <Accordion title="Línea ocupada" icon="phone-off">
+    La línea del contacto estaba ocupada o rechazó la llamada.
+  </Accordion>
+
+  <Accordion title="Llamada rechazada" icon="ban">
+    La línea o el operador del contacto rechazó la llamada, por ejemplo porque el número no existe o está fuera de servicio. Los logs de la llamada muestran el código SIP.
   </Accordion>
 
   <Accordion title="Error de llamada" icon="triangle-alert">
@@ -84,7 +93,7 @@ En la cabecera del registro verás dos indicadores del consumo de tu plan:
 | Indicador | Qué muestra |
 |---|---|
 | **Live · X/Y llamadas simultáneas** | Las llamadas en curso ahora mismo frente al tope de tu plan. Si se supera el tope, el indicador avisa de las llamadas **overlimit** |
-| **Min left: X/Y** | Los minutos que te quedan del plan. Al pasar el ratón verás cuándo se reinician |
+| **Créditos restantes: X/Y** | Los créditos que te quedan del plan. Al pasar el ratón verás a cuántos minutos con Gemini equivalen y cuándo se reinician. Si estás usando créditos extra, el indicador muestra cuántos llevas |
 
 Ambos indicadores enlazan a [Ajustes > Uso](/es/plataforma/uso), donde tienes el detalle completo.
 
@@ -103,6 +112,7 @@ En la parte superior encontrarás:
 - **Agente**: Nombre del agente que atendió
 - **Tipo**: Si fue entrante o saliente
 - **Duración**: Tiempo total de la conversación
+- **Créditos**: Créditos que ha consumido la llamada, con su desglose: los minutos de llamada con el modelo del agente y, en las llamadas salientes, el intento de llamada
 
 ### Información del Contacto
 
