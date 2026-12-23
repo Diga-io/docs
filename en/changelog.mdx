@@ -4,6 +4,53 @@ description: "Release notes and platform improvements for Diga"
 rss: true
 ---
 
+<Update label="December 15, 2026" description="Background Sounds, Call Navigation" tags={["New features", "Fixes"]}>
+
+## Background sounds for agents, enhanced call detail playback, and fixes throughout
+
+### Call details
+
+- <span className="cl-tag cl-feature">Feature</span> **Step through calls in your filtered list with new ↑/↓ buttons in the header**: a position counter shows where you are, navigation keeps your active filters and sort order, and browser Back returns to the list.
+
+- <span className="cl-tag cl-feature">Feature</span> **The Traces tab highlights the active span as a recording plays**: while the audio runs, the step being executed lights up in the Traces tab, the same way the Transcript tab follows the spoken line.
+
+- <span className="cl-tag cl-fix">Fix</span> **Call recording, transcript, logs and traces stay in sync during playback**: the spoken line is highlighted as the audio plays, clicking any line or span jumps to that moment, and the timer and timeline now match the recording.
+
+- <span className="cl-tag cl-fix">Fix</span> **Message times in downloaded transcripts show in your timezone**: times in the downloaded ZIP now reflect your local offset instead of UTC.
+
+### Workflows
+
+- <span className="cl-tag cl-feature">Feature</span> **Call Finished workflows now run for calls placed from the dialer**: any enabled Call Finished flow in the project fires at the end of a dialer call, with or without an agent handoff. Use the new `call_kind` field — `agent`, `dialer`, or `dialer_to_agent` — to route each type differently within the same flow.
+
+- <span className="cl-tag cl-fix">Fix</span> **Post-call workflows receive the recording URL once it is ready**: when recording is enabled, `recording_url` is now included in the Call Finished payload after the file has uploaded, rather than arriving empty.
+
+- <span className="cl-tag cl-fix">Fix</span> **The workflow editor stays in sync with Melo**: changes Melo makes to an open workflow appear immediately in the builder, and when Melo navigates you to a different workflow the editor switches to it without losing your Melo conversation.
+
+- <span className="cl-tag cl-fix">Fix</span> **Workflow step settings stay in view when you toggle a parameter**: the settings panel holds its position when you switch a setting on or off inside a step.
+
+### Voice agent
+
+- <span className="cl-tag cl-feature">Feature</span> **Upload or generate background sounds and assign them to an agent**: add sounds to the project library by uploading a WAV or MP3, or generate one from a text prompt with ElevenLabs. Assign any sound to an agent and choose its volume, independently of preset background audio.
+
+- <span className="cl-tag cl-fix">Fix</span> **Incoming calls are retried when every agent worker is busy**: a call that arrives while all workers are at capacity is re-dispatched automatically. A call no worker can take is hung up cleanly and appears in your call list.
+
+- <span className="cl-tag cl-fix">Fix</span> **An unanswered outbound call is recorded once as no answer**: a call nobody picks up is completed with the correct status and appears once in your call list.
+
+- <span className="cl-tag cl-fix">Fix</span> **The agent greeting plays in full before any silence reminder**: the inactivity check waits until the agent has spoken, so "are you still there?" prompts cannot arrive before the opening message ends. ElevenLabs agents begin speaking within about half a second of the call connecting.
+
+- <span className="cl-tag cl-fix">Fix</span> **The Gemini voice agent reports when a tool call could not run, rather than inventing the result**: when the caller speaks again before a tool has completed, the agent records the action as not executed so the model does not make up its outcome.
+
+### Dashboard
+
+- <span className="cl-tag cl-improvement">Improvement</span> **WhatsApp numbers show their alias and Business account, and templates explain Meta's decisions**: the numbers table has Alias and Account columns, and a rejected, paused or disabled template now shows Meta's reason and a Learn more link. The agent editor's Test tab has a new start screen where you choose between a call test and a WhatsApp test.
+
+- <span className="cl-tag cl-fix">Fix</span> **Choosing an integration's tools works with Confirm and Go back**: the add-tools panel has a clear Confirm/Go back footer that applies or discards your selection. MCP integrations no longer show a tool creation option, and failed saves display the reason as a notification.
+
+- <span className="cl-tag cl-fix">Fix</span> **Call stats and the Evals Monitoring estimate count only real calls**: call counts, useful-call percentage, average duration and the calls-per-week estimate now exclude test calls from evals and the agent editor.
+
+- <span className="cl-tag cl-fix">Fix</span> **A password reset link opens only the reset form**: the link no longer starts a session before you set a new password, and completing the reset signs out all other active sessions.
+
+</Update>
 <Update label="December 8, 2026" description="Subscription Page" tags={["New features", "Fixes"]}>
 
 ## New subscription controls, broader call access for all roles, and fixes for WhatsApp and Knowledge bases
