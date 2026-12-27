@@ -15,19 +15,24 @@ description: "What each API error, issuing blocker and common AEAT code means, a
 
 Branch on `error_code`, which is stable. The text of `message` can change.
 
-If the body does not have the expected shape, for example because a field is missing, the `422` response instead carries a `detail` list with the location of each problem.
+Some errors carry more detail:
+
+- `errors`: one entry for each rejected field, with `field`, `code` and `message`. You get it in `422` responses.
+- `blockers`: everything that stops the project from issuing, with `code` and `message`. You get it with `409 ISSUING_BLOCKED`.
 
 ## HTTP codes
 
 | Code | Cause | What to do | Retry? |
 |---|---|---|---|
-| `400` | The request cannot be interpreted: malformed JSON or an invalid header | Fix the request | No |
+| `400` | A header is missing or not valid | Fix the request | No |
 | `401` | The credential is missing or not valid | Check the `Authorization` header | No |
 | `403` | The credential cannot do this | Look up `error_code` in the next table | No |
 | `404` | The resource does not exist in this project and environment | Check the ID, and that you are not mixing `test` and `live` | No |
-| `409` | It conflicts with the current state, such as editing an issued invoice | Get the resource and decide again | No |
-| `422` | The data breaks a validation or a fiscal rule | Fix the data | No |
-| `503` | Diga or an AEAT service is unavailable | Wait and repeat | Yes, with the same `Idempotency-Key` |
+| `409` | It conflicts with the current state, such as editing an issued invoice | Get the resource and decide again | No, except `IDEMPOTENCY_REQUEST_IN_PROGRESS` |
+| `422` | The data breaks a validation (`VALIDATION_ERROR`) or a fiscal rule | Fix the fields in `errors` | No |
+| `429` | Too many requests (`RATE_LIMIT_EXCEEDED`) | Wait the seconds in the `Retry-After` header | Yes, with the same `Idempotency-Key` |
+| `500` | Unexpected error in Diga (`INTERNAL_SERVER_ERROR`) | Repeat; if it continues, contact support | Yes, with the same `Idempotency-Key` |
+| `503` | Diga is busy or unavailable for a moment, for example `SERIES_BUSY` or `DOCUMENT_BUSY` | Wait and repeat | Yes, with the same `Idempotency-Key` |
 
 ### Access and idempotency codes
 
@@ -35,7 +40,26 @@ If the body does not have the expected shape, for example because a field is mis
 |---|---|---|---|
 | `INVOICING_KEY_ENVIRONMENT_REQUIRED` | `403` | The API key has no `invoicing_environment` | Create a new key and choose `test` or `live`. It cannot be added to an existing key. |
 | `ADMIN_KEY_NOT_ALLOWED` | `403` | You used an organization key (`sk-admin-...`) | Use a project key (`sk-...`) |
+| `INVOICING_NOT_ENABLED` | `403` | Invoicing is not enabled in this project | Contact support |
+| `MISSING_PERMISSIONS` | `403` | The key or the person lacks the permission for this operation | Use a key that has it. For example, `PUT /v1/invoicing/fiscal-profile` needs `invoicing.configure`. |
+| `ENVIRONMENT_MISMATCH` | `409` | The `Diga-Invoicing-Environment` header does not match the environment of the key | Use the key of the right environment |
+| `ENVIRONMENT_REQUIRED` | `400` | A user session sent no `Diga-Invoicing-Environment` header | Send `test` or `live` |
+| `PROJECT_REQUIRED` | `400` | A user session did not say which project | Send `x-project-id` |
 | `IDEMPOTENCY_KEY_REUSED` | `409` | You already used that key with a different request | Use a new key, or repeat the original request unchanged |
+| `IDEMPOTENCY_REQUEST_IN_PROGRESS` | `409` | The first request with that key has not finished | Wait a few seconds and repeat it with the same key |
+| `IDEMPOTENCY_KEY_INVALID` | `400` | The key is empty or longer than 255 characters | Send a key of 1 to 255 characters |
+
+### Invoice and payment codes
+
+| `error_code` | HTTP | Cause | Fix |
+|---|---|---|---|
+| `ISSUING_BLOCKED` | `409` | Something is missing before you can issue | Fix the [`blockers`](#issuing-blockers) |
+| `TOTAL_MISMATCH` | `409` | `expected_total` is not the total of the invoice | Calculate again and confirm the new total |
+| `PDF_NOT_READY` | `409` | The PDF is still being created | Wait until `pdf_status` is `ready` |
+| `INVOICE_NOT_VOIDABLE` | `409` | It has payments, or another invoice corrects or replaces it | Reverse the payments, or correct the latest invoice |
+| `PAYMENT_EXCEEDS_DUE` | `409` | The payment is more than what is due | Check `amount_due` and `paid_total` |
+| `DUPLICATE_RESOURCE` | `409` | There is already one like it, such as a series that would give the same numbers | Use the existing one or change the data |
+| `FISCAL_PROFILE_LOCKED` | `409` | The issuer's NIF cannot change after issuing | Use another project for another NIF |
 
 ## Issuing blockers
 
@@ -43,12 +67,13 @@ If the body does not have the expected shape, for example because a field is mis
 
 | Code | Cause | Fix |
 |---|---|---|
-| `PROFILE_INCOMPLETE` | The fiscal profile is missing details | Complete it with `PUT /v1/invoicing/profile` |
+| `FISCAL_PROFILE_REQUIRED` | The project has no fiscal profile | Create it with `PUT /v1/invoicing/fiscal-profile` |
+| `PROFILE_INCOMPLETE` | The address, postcode or city is missing | Complete the profile with `PUT /v1/invoicing/fiscal-profile`, sending every field |
 | `TAX_ID_INVALID` | The issuer's NIF is not valid | Correct it and check it with `POST /v1/invoicing/nif/validate` |
-| `SERIES_MISSING` | There is no series you can use | Create one with `POST /v1/invoicing/series` |
+| `SERIES_MISSING` | There is no active series for full invoices | Create one with `POST /v1/invoicing/series` and `purpose: "standard"` |
 | `REPRESENTATION_MISSING` | The AEAT representation is missing | [Sign it](/en/invoicing/verifactu#fiscal-representation) in the dashboard |
 | `VERIFACTU_NOT_ACTIVE` | VeriFactu is not active for this issuer | Complete it in the dashboard |
-| `LIVE_ISSUING_DISABLED` | Live issuing is not activated | Activate it in the dashboard. If you cannot, contact support. |
+| `LIVE_ISSUING_DISABLED` | Diga has not opened issuing in `live` yet | You cannot turn it on yourself. Keep working in `test` and contact support. |
 | `FORAL_TERRITORY_NOT_SUPPORTED` | The issuer is taxed in a foral territory | No fix in Diga for now. You need a system that supports TicketBAI or the rules of Navarre. |
 | `SII_TAXPAYER_NOT_SUPPORTED` | The issuer is in the SII | No fix in Diga for now |
 
@@ -63,13 +88,14 @@ Check these rules before you send an invoice:
 | Rule | Detail |
 |---|---|
 | Identified customer | Required for `F1`, `F3` and `R1` to `R4`. Not sent for `F2` or `R5`. |
-| `F2` limit | €400, VAT included, or €3,000 for the [authorised activities](/en/invoicing/lifecycle-and-taxes#limit-for-simplified-invoices) |
-| Corrective invoices | Point to the original invoice and state the method, `S` or `I` |
+| `F2` limit | €400, VAT included, or €3,000 if your fiscal profile says so, for the [authorised activities](/en/invoicing/lifecycle-and-taxes#limit-for-simplified-invoices) |
+| Corrective invoices | Created from the original invoice, with a reason and the method, `S` or `I` |
 | IVA rates | 21, 10, 4 or 0 |
 | `S2` | Only for `F1`, `F3` and `R1` to `R4`, with rate 0 |
-| `N1`, `N2` and exempt | No rate, tax amount or surcharge |
+| `N1`, `N2` and exempt | Rate 0 or left out, with no tax amount or surcharge |
 | Regime `01` | Does not allow `E2` or `E3` |
 | Regime `02` (export) | The operation must be exempt |
+| Regime `17` (OSS) | Needs `N2` |
 | `E7` and `E8` | IGIC only |
 | Equivalence surcharge | On a separate invoice: 5.2, 1.4 or 0.5 depending on the IVA rate |
 | Disbursements | Outside the taxable base, and never the only line |
@@ -77,7 +103,7 @@ Check these rules before you send an invoice:
 
 ## AEAT codes
 
-These codes come from the AEAT, not from Diga. You will find them in `aeat_errors`. The table lists the most common ones; the full list is in the [AEAT technical documentation](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/informacion-tecnica.html) (in Spanish).
+These codes come from the AEAT, not from Diga. You will find them in the `error_code` of the [VeriFactu record](/en/invoicing/verifactu#resolve-a-record-with-errors). The table lists the most common ones; the full list is in the [AEAT technical documentation](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/informacion-tecnica.html) (in Spanish).
 
 The last column is a guide. **The valid actions are always the ones in `allowed_actions`.**
 
@@ -99,7 +125,7 @@ The last column is a guide. **The valid actions are always the ones in `allowed_
 | `3000` | The record already exists at the AEAT | Do not send it again. Check the status of the invoice. |
 | `3001` | The record was already cancelled | There is no need to void it again |
 | `3002` | The record you want to cancel or correct does not exist at the AEAT | Check the status of the original record |
-| `3003` | The presenter of the record lacks permission | Check the representation |
+| `3003` | The presenter of the record lacks permission | Check the representation and then use `resubmit` |
 
 ### Accepted with errors
 
@@ -113,7 +139,7 @@ The AEAT stores the record, but it has to be corrected:
 | `2005` | The invoice total does not match the breakdown |
 | `2006` | The total tax does not match the breakdown |
 
-`2000` and `2004` depend on Diga, not on your data: if you receive them, contact support.
+`2000` and `2004` depend on Diga, not on your data: use `resubmit`. If they come back, contact support.
 
 ### Whole submission rejected
 

@@ -20,9 +20,11 @@ Diga sends the records for you with its own system. **You never upload a digital
     Diga batches the records and respects the waiting time the AEAT sets in each response (`TiempoEsperaEnvio`). That is why the result can take a little while.
   </Step>
   <Step title="The result arrives">
-    You see it in the invoice's VeriFactu status and receive it as a `verifactu.*` event.
+    You see it in the invoice's `compliance_status` and receive it as an [event](/en/invoicing/webhooks-and-agents#event-catalogue), such as `verifactu.record_accepted`.
   </Step>
 </Steps>
+
+In `test` you go through the same steps, but a simulator answers: nothing is sent to the AEAT.
 
 If there is a network or AEAT incident, Diga keeps the records in order and retries at least every hour. You do not have to do anything.
 
@@ -50,7 +52,7 @@ For Diga to send records on your behalf, the AEAT requires a representation docu
     Diga fills it in with the details of your fiscal profile.
   </Step>
   <Step title="Sign it">
-    Sign in the dashboard, with two-step verification turned on, or download the PDF and upload a signed copy.
+    Sign in the dashboard, with two-step verification turned on, or download the PDF and upload a signed copy. Diga reviews the uploaded copy before accepting it.
   </Step>
   <Step title="Activate live">
     Do it in the dashboard. An AI agent cannot sign or activate `live` for you.
@@ -74,26 +76,36 @@ For Diga to send records on your behalf, the AEAT requires a representation docu
 
 ## Resolve a record with errors
 
-Check the status of the invoice:
+Get the records of the invoice:
 
 ```bash
-curl "https://api.diga.io/v1/invoicing/invoices/$INVOICE_ID/verifactu" \
-  -H "Authorization: Bearer $DIGA_API_KEY"
+curl -fsS "https://api.diga.io/v1/invoicing/verifactu/records?invoice_id=$INVOICE_ID" \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test"
 ```
+
+The records are in `data`. These are the fields you need to resolve one:
 
 ```json
 {
-  "record_type": "alta",
-  "status": "rejected",
-  "aeat_errors": [
-    { "code": "1110", "message": "El NIF no está identificado en el censo de la AEAT." }
-  ],
-  "allowed_actions": ["issue_corrective", "void"]
+  "id": "5d1f0a3e-2c7b-4f6a-9e55-0b8a7c1d2e3f",
+  "kind": "alta",
+  "state": "rejected",
+  "error_code": "1110",
+  "error_message": "El NIF no está identificado en el censo de la AEAT.",
+  "error_cause": {
+    "en": "A tax id of the invoice is not in the census of AEAT.",
+    "es": "Un NIF de la factura no está identificado en el censo de la AEAT."
+  },
+  "allowed_actions": ["correct_record", "issue_corrective", "void", "resubmit"]
 }
 ```
 
-| Status | What it means |
+`error_message` is the text of the AEAT and `error_cause` is the explanation from Diga, which is `null` for codes it does not know.
+
+| `state` | What it means |
 |---|---|
+| `pending`, `submitting` | There is no answer from the AEAT yet. |
 | `accepted` | The AEAT has accepted the record. |
 | `accepted_with_errors` | The AEAT has stored it, but **you have to correct it**. |
 | `rejected` | The AEAT has not stored it. You have to resolve it. |
@@ -104,14 +116,30 @@ A record rejected by the AEAT does not delete the invoice. It is still issued, w
 
 ### Which action to choose
 
-`allowed_actions` only contains the actions that are valid for that invoice at that moment:
+`allowed_actions` only contains the actions that are valid for that record at that moment:
 
-| Action | When to use it |
-|---|---|
-| `correct_record` | The invoice is right, but the record that was sent is not. |
-| `resubmit` | The data is right and the cause of the rejection is gone. |
-| `issue_corrective` | The invoice contains a mistake. Issue a corrective invoice. |
-| `void` | The invoice should not have been issued. |
+| Action | When to use it | Also send |
+|---|---|---|
+| `correct_record` | The invoice is right, but the record that was sent is not. | `overrides`, with what changes in the record |
+| `resubmit` | The data is right and the cause of the rejection is gone. | Nothing else |
+| `issue_corrective` | The invoice contains a mistake. Issue a corrective invoice. | `reason` |
+| `void` | The invoice should not have been issued. | `reason` |
+
+Send the action to the record, not to the invoice. Add `?dry_run=true` to preview it:
+
+```bash
+curl -fsS -X POST "https://api.diga.io/v1/invoicing/verifactu/records/$RECORD_ID/resolve" \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: order-1042-resolve" \
+  -d '{
+    "action": "issue_corrective",
+    "reason": "Wrong customer NIF"
+  }'
+```
+
+This needs the `invoicing.fiscal` permission, and also `invoicing.issue` for `issue_corrective` and `void`. `issue_corrective` creates a **draft**: put the right details in it and issue it. The case is closed when the AEAT accepts the record of that corrective invoice.
 
 The most common AEAT codes are in [Rules and errors](/en/invoicing/rules-and-errors#aeat-codes).
 
@@ -120,13 +148,18 @@ The most common AEAT codes are in [Rules and errors](/en/invoicing/rules-and-err
 Many rejections come from a NIF that is not in the census. Check it before you issue:
 
 ```bash
-curl -X POST https://api.diga.io/v1/invoicing/nif/validate \
+curl -fsS -X POST https://api.diga.io/v1/invoicing/nif/validate \
   -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test" \
   -H "Content-Type: application/json" \
-  -d '{ "nif": "B87654323", "name": "Cliente Ejemplo SL" }'
+  -d '{ "tax_id": "B87654323", "name": "Cliente Ejemplo SL" }'
 ```
 
-The check runs against the AEAT census (`VNifV2` service). For individuals, write the first name and surnames exactly as they appear in the census.
+In `live`, the check runs against the AEAT census (`VNifV2` service), and `result` is `identified` if the NIF and name are right. In `test` it only checks the format: `valid_format` does not mean that the NIF exists.
+
+If the AEAT is slow, you get a `202` with `status: "pending"`. Get the result later with `GET /v1/invoicing/nif/checks/{id}`.
+
+For individuals, write the first name and surnames exactly as they appear in the census.
 
 ## Legal documentation
 

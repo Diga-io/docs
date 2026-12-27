@@ -20,9 +20,11 @@ Diga hace el envío por ti con su propio sistema. **Tú no subes ningún certifi
     Diga agrupa los registros y respeta el tiempo de espera que marca la AEAT en cada respuesta (`TiempoEsperaEnvio`). Por eso el resultado puede tardar un poco en llegar.
   </Step>
   <Step title="Llega el resultado">
-    Lo ves en el estado VeriFactu de la factura y lo recibes con un evento `verifactu.*`.
+    Lo ves en el `compliance_status` de la factura y lo recibes con un [evento](/es/facturacion-electronica/webhooks-y-agentes#catálogo-de-eventos), como `verifactu.record_accepted`.
   </Step>
 </Steps>
+
+En `test` recorres los mismos pasos, pero responde un simulador: no se envía nada a la AEAT.
 
 Si hay una incidencia de red o de la AEAT, Diga conserva los registros en orden y lo reintenta al menos cada hora. No tienes que hacer nada.
 
@@ -50,7 +52,7 @@ Para que Diga envíe registros en tu nombre, la AEAT exige un documento de repre
     Diga lo rellena con los datos de tu perfil fiscal.
   </Step>
   <Step title="Fírmalo">
-    Hazlo en el panel, con la verificación en dos pasos activada, o descarga el PDF y sube una copia firmada.
+    Hazlo en el panel, con la verificación en dos pasos activada, o descarga el PDF y sube una copia firmada. Diga revisa la copia subida antes de aceptarla.
   </Step>
   <Step title="Activa live">
     Hazlo desde el panel. Un agente de IA no puede firmar ni activar `live` por ti.
@@ -74,26 +76,36 @@ Para que Diga envíe registros en tu nombre, la AEAT exige un documento de repre
 
 ## Resolver un registro con errores
 
-Consulta el estado de la factura:
+Consulta los registros de la factura:
 
 ```bash
-curl "https://api.diga.io/v1/invoicing/invoices/$INVOICE_ID/verifactu" \
-  -H "Authorization: Bearer $DIGA_API_KEY"
+curl -fsS "https://api.diga.io/v1/invoicing/verifactu/records?invoice_id=$INVOICE_ID" \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test"
 ```
+
+Los registros están en `data`. Estos son los campos que necesitas para resolver uno:
 
 ```json
 {
-  "record_type": "alta",
-  "status": "rejected",
-  "aeat_errors": [
-    { "code": "1110", "message": "El NIF no está identificado en el censo de la AEAT." }
-  ],
-  "allowed_actions": ["issue_corrective", "void"]
+  "id": "5d1f0a3e-2c7b-4f6a-9e55-0b8a7c1d2e3f",
+  "kind": "alta",
+  "state": "rejected",
+  "error_code": "1110",
+  "error_message": "El NIF no está identificado en el censo de la AEAT.",
+  "error_cause": {
+    "en": "A tax id of the invoice is not in the census of AEAT.",
+    "es": "Un NIF de la factura no está identificado en el censo de la AEAT."
+  },
+  "allowed_actions": ["correct_record", "issue_corrective", "void", "resubmit"]
 }
 ```
 
-| Estado | Qué significa |
+`error_message` es el texto de la AEAT y `error_cause` es la explicación de Diga, que es `null` en los códigos que no conoce.
+
+| `state` | Qué significa |
 |---|---|
+| `pending`, `submitting` | Todavía no hay respuesta de la AEAT. |
 | `accepted` | La AEAT ha aceptado el registro. |
 | `accepted_with_errors` | La AEAT lo ha guardado, pero **tienes que corregirlo**. |
 | `rejected` | La AEAT no lo ha guardado. Tienes que resolverlo. |
@@ -104,14 +116,30 @@ Que la AEAT rechace el registro no borra la factura. Sigue emitida, con su núme
 
 ### Qué acción elegir
 
-`allowed_actions` contiene solo las acciones válidas para esa factura en ese momento:
+`allowed_actions` contiene solo las acciones válidas para ese registro en ese momento:
 
-| Acción | Cuándo usarla |
-|---|---|
-| `correct_record` | La factura es correcta, pero el registro enviado no lo es. |
-| `resubmit` | Los datos son correctos y ya no existe la causa del rechazo. |
-| `issue_corrective` | La factura tiene un dato incorrecto. Emite una rectificativa. |
-| `void` | La factura no debería haberse emitido. |
+| Acción | Cuándo usarla | Envía también |
+|---|---|---|
+| `correct_record` | La factura es correcta, pero el registro enviado no lo es. | `overrides`, con lo que cambia en el registro |
+| `resubmit` | Los datos son correctos y ya no existe la causa del rechazo. | Nada más |
+| `issue_corrective` | La factura tiene un dato incorrecto. Emite una rectificativa. | `reason` |
+| `void` | La factura no debería haberse emitido. | `reason` |
+
+Envía la acción al registro, no a la factura. Añade `?dry_run=true` para previsualizarla:
+
+```bash
+curl -fsS -X POST "https://api.diga.io/v1/invoicing/verifactu/records/$RECORD_ID/resolve" \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: pedido-1042-resolve" \
+  -d '{
+    "action": "issue_corrective",
+    "reason": "NIF del cliente incorrecto"
+  }'
+```
+
+Necesitas el permiso `invoicing.fiscal`, y también `invoicing.issue` para `issue_corrective` y `void`. `issue_corrective` crea un **borrador**: pon en él los datos correctos y emítelo. El caso se cierra cuando la AEAT acepta el registro de esa rectificativa.
 
 Los códigos de la AEAT más habituales están en [Reglas y errores](/es/facturacion-electronica/reglas-y-errores#códigos-de-la-aeat).
 
@@ -120,13 +148,18 @@ Los códigos de la AEAT más habituales están en [Reglas y errores](/es/factura
 Muchos rechazos se deben a un NIF que no figura en el censo. Compruébalo antes de emitir:
 
 ```bash
-curl -X POST https://api.diga.io/v1/invoicing/nif/validate \
+curl -fsS -X POST https://api.diga.io/v1/invoicing/nif/validate \
   -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test" \
   -H "Content-Type: application/json" \
-  -d '{ "nif": "B87654323", "name": "Cliente Ejemplo SL" }'
+  -d '{ "tax_id": "B87654323", "name": "Cliente Ejemplo SL" }'
 ```
 
-La consulta se hace contra el censo de la AEAT (servicio `VNifV2`). Para personas físicas, escribe el nombre y los apellidos como figuran en el censo.
+En `live`, la consulta se hace contra el censo de la AEAT (servicio `VNifV2`), y `result` es `identified` si el NIF y el nombre son correctos. En `test` solo se comprueba el formato: `valid_format` no significa que el NIF exista.
+
+Si la AEAT tarda, recibes un `202` con `status: "pending"`. Consulta el resultado después con `GET /v1/invoicing/nif/checks/{id}`.
+
+Para personas físicas, escribe el nombre y los apellidos como figuran en el censo.
 
 ## Documentación legal
 

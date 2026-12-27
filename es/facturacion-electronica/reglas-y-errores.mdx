@@ -15,19 +15,24 @@ description: "Qué significa cada error de la API, cada bloqueo para emitir y lo
 
 Programa según `error_code`, que es estable. El texto de `message` puede cambiar.
 
-Si el cuerpo no tiene la forma esperada, por ejemplo porque falta un campo, la respuesta `422` trae en su lugar una lista `detail` con la ubicación de cada fallo.
+Algunos errores traen más detalle:
+
+- `errors`: una entrada por cada campo rechazado, con `field`, `code` y `message`. Llega en las respuestas `422`.
+- `blockers`: todo lo que impide emitir al proyecto, con `code` y `message`. Llega con `409 ISSUING_BLOCKED`.
 
 ## Códigos HTTP
 
 | Código | Causa | Qué hacer | ¿Reintentar? |
 |---|---|---|---|
-| `400` | La petición no se puede interpretar: JSON mal formado o header no válido | Corrige la petición | No |
+| `400` | Falta un header, o no es válido | Corrige la petición | No |
 | `401` | Falta la credencial, o no es válida | Revisa el header `Authorization` | No |
 | `403` | La credencial no puede hacer esto | Mira `error_code` en la tabla siguiente | No |
 | `404` | El recurso no existe en este proyecto y entorno | Comprueba el ID y que no mezclas `test` con `live` | No |
-| `409` | Choca con el estado actual, como editar una factura emitida | Consulta el recurso y decide de nuevo | No |
-| `422` | Los datos incumplen una validación o una regla fiscal | Corrige los datos | No |
-| `503` | Diga o un servicio de la AEAT no está disponible | Espera y repite | Sí, con la misma `Idempotency-Key` |
+| `409` | Choca con el estado actual, como editar una factura emitida | Consulta el recurso y decide de nuevo | No, salvo `IDEMPOTENCY_REQUEST_IN_PROGRESS` |
+| `422` | Los datos incumplen una validación (`VALIDATION_ERROR`) o una regla fiscal | Corrige los campos de `errors` | No |
+| `429` | Demasiadas peticiones (`RATE_LIMIT_EXCEEDED`) | Espera los segundos del header `Retry-After` | Sí, con la misma `Idempotency-Key` |
+| `500` | Error inesperado de Diga (`INTERNAL_SERVER_ERROR`) | Repite; si continúa, contacta con soporte | Sí, con la misma `Idempotency-Key` |
+| `503` | Diga está ocupado o no está disponible por un momento, por ejemplo `SERIES_BUSY` o `DOCUMENT_BUSY` | Espera y repite | Sí, con la misma `Idempotency-Key` |
 
 ### Códigos de acceso e idempotencia
 
@@ -35,7 +40,26 @@ Si el cuerpo no tiene la forma esperada, por ejemplo porque falta un campo, la r
 |---|---|---|---|
 | `INVOICING_KEY_ENVIRONMENT_REQUIRED` | `403` | La API key no tiene `invoicing_environment` | Crea una clave nueva y elige `test` o `live`. No se puede añadir a una clave existente. |
 | `ADMIN_KEY_NOT_ALLOWED` | `403` | Has usado una clave de organización (`sk-admin-...`) | Usa una clave de proyecto (`sk-...`) |
+| `INVOICING_NOT_ENABLED` | `403` | La facturación no está activada en este proyecto | Contacta con soporte |
+| `MISSING_PERMISSIONS` | `403` | A la clave o a la persona le falta el permiso de esta operación | Usa una clave que lo tenga. Por ejemplo, `PUT /v1/invoicing/fiscal-profile` necesita `invoicing.configure`. |
+| `ENVIRONMENT_MISMATCH` | `409` | El header `Diga-Invoicing-Environment` no coincide con el entorno de la clave | Usa la clave del entorno correcto |
+| `ENVIRONMENT_REQUIRED` | `400` | Una sesión de usuario no ha enviado el header `Diga-Invoicing-Environment` | Envía `test` o `live` |
+| `PROJECT_REQUIRED` | `400` | Una sesión de usuario no ha indicado el proyecto | Envía `x-project-id` |
 | `IDEMPOTENCY_KEY_REUSED` | `409` | Ya usaste esa clave con una petición distinta | Usa una clave nueva, o repite la petición original sin cambios |
+| `IDEMPOTENCY_REQUEST_IN_PROGRESS` | `409` | La primera petición con esa clave no ha terminado | Espera unos segundos y repítela con la misma clave |
+| `IDEMPOTENCY_KEY_INVALID` | `400` | La clave está vacía o supera los 255 caracteres | Envía una clave de 1 a 255 caracteres |
+
+### Códigos de facturas y cobros
+
+| `error_code` | HTTP | Causa | Solución |
+|---|---|---|---|
+| `ISSUING_BLOCKED` | `409` | Falta algo para poder emitir | Resuelve los [`blockers`](#bloqueos-para-emitir) |
+| `TOTAL_MISMATCH` | `409` | `expected_total` no es el total de la factura | Calcula de nuevo y confirma el total nuevo |
+| `PDF_NOT_READY` | `409` | El PDF todavía se está generando | Espera a que `pdf_status` sea `ready` |
+| `INVOICE_NOT_VOIDABLE` | `409` | Tiene cobros, u otra factura la rectifica o la sustituye | Revierte los cobros, o rectifica la factura más reciente |
+| `PAYMENT_EXCEEDS_DUE` | `409` | El cobro supera lo que queda pendiente | Revisa `amount_due` y `paid_total` |
+| `DUPLICATE_RESOURCE` | `409` | Ya existe uno igual, como una serie que daría los mismos números | Usa el que ya existe o cambia los datos |
+| `FISCAL_PROFILE_LOCKED` | `409` | El NIF del emisor no puede cambiar después de emitir | Usa otro proyecto para otro NIF |
 
 ## Bloqueos para emitir
 
@@ -43,12 +67,13 @@ Si el cuerpo no tiene la forma esperada, por ejemplo porque falta un campo, la r
 
 | Código | Causa | Solución |
 |---|---|---|
-| `PROFILE_INCOMPLETE` | Faltan datos en el perfil fiscal | Complétalo con `PUT /v1/invoicing/profile` |
+| `FISCAL_PROFILE_REQUIRED` | El proyecto no tiene perfil fiscal | Créalo con `PUT /v1/invoicing/fiscal-profile` |
+| `PROFILE_INCOMPLETE` | Falta la dirección, el código postal o la ciudad | Completa el perfil con `PUT /v1/invoicing/fiscal-profile`, enviando todos los campos |
 | `TAX_ID_INVALID` | El NIF del emisor no es válido | Corrígelo y compruébalo con `POST /v1/invoicing/nif/validate` |
-| `SERIES_MISSING` | No hay ninguna serie que se pueda usar | Crea una con `POST /v1/invoicing/series` |
+| `SERIES_MISSING` | No hay ninguna serie activa para facturas completas | Crea una con `POST /v1/invoicing/series` y `purpose: "standard"` |
 | `REPRESENTATION_MISSING` | Falta la representación ante la AEAT | [Fírmala](/es/facturacion-electronica/verifactu#representación-fiscal) en el panel |
 | `VERIFACTU_NOT_ACTIVE` | VeriFactu no está activado para este emisor | Complétalo en el panel |
-| `LIVE_ISSUING_DISABLED` | La emisión real no está activada | Actívala en el panel. Si no puedes, contacta con soporte. |
+| `LIVE_ISSUING_DISABLED` | Diga todavía no ha abierto la emisión en `live` | No puedes activarla tú. Sigue trabajando en `test` y contacta con soporte. |
 | `FORAL_TERRITORY_NOT_SUPPORTED` | El emisor tributa en territorio foral | No tiene solución en Diga por ahora. Necesitas un sistema compatible con TicketBAI o con la normativa de Navarra. |
 | `SII_TAXPAYER_NOT_SUPPORTED` | El emisor está en el SII | No tiene solución en Diga por ahora |
 
@@ -63,13 +88,14 @@ Comprueba estas reglas antes de enviar una factura:
 | Regla | Detalle |
 |---|---|
 | Cliente identificado | Obligatorio en `F1`, `F3` y `R1` a `R4`. No se envía en `F2` ni `R5`. |
-| Límite de `F2` | 400 €, IVA incluido, o 3.000 € en las [actividades autorizadas](/es/facturacion-electronica/ciclo-e-impuestos#límite-de-las-facturas-simplificadas) |
-| Rectificativas | Indican la factura original y el método `S` o `I` |
+| Límite de `F2` | 400 €, IVA incluido, o 3.000 € si lo indica tu perfil fiscal, en las [actividades autorizadas](/es/facturacion-electronica/ciclo-e-impuestos#límite-de-las-facturas-simplificadas) |
+| Rectificativas | Se crean a partir de la factura original, con un motivo y el método `S` o `I` |
 | Tipos de IVA | 21, 10, 4 o 0 |
 | `S2` | Solo en `F1`, `F3` y `R1` a `R4`, con tipo 0 |
-| `N1`, `N2` y exentas | Sin tipo, cuota ni recargo |
+| `N1`, `N2` y exentas | Tipo 0 o sin enviar, sin cuota ni recargo |
 | Régimen `01` | No admite `E2` ni `E3` |
 | Régimen `02` (exportación) | La operación tiene que ser exenta |
+| Régimen `17` (OSS) | Necesita `N2` |
 | `E7` y `E8` | Solo en IGIC |
 | Recargo de equivalencia | En una factura separada: 5,2, 1,4 o 0,5 según el IVA |
 | Suplidos | Fuera de la base imponible, y nunca como única línea |
@@ -77,7 +103,7 @@ Comprueba estas reglas antes de enviar una factura:
 
 ## Códigos de la AEAT
 
-Estos códigos los devuelve la AEAT, no Diga. Los encontrarás en `aeat_errors`. La tabla recoge los más habituales; la lista completa está en la [documentación técnica de la AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/informacion-tecnica.html).
+Estos códigos los devuelve la AEAT, no Diga. Los encontrarás en el `error_code` del [registro VeriFactu](/es/facturacion-electronica/verifactu#resolver-un-registro-con-errores). La tabla recoge los más habituales; la lista completa está en la [documentación técnica de la AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/informacion-tecnica.html).
 
 La última columna es orientativa. **Las acciones válidas son siempre las de `allowed_actions`.**
 
@@ -99,7 +125,7 @@ La última columna es orientativa. **Las acciones válidas son siempre las de `a
 | `3000` | El registro ya existe en la AEAT | No lo envíes de nuevo. Consulta el estado de la factura. |
 | `3001` | El registro ya estaba anulado | No hace falta anularlo otra vez |
 | `3002` | El registro que quieres anular o corregir no existe en la AEAT | Consulta el estado del registro de alta |
-| `3003` | Quien presenta el registro no tiene permiso | Revisa la representación |
+| `3003` | Quien presenta el registro no tiene permiso | Revisa la representación y después usa `resubmit` |
 
 ### Aceptado con errores
 
@@ -113,7 +139,7 @@ La AEAT guarda el registro, pero hay que corregirlo:
 | `2005` | El importe total no cuadra con el desglose |
 | `2006` | La cuota total no cuadra con el desglose |
 
-`2000` y `2004` dependen de Diga, no de tus datos: si los recibes, contacta con soporte.
+`2000` y `2004` dependen de Diga, no de tus datos: usa `resubmit`. Si se repiten, contacta con soporte.
 
 ### Envío rechazado completo
 

@@ -11,7 +11,10 @@ Send an `Idempotency-Key` on every write, with a unique value for each operation
 |---|---|
 | Same key and same request, within 24 hours | The original response, with the header `Idempotent-Replayed: true` |
 | Same key and a different request | `409 IDEMPOTENCY_KEY_REUSED`. Nothing is executed. |
+| Same key while the first request is still running | `409 IDEMPOTENCY_REQUEST_IN_PROGRESS`. Repeat it in a few seconds. |
 | More than 24 hours later | The key has expired and the request counts as a new operation |
+
+Only successful responses are saved. If a request fails, fix it and send it again with the same key.
 
 <Warning>
 If issuing an invoice times out, repeat the call with the **same** key. If more than 24 hours have passed, check the status of the invoice first.
@@ -19,16 +22,45 @@ If issuing an invoice times out, repeat the call with the **same** key. If more 
 
 ## Preview
 
-Add `?dry_run=true` to a write to run every check without saving or sending anything. Use it to show the result to a person before they confirm it.
+Add `?dry_run=true` to run every check without saving or sending anything. Use it to show the result to a person before they confirm it. Only these operations accept it:
+
+| Resource | Operations |
+|---|---|
+| Invoices | Issue, correct, void, exchange, send and record a payment |
+| Proformas | Issue, convert and send |
+| VeriFactu | Resolve a record |
+| Fiscal profile and imports | Save the profile and apply an import |
+
+<Warning>
+Do not add `dry_run` to any other operation, such as creating a customer: it is not a preview there, and the data can be saved.
+</Warning>
 
 ## Webhooks
 
-Create an endpoint with `POST /v1/invoicing/webhooks`. Each delivery is a `POST` with these headers:
+Create an endpoint with `POST /v1/invoicing/webhook-endpoints`, a public HTTPS `url` and the list of `events`. The response includes the signing `secret`, which is shown only once. You can have up to 10 endpoints per project and environment.
+
+Each delivery is a `POST` with these headers:
 
 | Header | Content |
 |---|---|
 | `Diga-Signature` | `t=<unix>,v1=<hex>`: the timestamp and the HMAC-SHA256 signature |
 | `Diga-Event-Id` | The unique identifier of the event |
+| `Diga-Delivery-Id` | The identifier of this delivery |
+
+The body has the same shape for every event, and `data.object` holds the resource:
+
+```json
+{
+  "id": "0c9b7a51-3f0e-4d1c-8a67-5e2f4b6d8a90",
+  "type": "invoice.issued",
+  "api_version": "1.0",
+  "environment": "test",
+  "project_id": "7e4d2c1b-9a8f-4b3e-a6d5-1c0f2e3d4b5a",
+  "sequence": 42,
+  "created_at": "2026-12-27T10:15:00Z",
+  "data": { "object": { "full_number": "F-2026-0001", "status": "issued" } }
+}
+```
 
 ### Verify the signature
 
@@ -89,28 +121,43 @@ The same event can arrive more than once, and events can arrive out of order. If
 
 ### Retries
 
-If your server does not respond `2xx`, Diga makes up to 8 retries with increasingly long waits. An endpoint that keeps failing for 72 hours is disabled automatically.
+If your server does not respond `2xx` within 10 seconds, Diga makes up to 8 retries, after 1, 2, 4, 8, 16, 32, 64 and 128 minutes. To send one again yourself, use `POST /v1/invoicing/webhook-deliveries/{id}/redeliver`.
+
+An endpoint that keeps failing for 72 hours is disabled automatically. Turn it back on with `PATCH /v1/invoicing/webhook-endpoints/{id}` and `enabled: true`.
 
 ### Rotate the secret
 
-Call `POST /v1/invoicing/webhooks/{id}/rotate-secret`. For 24 hours, each delivery carries one signature made with the old secret and another made with the new one. Deploy the new one within that window and you will not lose any events.
+Call `POST /v1/invoicing/webhook-endpoints/{id}/rotate-secret`. For 24 hours, each delivery carries one signature made with the old secret and another made with the new one. Deploy the new one within that window and you will not lose any events.
 
 ### Event catalogue
 
-Subscribe to whole families, such as `invoice.*`:
+In `events`, send exact names, or `["*"]` to receive every event. **Family wildcards such as `invoice.*` are rejected with `422`.**
 
-| Family | Tells you about changes to |
+| Event | When it is sent |
 |---|---|
-| `invoice.*` | Invoices: drafts, issuing and voiding |
-| `proforma.*` | Proformas and their conversion into invoices |
-| `payment.*` | Recorded payments |
-| `customer.*` | Customers |
-| `product.*` | Catalogue products |
-| `import.*` | Data imports |
-| `export.*` | Data exports |
-| `verifactu.*` | AEAT results: accepted, accepted with errors or rejected |
+| `invoice.issued` | An invoice is issued |
+| `invoice.voided` | An invoice is voided |
+| `invoice.corrected` | A corrective invoice corrects this invoice |
+| `invoice.replaced` | A full invoice (`F3`) replaces this simplified invoice |
+| `invoice.paid` | The invoice is fully paid |
+| `invoice.partially_paid` | Part of the invoice is paid |
+| `invoice.sent` | An invoice or a proforma is emailed; `document_kind` says which |
+| `proforma.issued` | A proforma is issued |
+| `proforma.converted` | A proforma becomes an invoice |
+| `proforma.cancelled` | A proforma is cancelled |
+| `payment.created` | A payment is recorded |
+| `payment.reversed` | A payment is reversed |
+| `verifactu.record_accepted` | The AEAT accepts a record |
+| `verifactu.record_accepted_with_errors` | The AEAT stores a record, but you have to correct it |
+| `verifactu.record_rejected` | The AEAT rejects a record |
+| `verifactu.incident_opened` | Records are waiting because the AEAT cannot be reached |
+| `verifactu.incident_resolved` | Sending to the AEAT works again |
 
-At the very least, subscribe to `verifactu.*`: it tells you when a record needs your attention.
+<Warning>
+Check the spelling: a name with the right format that does not exist, such as `invoice.payed`, is accepted but never sends anything.
+</Warning>
+
+With `*` you also receive other events, such as changes to customers and products. At the very least, subscribe to `verifactu.record_rejected` and `verifactu.record_accepted_with_errors`: they tell you when a record needs your attention.
 
 ## AI agents and MCP
 
@@ -119,10 +166,20 @@ The [Diga MCP server](/en/mcp/mcp-server) includes 47 invoicing tools. They all 
 They are designed so that an assistant does not issue anything by mistake:
 
 - They use `environment="test"` unless told otherwise.
-- They use `dry_run=true`: they show the result first and only write when explicitly asked to.
+- The tools that issue, correct, void, convert, send, record payments, import, resolve VeriFactu records or change the fiscal profile use `dry_run=true`: they show the result first and only write with `dry_run=false`. The others, such as saving a customer or a draft, write straight away.
+- **They never return a webhook signing secret.** Create the endpoint or rotate its secret in the dashboard, which shows it.
 - **There is no tool to sign the representation or to activate `live`.** A person does that in the dashboard.
 
 With an API key, the key already fixes the environment. If you sign in with OAuth, choose the project first with `diga_select_project`: each project invoices with a different NIF.
+
+### Import customers and products
+
+`invoicing_import_records` works in steps, so that you can review the rows before they are saved:
+
+1. Upload the file with `POST /v1/invoicing/files` and the kind `import_source`. No tool uploads files.
+2. Prepare the import with `prepare_only=true` and `dry_run=false`. This saves the import without applying any row.
+3. Review the rows with the `import_id`. To change the columns, send `mapping` as `{column: field}`, for example `{"CIF": "tax_id"}`, again with `prepare_only=true` and `dry_run=false`. It replaces the whole mapping, so include every column you want to keep.
+4. Apply it with only the `import_id` and `dry_run=false`. This cannot be undone.
 
 ### What you can ask for
 

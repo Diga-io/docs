@@ -11,7 +11,10 @@ Envía `Idempotency-Key` en cada escritura, con un valor único para cada operac
 |---|---|
 | Misma clave y misma petición, antes de 24 horas | La respuesta original, con el header `Idempotent-Replayed: true` |
 | Misma clave y petición distinta | `409 IDEMPOTENCY_KEY_REUSED`. No se ejecuta nada. |
+| Misma clave mientras la primera petición sigue en curso | `409 IDEMPOTENCY_REQUEST_IN_PROGRESS`. Repítela en unos segundos. |
 | Más de 24 horas después | La clave ha caducado y se trata como una operación nueva |
+
+Solo se guardan las respuestas correctas. Si una petición falla, corrígela y envíala de nuevo con la misma clave.
 
 <Warning>
 Si una emisión falla por tiempo de espera, repítela con la **misma** clave. Si han pasado más de 24 horas, consulta antes el estado de la factura.
@@ -19,16 +22,45 @@ Si una emisión falla por tiempo de espera, repítela con la **misma** clave. Si
 
 ## Previsualizar
 
-Añade `?dry_run=true` a una escritura para ejecutar todas las comprobaciones sin guardar ni enviar nada. Úsalo para enseñar el resultado a una persona antes de confirmarlo.
+Añade `?dry_run=true` para ejecutar todas las comprobaciones sin guardar ni enviar nada. Úsalo para enseñar el resultado a una persona antes de confirmarlo. Solo lo admiten estas operaciones:
+
+| Recurso | Operaciones |
+|---|---|
+| Facturas | Emitir, rectificar, anular, canjear simplificadas, enviar y registrar un cobro |
+| Proformas | Emitir, convertir y enviar |
+| VeriFactu | Resolver un registro |
+| Perfil fiscal e importaciones | Guardar el perfil y aplicar una importación |
+
+<Warning>
+No añadas `dry_run` a ninguna otra operación, como crear un cliente: ahí no es una previsualización y los datos pueden guardarse.
+</Warning>
 
 ## Webhooks
 
-Crea un endpoint con `POST /v1/invoicing/webhooks`. Cada entrega es un `POST` con estos headers:
+Crea un endpoint con `POST /v1/invoicing/webhook-endpoints`, una `url` HTTPS pública y la lista de `events`. La respuesta incluye el `secret` de firma, que solo se muestra una vez. Puedes tener hasta 10 endpoints por proyecto y entorno.
+
+Cada entrega es un `POST` con estos headers:
 
 | Header | Contenido |
 |---|---|
 | `Diga-Signature` | `t=<unix>,v1=<hex>`: la fecha y la firma HMAC-SHA256 |
 | `Diga-Event-Id` | El identificador único del evento |
+| `Diga-Delivery-Id` | El identificador de esta entrega |
+
+El cuerpo tiene la misma forma en todos los eventos, y `data.object` contiene el recurso:
+
+```json
+{
+  "id": "0c9b7a51-3f0e-4d1c-8a67-5e2f4b6d8a90",
+  "type": "invoice.issued",
+  "api_version": "1.0",
+  "environment": "test",
+  "project_id": "7e4d2c1b-9a8f-4b3e-a6d5-1c0f2e3d4b5a",
+  "sequence": 42,
+  "created_at": "2026-12-27T10:15:00Z",
+  "data": { "object": { "full_number": "F-2026-0001", "status": "issued" } }
+}
+```
 
 ### Verificar la firma
 
@@ -89,28 +121,43 @@ Un mismo evento puede llegar más de una vez y los eventos pueden llegar desorde
 
 ### Reintentos
 
-Si tu servidor no responde `2xx`, Diga hace hasta 8 reintentos con esperas cada vez más largas. Un endpoint que falla durante 72 horas se desactiva automáticamente.
+Si tu servidor no responde `2xx` en 10 segundos, Diga hace hasta 8 reintentos, tras 1, 2, 4, 8, 16, 32, 64 y 128 minutos. Para reenviar una entrega tú, usa `POST /v1/invoicing/webhook-deliveries/{id}/redeliver`.
+
+Un endpoint que falla durante 72 horas se desactiva automáticamente. Vuelve a activarlo con `PATCH /v1/invoicing/webhook-endpoints/{id}` y `enabled: true`.
 
 ### Cambiar el secreto
 
-Llama a `POST /v1/invoicing/webhooks/{id}/rotate-secret`. Durante 24 horas, cada entrega lleva una firma con el secreto antiguo y otra con el nuevo. Despliega el nuevo en ese plazo y no perderás ningún evento.
+Llama a `POST /v1/invoicing/webhook-endpoints/{id}/rotate-secret`. Durante 24 horas, cada entrega lleva una firma con el secreto antiguo y otra con el nuevo. Despliega el nuevo en ese plazo y no perderás ningún evento.
 
 ### Catálogo de eventos
 
-Suscríbete a familias completas, como `invoice.*`:
+En `events`, envía nombres exactos, o `["*"]` para recibir todos los eventos. **Los comodines de familia, como `invoice.*`, se rechazan con `422`.**
 
-| Familia | Te avisa de cambios en |
+| Evento | Cuándo se envía |
 |---|---|
-| `invoice.*` | Facturas: borradores, emisión y anulación |
-| `proforma.*` | Proformas y su conversión en factura |
-| `payment.*` | Cobros registrados |
-| `customer.*` | Clientes |
-| `product.*` | Productos del catálogo |
-| `import.*` | Importaciones de datos |
-| `export.*` | Exportaciones de datos |
-| `verifactu.*` | Resultados de la AEAT: aceptado, aceptado con errores o rechazado |
+| `invoice.issued` | Se emite una factura |
+| `invoice.voided` | Se anula una factura |
+| `invoice.corrected` | Una rectificativa corrige esta factura |
+| `invoice.replaced` | Una factura completa (`F3`) sustituye a esta simplificada |
+| `invoice.paid` | La factura queda cobrada por completo |
+| `invoice.partially_paid` | Se cobra una parte de la factura |
+| `invoice.sent` | Se envía por correo una factura o una proforma; `document_kind` dice cuál |
+| `proforma.issued` | Se emite una proforma |
+| `proforma.converted` | Una proforma se convierte en factura |
+| `proforma.cancelled` | Se cancela una proforma |
+| `payment.created` | Se registra un cobro |
+| `payment.reversed` | Se revierte un cobro |
+| `verifactu.record_accepted` | La AEAT acepta un registro |
+| `verifactu.record_accepted_with_errors` | La AEAT guarda un registro, pero tienes que corregirlo |
+| `verifactu.record_rejected` | La AEAT rechaza un registro |
+| `verifactu.incident_opened` | Hay registros en espera porque la AEAT no responde |
+| `verifactu.incident_resolved` | El envío a la AEAT vuelve a funcionar |
 
-Como mínimo, suscríbete a `verifactu.*`: así sabes cuándo un registro necesita que hagas algo.
+<Warning>
+Revisa la ortografía: un nombre con el formato correcto que no existe, como `invoice.payed`, se acepta, pero nunca envía nada.
+</Warning>
+
+Con `*` recibes también otros eventos, como los cambios en clientes y productos. Como mínimo, suscríbete a `verifactu.record_rejected` y `verifactu.record_accepted_with_errors`: así sabes cuándo un registro necesita que hagas algo.
 
 ## Agentes de IA y MCP
 
@@ -119,10 +166,20 @@ El [servidor MCP de Diga](/es/mcp/servidor-mcp) incluye 47 herramientas de factu
 Están pensadas para que un asistente no emita nada por error:
 
 - Usan `environment="test"` si no se indica otra cosa.
-- Usan `dry_run=true`: primero enseñan el resultado y solo escriben si se pide de forma explícita.
+- Las que emiten, rectifican, anulan, convierten, envían, registran cobros, importan, resuelven registros VeriFactu o cambian el perfil fiscal usan `dry_run=true`: primero enseñan el resultado y solo escriben con `dry_run=false`. Las demás, como guardar un cliente o un borrador, escriben directamente.
+- **Nunca devuelven el secreto de firma de un webhook.** Crea el endpoint o cambia su secreto en el panel, que sí lo muestra.
 - **No existe ninguna herramienta para firmar la representación ni para activar `live`.** Eso lo hace una persona en el panel.
 
 Con una API key, la clave ya fija el entorno. Si inicias sesión con OAuth, elige primero el proyecto con `diga_select_project`: cada proyecto factura con un NIF distinto.
+
+### Importar clientes y productos
+
+`invoicing_import_records` funciona por pasos, para que puedas revisar las filas antes de guardarlas:
+
+1. Sube el archivo con `POST /v1/invoicing/files` y el tipo `import_source`. Ninguna herramienta sube archivos.
+2. Prepara la importación con `prepare_only=true` y `dry_run=false`. Así se guarda la importación sin aplicar ninguna fila.
+3. Revisa las filas con el `import_id`. Para cambiar las columnas, envía `mapping` como `{columna: campo}`, por ejemplo `{"CIF": "tax_id"}`, otra vez con `prepare_only=true` y `dry_run=false`. Sustituye la asignación completa, así que incluye todas las columnas que quieras conservar.
+4. Aplícala solo con el `import_id` y `dry_run=false`. No se puede deshacer.
 
 ### Qué puedes pedir
 

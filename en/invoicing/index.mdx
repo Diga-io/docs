@@ -15,7 +15,7 @@ These pages cover the invoices **you issue to your customers**. For the invoices
   <Card title="Issue your first invoice" icon="rocket" href="/en/invoicing/quickstart">
     From zero to a test PDF with `curl`.
   </Card>
-  <Card title="API reference" icon="code" href="/api-reference/invoicing/access-and-readiness/check-access">
+  <Card title="API reference" icon="code" href="/api-reference/invoicing/access/get-access">
     Endpoints, fields and responses.
   </Card>
 </CardGroup>
@@ -25,7 +25,7 @@ These pages cover the invoices **you issue to your customers**. For the invoices
 If you only read one section, or if you are an AI agent, read this one:
 
 1. **Work in `test` until everything works.** What you issue in `live` are real invoices.
-2. **Preview before you issue.** Use `POST /v1/invoicing/invoices/calculate` or add `?dry_run=true`.
+2. **Preview before you issue.** Use `POST /v1/invoicing/invoices/calculate` or add `?dry_run=true` when you issue. See [which operations accept it](/en/invoicing/webhooks-and-agents#preview).
 3. **An issued invoice cannot be edited or deleted.** Fix mistakes with a corrective invoice.
 4. **Send an `Idempotency-Key` on every write.** A retry then never issues the invoice twice.
 5. **Send amounts as decimal strings**, such as `"121.00"`. Never use floating-point numbers.
@@ -47,15 +47,20 @@ Both environments share the base URL `https://api.diga.io/v1/invoicing/` and kee
 | Credential | How the environment is chosen |
 |---|---|
 | Project API key (`sk-...`) | Fixed when you create the key, in `invoicing_environment`. It cannot be changed. |
-| User session (JWT or OAuth) | With the required header `Diga-Invoicing-Environment: test` or `live` |
+| User session (JWT or OAuth) | With the required header `Diga-Invoicing-Environment: test` or `live`, plus the project in `x-project-id` |
 | Organization API key (`sk-admin-...`) | Not supported: returns `403 ADMIN_KEY_NOT_ALLOWED` |
 
-Use a key dedicated to invoicing, and a different one for each environment. Keys created without an `invoicing_environment` return `403 INVOICING_KEY_ENVIRONMENT_REQUIRED`: create a new one in [API Keys](/en/platform/api-keys).
+Use a key dedicated to invoicing, and a different one for each environment. Keys created without an `invoicing_environment` return `403 INVOICING_KEY_ENVIRONMENT_REQUIRED`: create a new one in the invoicing settings of the dashboard or [with the API](/en/invoicing/quickstart#before-you-start).
+
+With an API key, the `Diga-Invoicing-Environment` header is optional, but send it anyway: if it does not match the key, you get `409 ENVIRONMENT_MISMATCH` instead of working in the wrong environment.
 
 ```bash
-curl https://api.diga.io/v1/invoicing/access \
-  -H "Authorization: Bearer $DIGA_API_KEY"
+curl -fsS https://api.diga.io/v1/invoicing/access \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test"
 ```
+
+The response is `{"enabled": true}` when the project can use invoicing.
 
 ## One project, one NIF
 
