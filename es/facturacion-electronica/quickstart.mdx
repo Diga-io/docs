@@ -1,0 +1,217 @@
+---
+title: "Emite tu primera factura"
+description: "Configura el emisor, calcula, emite, descarga el PDF y registra el cobro en el entorno de pruebas, con ejemplos de curl."
+---
+
+En esta guía emites una factura de 121,00 € en `test`. No tiene validez fiscal, así que puedes repetirla las veces que quieras.
+
+## Antes de empezar
+
+Necesitas `curl`, [`jq`](https://jqlang.org) y una API key de proyecto:
+
+1. En el panel, ve a **Ajustes > Proyecto > API Keys** y crea una clave.
+2. Elige `test` como entorno de facturación. No podrás cambiarlo después.
+3. Guarda la clave en una variable de entorno:
+
+```bash
+export DIGA_API_KEY="sk-..."
+export INVOICING="https://api.diga.io/v1/invoicing"
+```
+
+<Warning>
+Ejecuta los ejemplos en la misma terminal y en orden: cada paso guarda los ID que usa el siguiente.
+</Warning>
+
+## Prepara el emisor
+
+<Steps>
+  <Step title="Comprueba el acceso">
+    ```bash
+    curl -sS "$INVOICING/access" \
+      -H "Authorization: Bearer $DIGA_API_KEY" | jq
+    ```
+
+    Confirma que `environment` es `test` antes de seguir.
+  </Step>
+
+  <Step title="Rellena el perfil fiscal">
+    Son los datos que aparecen como emisor en todas las facturas del proyecto.
+
+    ```bash
+    curl -sS -X PUT "$INVOICING/profile" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Content-Type: application/json" \
+      -H "Idempotency-Key: quickstart-profile-1" \
+      -d '{
+        "legal_name": "Estudio Ejemplo SL",
+        "nif": "B12345674",
+        "address": {
+          "street": "Calle Mayor 1",
+          "postal_code": "28013",
+          "city": "Madrid",
+          "province": "Madrid",
+          "country": "ES"
+        }
+      }' | jq
+    ```
+  </Step>
+
+  <Step title="Crea una serie">
+    La serie numera tus facturas. El número se asigna al emitir, no al crear el borrador.
+
+    ```bash
+    SERIES_ID=$(curl -sS -X POST "$INVOICING/series" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Content-Type: application/json" \
+      -H "Idempotency-Key: quickstart-series-1" \
+      -d '{ "code": "F2027", "document_kind": "standard" }' | jq -r .id)
+    ```
+  </Step>
+
+  <Step title="Comprueba que puedes emitir">
+    ```bash
+    curl -sS "$INVOICING/issuing-readiness" \
+      -H "Authorization: Bearer $DIGA_API_KEY" | jq
+    ```
+
+    Si `ready` es `false`, la lista `blockers` dice qué falta. Cada código está explicado en [Reglas y errores](/es/facturacion-electronica/reglas-y-errores#bloqueos-para-emitir).
+  </Step>
+</Steps>
+
+## Emite la factura
+
+<Steps>
+  <Step title="Crea el cliente">
+    ```bash
+    CUSTOMER_ID=$(curl -sS -X POST "$INVOICING/customers" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Content-Type: application/json" \
+      -H "Idempotency-Key: quickstart-customer-1" \
+      -d '{
+        "name": "Cliente Ejemplo SL",
+        "nif": "B87654323",
+        "email": "facturas@example.com",
+        "address": {
+          "street": "Avenida de la Paz 2",
+          "postal_code": "46001",
+          "city": "Valencia",
+          "province": "Valencia",
+          "country": "ES"
+        }
+      }' | jq -r .id)
+    ```
+  </Step>
+
+  <Step title="Calcula los totales">
+    Esta llamada no guarda nada. Úsala para enseñar el importe antes de emitir.
+
+    ```bash
+    LINES='[{
+      "description": "Sesión de consultoría",
+      "quantity": "1",
+      "unit_price": "100.00",
+      "tax": { "type": "IVA", "rate": "21" }
+    }]'
+
+    curl -sS -X POST "$INVOICING/invoices/calculate" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d "{ \"lines\": $LINES }" | jq
+    ```
+
+    Comprueba que `invoice_total` es `"121.00"`: 100,00 € de base más 21,00 € de IVA.
+  </Step>
+
+  <Step title="Crea el borrador">
+    ```bash
+    INVOICE_ID=$(curl -sS -X POST "$INVOICING/invoices" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Content-Type: application/json" \
+      -H "Idempotency-Key: quickstart-invoice-1" \
+      -d "{
+        \"customer_id\": \"$CUSTOMER_ID\",
+        \"series_id\": \"$SERIES_ID\",
+        \"invoice_type\": \"F1\",
+        \"lines\": $LINES
+      }" | jq -r .id)
+    ```
+  </Step>
+
+  <Step title="Ensaya la emisión">
+    Con `?dry_run=true`, Diga hace todas las comprobaciones sin emitir ni guardar nada.
+
+    ```bash
+    curl -sS -X POST "$INVOICING/invoices/$INVOICE_ID/issue?dry_run=true" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{ "expected_total": "121.00" }' | jq
+    ```
+  </Step>
+
+  <Step title="Emite">
+    `expected_total` es tu red de seguridad: si no coincide con el total calculado, la factura no se emite.
+
+    ```bash
+    curl -sS -X POST "$INVOICING/invoices/$INVOICE_ID/issue" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Content-Type: application/json" \
+      -H "Idempotency-Key: quickstart-issue-1" \
+      -d '{ "expected_total": "121.00" }' | jq '{number, status, totals}'
+    ```
+
+    La factura ya tiene número y no se puede modificar. Si se corta la conexión, repite la llamada con la **misma** `Idempotency-Key`: recibes la respuesta original y no se emite otra factura.
+  </Step>
+</Steps>
+
+## Entrega y cobra
+
+<Steps>
+  <Step title="Descarga el PDF">
+    ```bash
+    curl -sS --fail -o factura.pdf "$INVOICING/invoices/$INVOICE_ID/pdf" \
+      -H "Authorization: Bearer $DIGA_API_KEY"
+    ```
+
+    En `test`, el PDF lleva la marca de agua `SIN VALIDEZ FISCAL`.
+  </Step>
+
+  <Step title="Registra el cobro">
+    Esto anota un cobro que ya has recibido. No mueve dinero ni cambia la factura.
+
+    ```bash
+    curl -sS -X POST "$INVOICING/invoices/$INVOICE_ID/payments" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Content-Type: application/json" \
+      -H "Idempotency-Key: quickstart-payment-1" \
+      -d '{
+        "amount": "121.00",
+        "paid_on": "2027-01-15",
+        "method": "bank_transfer"
+      }' | jq
+    ```
+  </Step>
+
+  <Step title="Recibe eventos en tu servidor">
+    Cambia la URL por la tuya. Tiene que ser pública y usar HTTPS.
+
+    ```bash
+    curl -sS -X POST "$INVOICING/webhooks" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Content-Type: application/json" \
+      -H "Idempotency-Key: quickstart-webhook-1" \
+      -d '{
+        "url": "https://example.com/webhooks/diga-invoicing",
+        "events": ["invoice.*", "payment.*", "verifactu.*"]
+      }' | jq
+    ```
+
+    Guarda el valor de `secret`: solo se muestra una vez. Después, [verifica la firma](/es/facturacion-electronica/webhooks-y-agentes#verificar-la-firma) de cada entrega.
+  </Step>
+</Steps>
+
+## Pasa a producción
+
+1. Firma la [representación ante la AEAT](/es/facturacion-electronica/verifactu#representación-fiscal) y activa `live` desde el panel.
+2. Crea una API key nueva con `live` como entorno de facturación.
+3. Repite en `live` el perfil fiscal, las series, los clientes y los webhooks: los datos de `test` no se copian.
+4. Llama a `issuing-readiness` con la clave nueva y emite solo cuando `ready` sea `true`.

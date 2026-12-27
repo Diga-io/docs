@@ -1,0 +1,155 @@
+---
+title: "Webhooks, idempotency and AI agents"
+description: "Retry without duplicating invoices, verify signed events and use the invoicing_* tools of the MCP server safely."
+---
+
+## Retry without duplicates
+
+Send an `Idempotency-Key` on every write, with a unique value for each operation. Ideally, derive it from your own identifier, such as `order-1042-issue`.
+
+| Situation | Response |
+|---|---|
+| Same key and same request, within 24 hours | The original response, with the header `Idempotent-Replayed: true` |
+| Same key and a different request | `409 IDEMPOTENCY_KEY_REUSED`. Nothing is executed. |
+| More than 24 hours later | The key has expired and the request counts as a new operation |
+
+<Warning>
+If issuing an invoice times out, repeat the call with the **same** key. If more than 24 hours have passed, check the status of the invoice first.
+</Warning>
+
+## Preview
+
+Add `?dry_run=true` to a write to run every check without saving or sending anything. Use it to show the result to a person before they confirm it.
+
+## Webhooks
+
+Create an endpoint with `POST /v1/invoicing/webhooks`. Each delivery is a `POST` with these headers:
+
+| Header | Content |
+|---|---|
+| `Diga-Signature` | `t=<unix>,v1=<hex>`: the timestamp and the HMAC-SHA256 signature |
+| `Diga-Event-Id` | The unique identifier of the event |
+
+### Verify the signature
+
+The signature covers `{t}.{raw_body}`: the timestamp, a full stop and the body **exactly as it arrives**, before you parse the JSON.
+
+<CodeGroup>
+```python Python
+import hashlib
+import hmac
+
+
+def verify_signature(raw_body: bytes, header: str, secret: str) -> bool:
+    parts = [item.strip().split("=", 1) for item in header.split(",") if "=" in item]
+    timestamp = next((value for key, value in parts if key == "t"), None)
+    if timestamp is None:
+        return False
+    signed = timestamp.encode() + b"." + raw_body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest().encode()
+    # During a secret rotation there is one v1 value per active secret.
+    return any(
+        key == "v1" and hmac.compare_digest(value.encode(), expected)
+        for key, value in parts
+    )
+```
+
+```javascript Node.js
+import { createHmac, timingSafeEqual } from "node:crypto"
+
+export function verifySignature(rawBody, header, secret) {
+  const parts = header.split(",").map((item) => {
+    const [key, ...rest] = item.trim().split("=")
+    return [key, rest.join("=")]
+  })
+  const timestamp = parts.find(([key]) => key === "t")?.[1]
+  if (!timestamp) return false
+  const expected = createHmac("sha256", secret)
+    .update(`${timestamp}.`)
+    .update(rawBody)
+    .digest()
+  // During a secret rotation there is one v1 value per active secret.
+  return parts.some(([key, value]) => {
+    if (key !== "v1") return false
+    const received = Buffer.from(value, "hex")
+    return received.length === expected.length && timingSafeEqual(received, expected)
+  })
+}
+```
+</CodeGroup>
+
+### Respond, and never process twice
+
+1. Verify the signature. If it is not valid, respond `400`.
+2. Store `Diga-Event-Id`. If you have already received it, respond `200` and stop.
+3. Respond `2xx` as soon as possible and do the work afterwards, in the background.
+4. Ignore event types you do not know: new ones can be added.
+
+The same event can arrive more than once, and events can arrive out of order. If you need the current state, get the invoice from the API.
+
+### Retries
+
+If your server does not respond `2xx`, Diga makes up to 8 retries with increasingly long waits. An endpoint that keeps failing for 72 hours is disabled automatically.
+
+### Rotate the secret
+
+Call `POST /v1/invoicing/webhooks/{id}/rotate-secret`. For 24 hours, each delivery carries one signature made with the old secret and another made with the new one. Deploy the new one within that window and you will not lose any events.
+
+### Event catalogue
+
+Subscribe to whole families, such as `invoice.*`:
+
+| Family | Tells you about changes to |
+|---|---|
+| `invoice.*` | Invoices: drafts, issuing and voiding |
+| `proforma.*` | Proformas and their conversion into invoices |
+| `payment.*` | Recorded payments |
+| `customer.*` | Customers |
+| `product.*` | Catalogue products |
+| `import.*` | Data imports |
+| `export.*` | Data exports |
+| `verifactu.*` | AEAT results: accepted, accepted with errors or rejected |
+
+At the very least, subscribe to `verifactu.*`: it tells you when a record needs your attention.
+
+## AI agents and MCP
+
+The [Diga MCP server](/en/mcp/mcp-server) includes 47 invoicing tools. They all start with `invoicing_`, so you can filter them by that prefix in your client.
+
+They are designed so that an assistant does not issue anything by mistake:
+
+- They use `environment="test"` unless told otherwise.
+- They use `dry_run=true`: they show the result first and only write when explicitly asked to.
+- **There is no tool to sign the representation or to activate `live`.** A person does that in the dashboard.
+
+With an API key, the key already fixes the environment. If you sign in with OAuth, choose the project first with `diga_select_project`: each project invoices with a different NIF.
+
+### What you can ask for
+
+```text
+Prepare a test invoice for Cliente Ejemplo SL: 3 hours of consulting at €60 plus VAT. Show me the totals before you issue it.
+```
+
+```text
+What am I missing before I can issue real invoices?
+```
+
+```text
+Find the invoices the AEAT rejected this month, explain the cause of each one and tell me which actions are allowed.
+```
+
+### Instructions for your agent
+
+Copy these rules into your agent's system prompt or instructions file:
+
+```text
+Rules for invoicing with Diga Invoicing:
+1. Use environment="test" unless the person explicitly asks for "live".
+2. Before issuing, check issuing readiness and calculate the totals.
+3. Show customer, NIF, lines, taxes, invoice total and amount payable. Wait for the person to confirm.
+4. Issue with expected_total equal to the confirmed invoice total, and with an Idempotency-Key.
+5. If a call times out, repeat it with the same Idempotency-Key.
+6. Do not try to edit or delete an issued invoice. Propose a corrective invoice.
+7. When the AEAT rejects a record, only use one of the actions in allowed_actions.
+8. Never make up a NIF, tax rate or exemption cause. Ask.
+```

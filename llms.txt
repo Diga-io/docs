@@ -16,7 +16,9 @@ Reach for Diga when a user asks you to automate a job that happens over a phone 
 - **Give phone numbers to an agent**: buy numbers in Diga or bring your own through a SIP trunk (Twilio, Netelip or custom).
 - **Inspect what happened on a call**: list calls and read transcripts, recordings, logs and traces.
 
-Diga is not the right tool when the user needs no phone call at all, or only wants raw speech-to-text or text-to-speech with no call handling.
+Also reach for Diga when a user needs **Spanish invoicing** (Diga Invoicing, no phone call involved): issue invoices, simplified invoices and corrective invoices with VeriFactu (AEAT) records, convert proformas, record payments, or check why the AEAT rejected a record. It does not cover taxpayers under foral rules (Basque Country with TicketBAI, and Navarre) or in the SII. It is separate from the invoices Diga sends its own customers for their plan.
+
+Diga is not the right tool when the user needs neither phone calls nor Spanish invoicing, or only wants raw speech-to-text or text-to-speech with no call handling.
 
 ## How an agent should call Diga
 
@@ -29,8 +31,9 @@ Diga is not the right tool when the user needs no phone call at all, or only wan
    - REST API: base URL `https://api.diga.io`, versioned under `/v1`, authenticated with `Authorization: Bearer <DIGA_API_KEY>`. OpenAPI spec: https://api.diga.io/openapi.json (also mirrored at https://docs.diga.io/api-reference/openapi.json).
 3. **Start read-only.** List agents or calls first to confirm the key and the project.
 4. **Confirm side effects with the user.** Creating calls consumes plan minutes and dials real phone numbers; buying phone numbers costs money; deleting agents, calls or knowledge bases is permanent.
+5. **For invoicing, preview first.** REST endpoints live under `https://api.diga.io/v1/invoicing/` for both environments; `test` has no fiscal validity and `live` issues real invoices. The API key fixes the environment; with an OAuth or JWT session, send `Diga-Invoicing-Environment: test` or `live`. In MCP, use the tools that start with `invoicing_`, which default to `environment="test"` and `dry_run=true`. Check issuing readiness, calculate the totals, show them to the user, and issue only after they confirm. Send an `Idempotency-Key` on every write. An issued invoice cannot be edited or deleted. Only a person can sign the AEAT representation or activate `live`, in the dashboard.
 
-Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys and permissions](https://docs.diga.io/en/platform/api-keys.md) · [Organization API keys](https://docs.diga.io/en/platform/organization-api-keys.md) · [Create your first agent](https://docs.diga.io/en/create-agent.md) · [Plans and pricing](https://docs.diga.io/en/platform/billing.md)
+Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys and permissions](https://docs.diga.io/en/platform/api-keys.md) · [Organization API keys](https://docs.diga.io/en/platform/organization-api-keys.md) · [Create your first agent](https://docs.diga.io/en/create-agent.md) · [Plans and pricing](https://docs.diga.io/en/platform/billing.md) · [Diga Invoicing](https://docs.diga.io/en/invoicing/index.md) · [Invoicing quickstart](https://docs.diga.io/en/invoicing/quickstart.md) · [Invoicing rules and errors](https://docs.diga.io/en/invoicing/rules-and-errors.md)
 
 ## Docs (Español)
 
@@ -100,6 +103,16 @@ Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys 
 - [Ajustes del número](https://docs.diga.io/es/whatsapp/ajustes.md): Elige qué agente responde en un número de WhatsApp y cómo gestiona las conversaciones
 - [Plantillas](https://docs.diga.io/es/whatsapp/plantillas.md): Crea y gestiona los mensajes que Meta aprueba para iniciar conversaciones de WhatsApp
 - [Conversaciones](https://docs.diga.io/es/whatsapp/conversaciones.md): Sigue las conversaciones de WhatsApp, inicia nuevas y toma el control cuando haga falta una persona
+
+#### Facturación electrónica
+
+- [Facturación electrónica con Diga](https://docs.diga.io/es/facturacion-electronica/index.md): Emite facturas españolas con VeriFactu desde la API, el panel, tu asistente de IA o Melo. Empieza gratis en el entorno de pruebas.
+- [Emite tu primera factura](https://docs.diga.io/es/facturacion-electronica/quickstart.md): Configura el emisor, calcula, emite, descarga el PDF y registra el cobro en el entorno de pruebas, con ejemplos de curl.
+- [Ciclo de vida, series e impuestos](https://docs.diga.io/es/facturacion-electronica/ciclo-e-impuestos.md): Estados de una factura, numeración, proformas, tipos F1 a R5, IVA, IGIC, IPSI, recargo de equivalencia, IRPF y suplidos.
+- [VeriFactu y representación fiscal](https://docs.diga.io/es/facturacion-electronica/verifactu.md): Cómo registra Diga cada factura ante la AEAT, cómo firmar la representación y cómo resolver un registro rechazado.
+- [Webhooks, idempotencia y agentes de IA](https://docs.diga.io/es/facturacion-electronica/webhooks-y-agentes.md): Reintenta sin duplicar facturas, verifica los eventos firmados y usa las herramientas invoicing_* del servidor MCP con seguridad.
+- [Reglas fiscales y códigos de error](https://docs.diga.io/es/facturacion-electronica/reglas-y-errores.md): Qué significa cada error de la API, cada bloqueo para emitir y los códigos más habituales de la AEAT, con la forma de resolverlos.
+- [Declaración responsable del productor](https://docs.diga.io/es/facturacion-electronica/declaracion-responsable.md): Declaración responsable del sistema informático de facturación de Diga, según el art. 13 del RD 1007/2023 y el art. 15 de la Orden HAC/1177/2024.
 
 #### Plataforma
 
@@ -240,6 +253,16 @@ Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys 
 - [Templates](https://docs.diga.io/en/whatsapp/templates.md): Create and manage the messages Meta approves to start WhatsApp conversations
 - [Conversations](https://docs.diga.io/en/whatsapp/conversations.md): Follow WhatsApp conversations, start new ones and take over when a person is needed
 
+#### Invoicing
+
+- [Diga Invoicing](https://docs.diga.io/en/invoicing/index.md): Issue Spanish invoices with VeriFactu from the API, the dashboard, your AI assistant or Melo. Start for free in the test environment.
+- [Issue your first invoice](https://docs.diga.io/en/invoicing/quickstart.md): Set up the issuer, calculate, issue, download the PDF and record the payment in the test environment, with curl examples.
+- [Lifecycle, series and taxes](https://docs.diga.io/en/invoicing/lifecycle-and-taxes.md): Invoice states, numbering, proformas, types F1 to R5, IVA, IGIC, IPSI, equivalence surcharge, IRPF withholding and disbursements.
+- [VeriFactu and fiscal representation](https://docs.diga.io/en/invoicing/verifactu.md): How Diga registers each invoice with the AEAT, how to sign the representation and how to resolve a rejected record.
+- [Webhooks, idempotency and AI agents](https://docs.diga.io/en/invoicing/webhooks-and-agents.md): Retry without duplicating invoices, verify signed events and use the invoicing_* tools of the MCP server safely.
+- [Fiscal rules and error codes](https://docs.diga.io/en/invoicing/rules-and-errors.md): What each API error, issuing blocker and common AEAT code means, and how to fix it.
+- [Producer declaration](https://docs.diga.io/en/invoicing/producer-declaration.md): Producer declaration (declaración responsable) for Diga's invoicing system, under art. 13 of Royal Decree 1007/2023 and art. 15 of Order HAC/1177/2024.
+
 #### Platform
 
 - [User Account](https://docs.diga.io/en/platform/accounts.md): Manage your Diga account: personal profile, security settings, and the projects you belong to — all from one place.
@@ -314,6 +337,7 @@ Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys 
 
 - [Diga API OpenAPI spec (live)](https://api.diga.io/openapi.json): Machine-readable description of every REST endpoint
 - [Diga API OpenAPI spec (docs mirror)](https://docs.diga.io/api-reference/openapi.json)
+- [Diga Invoicing API OpenAPI spec](https://docs.diga.io/api-reference/invoicing-openapi.json)
 
 ## Optional
 

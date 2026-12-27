@@ -1,0 +1,133 @@
+---
+title: "VeriFactu y representación fiscal"
+description: "Cómo registra Diga cada factura ante la AEAT, cómo firmar la representación y cómo resolver un registro rechazado."
+---
+
+VeriFactu es la modalidad en la que tu sistema de facturación envía a la AEAT un registro de cada factura que emites. La regulan el [Real Decreto 1007/2023](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840) y la [Orden HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138).
+
+Diga hace el envío por ti con su propio sistema. **Tú no subes ningún certificado digital**: solo firmas una autorización.
+
+## Qué ocurre al emitir
+
+<Steps>
+  <Step title="Se crea el registro">
+    Diga genera un registro de alta en la misma operación que asigna el número. Cada registro incluye una huella SHA-256 que lo encadena con el anterior, de modo que cualquier alteración se detecta.
+  </Step>
+  <Step title="El PDF queda disponible">
+    El PDF solo depende de que exista el registro. **Si la AEAT no responde, puedes seguir emitiendo y entregando facturas.**
+  </Step>
+  <Step title="Se envía a la AEAT">
+    Diga agrupa los registros y respeta el tiempo de espera que marca la AEAT en cada respuesta (`TiempoEsperaEnvio`). Por eso el resultado puede tardar un poco en llegar.
+  </Step>
+  <Step title="Llega el resultado">
+    Lo ves en el estado VeriFactu de la factura y lo recibes con un evento `verifactu.*`.
+  </Step>
+</Steps>
+
+Si hay una incidencia de red o de la AEAT, Diga conserva los registros en orden y lo reintenta al menos cada hora. No tienes que hacer nada.
+
+Al anular una factura, Diga añade un registro de anulación a la cadena. El registro de alta no se borra.
+
+## Qué aparece en el PDF
+
+- Un código QR de 35 mm con nivel de corrección M (ISO/IEC 18004).
+- El texto «QR tributario:» encima del código.
+- La leyenda «VERI*FACTU» debajo.
+
+Tu cliente puede escanear el QR para cotejar la factura en la sede electrónica de la AEAT. Si diseñas tu propio documento, no recortes ni reduzcas el código.
+
+## Representación fiscal
+
+Para que Diga envíe registros en tu nombre, la AEAT exige un documento de representación con un texto oficial que no se puede modificar ([Resolución de 18 de diciembre de 2024](https://www.boe.es/buscar/doc.php?id=BOE-A-2024-27600)). Solo autoriza el envío de registros de facturación: no permite a Diga presentar tus impuestos ni recibir notificaciones.
+
+| Modo | Cuándo elegirlo | Quién firma |
+|---|---|---|
+| `direct` | Autorizas a Diga directamente | Tú |
+| `adviser` | Tu asesoría te representa ante la AEAT | Tú autorizas a tu asesoría, y ella autoriza a Diga |
+
+<Steps>
+  <Step title="Genera el documento">
+    Diga lo rellena con los datos de tu perfil fiscal.
+  </Step>
+  <Step title="Fírmalo">
+    Hazlo en el panel, con la verificación en dos pasos activada, o descarga el PDF y sube una copia firmada.
+  </Step>
+  <Step title="Activa live">
+    Hazlo desde el panel. Un agente de IA no puede firmar ni activar `live` por ti.
+  </Step>
+</Steps>
+
+<AccordionGroup>
+  <Accordion title="Qué firma admite la AEAT si subes el PDF">
+    - **Firma manuscrita**: adjunta una copia del DNI de quien firma. Si es una empresa, el documento también debe llevar su sello.
+    - **Firma electrónica**: con certificado cualificado, o con una firma avanzada que cumpla el art. 26 del Reglamento eIDAS.
+
+    Aceptar unas condiciones de uso no equivale a firmar la representación.
+  </Accordion>
+  <Accordion title="Hasta cuándo te compromete activar live">
+    Al activar `live` te comprometes a usar VeriFactu hasta el 31 de diciembre. La fecha exacta está en `committed_until`.
+  </Accordion>
+  <Accordion title="Quién no puede activar live">
+    Los contribuyentes con normativa foral (País Vasco, con TicketBAI, y Navarra) y los que están en el SII.
+  </Accordion>
+</AccordionGroup>
+
+## Resolver un registro con errores
+
+Consulta el estado de la factura:
+
+```bash
+curl "https://api.diga.io/v1/invoicing/invoices/$INVOICE_ID/verifactu" \
+  -H "Authorization: Bearer $DIGA_API_KEY"
+```
+
+```json
+{
+  "record_type": "alta",
+  "status": "rejected",
+  "aeat_errors": [
+    { "code": "1110", "message": "El NIF no está identificado en el censo de la AEAT." }
+  ],
+  "allowed_actions": ["issue_corrective", "void"]
+}
+```
+
+| Estado | Qué significa |
+|---|---|
+| `accepted` | La AEAT ha aceptado el registro. |
+| `accepted_with_errors` | La AEAT lo ha guardado, pero **tienes que corregirlo**. |
+| `rejected` | La AEAT no lo ha guardado. Tienes que resolverlo. |
+
+<Warning>
+Que la AEAT rechace el registro no borra la factura. Sigue emitida, con su número. No crees otra para sustituirla: sigue `allowed_actions`.
+</Warning>
+
+### Qué acción elegir
+
+`allowed_actions` contiene solo las acciones válidas para esa factura en ese momento:
+
+| Acción | Cuándo usarla |
+|---|---|
+| `correct_record` | La factura es correcta, pero el registro enviado no lo es. |
+| `resubmit` | Los datos son correctos y ya no existe la causa del rechazo. |
+| `issue_corrective` | La factura tiene un dato incorrecto. Emite una rectificativa. |
+| `void` | La factura no debería haberse emitido. |
+
+Los códigos de la AEAT más habituales están en [Reglas y errores](/es/facturacion-electronica/reglas-y-errores#códigos-de-la-aeat).
+
+### Evitar rechazos por NIF
+
+Muchos rechazos se deben a un NIF que no figura en el censo. Compruébalo antes de emitir:
+
+```bash
+curl -X POST https://api.diga.io/v1/invoicing/nif/validate \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "nif": "B87654323", "name": "Cliente Ejemplo SL" }'
+```
+
+La consulta se hace contra el censo de la AEAT (servicio `VNifV2`). Para personas físicas, escribe el nombre y los apellidos como figuran en el censo.
+
+## Documentación legal
+
+Diga, como productor del sistema, publica su [declaración responsable](/es/facturacion-electronica/declaracion-responsable), exigida por el art. 13 del Real Decreto 1007/2023.

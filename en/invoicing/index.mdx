@@ -1,0 +1,97 @@
+---
+title: "Diga Invoicing"
+description: "Issue Spanish invoices with VeriFactu from the API, the dashboard, your AI assistant or Melo. Start for free in the test environment."
+---
+
+Diga Invoicing is a Spanish invoicing API built for developers and AI agents. You send the details of a sale; Diga calculates the taxes, assigns the number, creates the PDF with its QR code and sends the VeriFactu record to the Spanish tax agency (AEAT).
+
+The VeriFactu system is Diga's own, with no intermediate providers, and you never upload a digital certificate.
+
+<Info>
+These pages cover the invoices **you issue to your customers**. For the invoices of your Diga plan, see [Plans and pricing](/en/platform/billing).
+</Info>
+
+<CardGroup cols={2}>
+  <Card title="Issue your first invoice" icon="rocket" href="/en/invoicing/quickstart">
+    From zero to a test PDF with `curl`.
+  </Card>
+  <Card title="API reference" icon="code" href="/api-reference/invoicing/access-and-readiness/check-access">
+    Endpoints, fields and responses.
+  </Card>
+</CardGroup>
+
+## Key rules
+
+If you only read one section, or if you are an AI agent, read this one:
+
+1. **Work in `test` until everything works.** What you issue in `live` are real invoices.
+2. **Preview before you issue.** Use `POST /v1/invoicing/invoices/calculate` or add `?dry_run=true`.
+3. **An issued invoice cannot be edited or deleted.** Fix mistakes with a corrective invoice.
+4. **Send an `Idempotency-Key` on every write.** A retry then never issues the invoice twice.
+5. **Send amounts as decimal strings**, such as `"121.00"`. Never use floating-point numbers.
+6. **Branch on `error_code` and `allowed_actions`**, not on the text of messages.
+
+## Environments
+
+Both environments share the base URL `https://api.diga.io/v1/invoicing/` and keep their data separate.
+
+| | `test` | `live` |
+|---|---|---|
+| What it is for | Trying out your integration, for free | Invoicing for real |
+| Fiscal validity | None | Full |
+| PDF | Watermarked `SIN VALIDEZ FISCAL` (no fiscal validity) | Final invoice |
+| Requirements | Fiscal profile and series | Also a signed representation and activation in the dashboard |
+
+## Authentication
+
+| Credential | How the environment is chosen |
+|---|---|
+| Project API key (`sk-...`) | Fixed when you create the key, in `invoicing_environment`. It cannot be changed. |
+| User session (JWT or OAuth) | With the required header `Diga-Invoicing-Environment: test` or `live` |
+| Organization API key (`sk-admin-...`) | Not supported: returns `403 ADMIN_KEY_NOT_ALLOWED` |
+
+Use a key dedicated to invoicing, and a different one for each environment. Keys created without an `invoicing_environment` return `403 INVOICING_KEY_ENVIRONMENT_REQUIRED`: create a new one in [API Keys](/en/platform/api-keys).
+
+```bash
+curl https://api.diga.io/v1/invoicing/access \
+  -H "Authorization: Bearer $DIGA_API_KEY"
+```
+
+## One project, one NIF
+
+Each project invoices with a single NIF (Spanish tax ID). If you run several companies, create a project for each one and group them in an [organization](/en/platform/organizations). Each project has its own series, customers and keys.
+
+## Where you can use it
+
+- **REST API**: to build it into your product.
+- **Diga dashboard**: to invoice without writing code. This is also where you sign the representation and activate `live`.
+- **MCP**: 47 `invoicing_*` tools for assistants such as Claude or Cursor. See [Webhooks and agents](/en/invoicing/webhooks-and-agents#ai-agents-and-mcp).
+- **Melo**: ask [Melo](/en/platform/melo), Diga's assistant, in plain language.
+
+## Who can use it
+
+For now, Diga Invoicing **does not support**:
+
+- Taxpayers under foral tax rules: the Basque Country (**TicketBAI**) and Navarre.
+- Taxpayers who keep their VAT books through the **SII** (Immediate Supply of Information).
+
+<Note>
+If the law requires you to adapt your invoicing system, you must do it **before 6 October 2028**, under Royal Decree-law 43/2026. See the [AEAT notice](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/nota-informativa-ampliacion-plazo-adaptacion-facturacion.html) (in Spanish).
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Lifecycle and taxes" icon="receipt" href="/en/invoicing/lifecycle-and-taxes">
+    Invoice types, series, VAT, withholding and disbursements.
+  </Card>
+  <Card title="VeriFactu and representation" icon="shield-check" href="/en/invoicing/verifactu">
+    What is sent to the AEAT and what to do if it is rejected.
+  </Card>
+  <Card title="Webhooks and agents" icon="webhook" href="/en/invoicing/webhooks-and-agents">
+    Signed events, idempotency and MCP.
+  </Card>
+  <Card title="Rules and errors" icon="triangle-alert" href="/en/invoicing/rules-and-errors">
+    What each error means and how to fix it.
+  </Card>
+</CardGroup>

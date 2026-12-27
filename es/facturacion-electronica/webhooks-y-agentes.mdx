@@ -1,0 +1,155 @@
+---
+title: "Webhooks, idempotencia y agentes de IA"
+description: "Reintenta sin duplicar facturas, verifica los eventos firmados y usa las herramientas invoicing_* del servidor MCP con seguridad."
+---
+
+## Reintentar sin duplicar
+
+Envía `Idempotency-Key` en cada escritura, con un valor único para cada operación. Lo mejor es derivarlo de tu propio identificador, por ejemplo `pedido-1042-issue`.
+
+| Situación | Respuesta |
+|---|---|
+| Misma clave y misma petición, antes de 24 horas | La respuesta original, con el header `Idempotent-Replayed: true` |
+| Misma clave y petición distinta | `409 IDEMPOTENCY_KEY_REUSED`. No se ejecuta nada. |
+| Más de 24 horas después | La clave ha caducado y se trata como una operación nueva |
+
+<Warning>
+Si una emisión falla por tiempo de espera, repítela con la **misma** clave. Si han pasado más de 24 horas, consulta antes el estado de la factura.
+</Warning>
+
+## Previsualizar
+
+Añade `?dry_run=true` a una escritura para ejecutar todas las comprobaciones sin guardar ni enviar nada. Úsalo para enseñar el resultado a una persona antes de confirmarlo.
+
+## Webhooks
+
+Crea un endpoint con `POST /v1/invoicing/webhooks`. Cada entrega es un `POST` con estos headers:
+
+| Header | Contenido |
+|---|---|
+| `Diga-Signature` | `t=<unix>,v1=<hex>`: la fecha y la firma HMAC-SHA256 |
+| `Diga-Event-Id` | El identificador único del evento |
+
+### Verificar la firma
+
+La firma se calcula sobre `{t}.{raw_body}`: la fecha, un punto y el cuerpo **tal como llega**, antes de interpretar el JSON.
+
+<CodeGroup>
+```python Python
+import hashlib
+import hmac
+
+
+def verify_signature(raw_body: bytes, header: str, secret: str) -> bool:
+    parts = [item.strip().split("=", 1) for item in header.split(",") if "=" in item]
+    timestamp = next((value for key, value in parts if key == "t"), None)
+    if timestamp is None:
+        return False
+    signed = timestamp.encode() + b"." + raw_body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest().encode()
+    # During a secret rotation there is one v1 value per active secret.
+    return any(
+        key == "v1" and hmac.compare_digest(value.encode(), expected)
+        for key, value in parts
+    )
+```
+
+```javascript Node.js
+import { createHmac, timingSafeEqual } from "node:crypto"
+
+export function verifySignature(rawBody, header, secret) {
+  const parts = header.split(",").map((item) => {
+    const [key, ...rest] = item.trim().split("=")
+    return [key, rest.join("=")]
+  })
+  const timestamp = parts.find(([key]) => key === "t")?.[1]
+  if (!timestamp) return false
+  const expected = createHmac("sha256", secret)
+    .update(`${timestamp}.`)
+    .update(rawBody)
+    .digest()
+  // During a secret rotation there is one v1 value per active secret.
+  return parts.some(([key, value]) => {
+    if (key !== "v1") return false
+    const received = Buffer.from(value, "hex")
+    return received.length === expected.length && timingSafeEqual(received, expected)
+  })
+}
+```
+</CodeGroup>
+
+### Responder y no procesar dos veces
+
+1. Verifica la firma. Si no es válida, responde `400`.
+2. Guarda `Diga-Event-Id`. Si ya lo habías recibido, responde `200` y termina.
+3. Responde `2xx` cuanto antes y haz el trabajo después, en segundo plano.
+4. Ignora los tipos de evento que no conozcas: pueden añadirse otros nuevos.
+
+Un mismo evento puede llegar más de una vez y los eventos pueden llegar desordenados. Si necesitas el estado actual, consulta la factura en la API.
+
+### Reintentos
+
+Si tu servidor no responde `2xx`, Diga hace hasta 8 reintentos con esperas cada vez más largas. Un endpoint que falla durante 72 horas se desactiva automáticamente.
+
+### Cambiar el secreto
+
+Llama a `POST /v1/invoicing/webhooks/{id}/rotate-secret`. Durante 24 horas, cada entrega lleva una firma con el secreto antiguo y otra con el nuevo. Despliega el nuevo en ese plazo y no perderás ningún evento.
+
+### Catálogo de eventos
+
+Suscríbete a familias completas, como `invoice.*`:
+
+| Familia | Te avisa de cambios en |
+|---|---|
+| `invoice.*` | Facturas: borradores, emisión y anulación |
+| `proforma.*` | Proformas y su conversión en factura |
+| `payment.*` | Cobros registrados |
+| `customer.*` | Clientes |
+| `product.*` | Productos del catálogo |
+| `import.*` | Importaciones de datos |
+| `export.*` | Exportaciones de datos |
+| `verifactu.*` | Resultados de la AEAT: aceptado, aceptado con errores o rechazado |
+
+Como mínimo, suscríbete a `verifactu.*`: así sabes cuándo un registro necesita que hagas algo.
+
+## Agentes de IA y MCP
+
+El [servidor MCP de Diga](/es/mcp/servidor-mcp) incluye 47 herramientas de facturación. Todas empiezan por `invoicing_`, así que puedes filtrarlas por ese prefijo en tu cliente.
+
+Están pensadas para que un asistente no emita nada por error:
+
+- Usan `environment="test"` si no se indica otra cosa.
+- Usan `dry_run=true`: primero enseñan el resultado y solo escriben si se pide de forma explícita.
+- **No existe ninguna herramienta para firmar la representación ni para activar `live`.** Eso lo hace una persona en el panel.
+
+Con una API key, la clave ya fija el entorno. Si inicias sesión con OAuth, elige primero el proyecto con `diga_select_project`: cada proyecto factura con un NIF distinto.
+
+### Qué puedes pedir
+
+```text
+Prepara una factura de prueba para Cliente Ejemplo SL: 3 horas de consultoría a 60 € más IVA. Enséñame los totales antes de emitirla.
+```
+
+```text
+¿Qué me falta para poder emitir facturas reales?
+```
+
+```text
+Busca las facturas que la AEAT ha rechazado este mes, explícame la causa de cada una y dime qué acciones permite.
+```
+
+### Instrucciones para tu agente
+
+Copia estas reglas en el prompt de sistema o en el archivo de instrucciones de tu agente:
+
+```text
+Reglas para facturar con Diga Invoicing:
+1. Usa environment="test" salvo que la persona pida "live" de forma explícita.
+2. Antes de emitir, comprueba si se puede emitir y calcula los totales.
+3. Enseña cliente, NIF, líneas, impuestos, total factura y total a pagar. Espera a que la persona confirme.
+4. Emite con expected_total igual al total factura confirmado y con una Idempotency-Key.
+5. Si una llamada falla por tiempo de espera, repítela con la misma Idempotency-Key.
+6. No intentes editar ni borrar una factura emitida. Propón una rectificativa.
+7. Ante un rechazo de la AEAT, usa solo una de las acciones de allowed_actions.
+8. No inventes NIF, tipos de impuesto ni causas de exención. Pregunta.
+```

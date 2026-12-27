@@ -1,0 +1,3657 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Diga Invoicing API",
+    "version": "1.0.0-preview",
+    "description": "Spanish invoicing with in-house VeriFactu. The base URL is the same for `test` and `live`: the credential or the `Diga-Invoicing-Environment` header decides. Amounts are exact decimal strings. This is not the API for Diga's own plans and invoices."
+  },
+  "servers": [
+    {
+      "url": "https://api.diga.io",
+      "description": "Production"
+    }
+  ],
+  "security": [
+    {
+      "DigaBearer": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Access and readiness",
+      "description": "Who you are, what is missing before you can issue, and NIF checks."
+    },
+    {
+      "name": "Series",
+      "description": "Gapless numbering."
+    },
+    {
+      "name": "Customers",
+      "description": "The recipients of your invoices."
+    },
+    {
+      "name": "Invoices",
+      "description": "Draft, issue, void and download."
+    },
+    {
+      "name": "Proformas",
+      "description": "Quotes that convert into invoices in one call."
+    },
+    {
+      "name": "Payments",
+      "description": "Record what you have been paid."
+    },
+    {
+      "name": "VeriFactu",
+      "description": "AEAT status, corrections and representation."
+    },
+    {
+      "name": "Webhooks",
+      "description": "Signed event deliveries."
+    }
+  ],
+  "paths": {
+    "/v1/invoicing/access": {
+      "get": {
+        "tags": [
+          "Access and readiness"
+        ],
+        "summary": "Check access",
+        "description": "Tells you which project and environment the credential resolves to, and whether the project can use Invoicing. Call it first.",
+        "operationId": "invoicing_get_access",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Access"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/profile": {
+      "get": {
+        "tags": [
+          "Access and readiness"
+        ],
+        "summary": "Get the fiscal profile",
+        "description": "Returns the fiscal profile of the project. One project has one NIF.",
+        "operationId": "invoicing_get_profile",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Access and readiness"
+        ],
+        "summary": "Set the fiscal profile",
+        "description": "Creates or replaces the fiscal profile used as the issuer of every invoice.",
+        "operationId": "invoicing_put_profile",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FiscalProfileInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalProfile"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/issuing-readiness": {
+      "get": {
+        "tags": [
+          "Access and readiness"
+        ],
+        "summary": "Check issuing readiness",
+        "description": "Lists every blocker that stops this environment from issuing. An empty `blockers` list means you can issue.",
+        "operationId": "invoicing_get_issuing_readiness",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuingReadiness"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/nif/validate": {
+      "post": {
+        "tags": [
+          "Access and readiness"
+        ],
+        "summary": "Validate a NIF",
+        "description": "Checks a NIF and name against the AEAT census (VNifV2 service). Use it before issuing to avoid record rejections.",
+        "operationId": "invoicing_post_nif_validate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NifValidationInput"
+              },
+              "example": {
+                "nif": "B12345674",
+                "name": "Cliente Ejemplo SL"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NifValidation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/series": {
+      "get": {
+        "tags": [
+          "Series"
+        ],
+        "summary": "List series",
+        "description": "Lists the numbering series of the environment.",
+        "operationId": "invoicing_get_series",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Series"
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "has_more"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Series"
+        ],
+        "summary": "Create a series",
+        "description": "Creates a numbering series. Numbers are gapless and are only assigned on issue.",
+        "operationId": "invoicing_post_series",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeriesInput"
+              },
+              "example": {
+                "code": "F2027",
+                "document_kind": "standard"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/customers": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "List customers",
+        "description": "Lists the customers of the environment.",
+        "operationId": "invoicing_get_customers",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Customer"
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "has_more"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Create a customer",
+        "description": "Creates a customer.",
+        "operationId": "invoicing_post_customers",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/customers/{customer_id}": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Get a customer",
+        "description": "Returns one customer.",
+        "operationId": "invoicing_get_customers_customer_id",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Update a customer",
+        "description": "Updates a customer. Invoices already issued keep the data they were issued with.",
+        "operationId": "invoicing_patch_customers_customer_id",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/invoices/calculate": {
+      "post": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Calculate totals",
+        "description": "Calculates taxes and totals without saving anything. Use `invoice_total` as `expected_total` when you issue.",
+        "operationId": "invoicing_post_invoices_calculate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateInput"
+              },
+              "example": {
+                "lines": [
+                  {
+                    "description": "Consultoría de enero",
+                    "quantity": "10",
+                    "unit_price": "100.00",
+                    "tax": {
+                      "type": "IVA",
+                      "rate": "21"
+                    },
+                    "withholding_rate": "15"
+                  },
+                  {
+                    "description": "Tasa registral pagada en nombre del cliente",
+                    "quantity": "1",
+                    "unit_price": "45.00",
+                    "line_kind": "disbursement"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Totals"
+                },
+                "example": {
+                  "tax_groups": [
+                    {
+                      "tax_type": "IVA",
+                      "rate": "21",
+                      "tax_base": "1000.00",
+                      "tax_amount": "210.00"
+                    }
+                  ],
+                  "tax_base": "1000.00",
+                  "tax_amount": "210.00",
+                  "invoice_total": "1210.00",
+                  "withholding_total": "150.00",
+                  "disbursements_total": "45.00",
+                  "amount_payable": "1105.00"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/invoices": {
+      "get": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "List invoices",
+        "description": "Lists drafts, issued and voided invoices.",
+        "operationId": "invoicing_get_invoices",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/InvoiceStatus"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Invoice"
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "has_more"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Create a draft invoice",
+        "description": "Creates a draft. Drafts have no number, no QR code and no VeriFactu record.",
+        "operationId": "invoicing_post_invoices",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                },
+                "example": {
+                  "id": "3f2b8c1e-5a7d-4e90-8b16-9c0d2e4f6a81",
+                  "environment": "test",
+                  "status": "draft",
+                  "number": null,
+                  "issue_date": null,
+                  "customer_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+                  "series_id": "0b9f6a52-3c1e-4d7a-9a55-2f1c7e8d4b10",
+                  "invoice_type": "F1",
+                  "lines": [
+                    {
+                      "description": "Consultoría de enero",
+                      "quantity": "10",
+                      "unit_price": "100.00",
+                      "tax": {
+                        "type": "IVA",
+                        "rate": "21"
+                      },
+                      "withholding_rate": "15"
+                    },
+                    {
+                      "description": "Tasa registral pagada en nombre del cliente",
+                      "quantity": "1",
+                      "unit_price": "45.00",
+                      "line_kind": "disbursement"
+                    }
+                  ],
+                  "totals": {
+                    "tax_groups": [
+                      {
+                        "tax_type": "IVA",
+                        "rate": "21",
+                        "tax_base": "1000.00",
+                        "tax_amount": "210.00"
+                      }
+                    ],
+                    "tax_base": "1000.00",
+                    "tax_amount": "210.00",
+                    "invoice_total": "1210.00",
+                    "withholding_total": "150.00",
+                    "disbursements_total": "45.00",
+                    "amount_payable": "1105.00"
+                  },
+                  "verifactu": null,
+                  "created_at": "2027-01-15T09:30:00Z"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/invoices/{invoice_id}": {
+      "get": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Get an invoice",
+        "description": "Returns one invoice.",
+        "operationId": "invoicing_get_invoices_invoice_id",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Update a draft",
+        "description": "Updates a draft. Issued invoices are immutable: correct them with a corrective invoice.",
+        "operationId": "invoicing_patch_invoices_invoice_id",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Delete a draft",
+        "description": "Deletes a draft. Issued invoices cannot be deleted.",
+        "operationId": "invoicing_delete_invoices_invoice_id",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Draft deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/invoices/{invoice_id}/issue": {
+      "post": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Issue an invoice",
+        "description": "Assigns the next number, sets the issue date and creates the chained VeriFactu record in one transaction. It cannot be undone. If `expected_total` does not match the calculated invoice total, nothing is issued.",
+        "operationId": "invoicing_post_invoices_invoice_id_issue",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueInput"
+              },
+              "example": {
+                "expected_total": "1210.00"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                },
+                "example": {
+                  "id": "3f2b8c1e-5a7d-4e90-8b16-9c0d2e4f6a81",
+                  "environment": "test",
+                  "status": "issued",
+                  "number": "F2027-0001",
+                  "issue_date": "2027-01-15",
+                  "customer_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+                  "series_id": "0b9f6a52-3c1e-4d7a-9a55-2f1c7e8d4b10",
+                  "invoice_type": "F1",
+                  "lines": [
+                    {
+                      "description": "Consultoría de enero",
+                      "quantity": "10",
+                      "unit_price": "100.00",
+                      "tax": {
+                        "type": "IVA",
+                        "rate": "21"
+                      },
+                      "withholding_rate": "15"
+                    },
+                    {
+                      "description": "Tasa registral pagada en nombre del cliente",
+                      "quantity": "1",
+                      "unit_price": "45.00",
+                      "line_kind": "disbursement"
+                    }
+                  ],
+                  "totals": {
+                    "tax_groups": [
+                      {
+                        "tax_type": "IVA",
+                        "rate": "21",
+                        "tax_base": "1000.00",
+                        "tax_amount": "210.00"
+                      }
+                    ],
+                    "tax_base": "1000.00",
+                    "tax_amount": "210.00",
+                    "invoice_total": "1210.00",
+                    "withholding_total": "150.00",
+                    "disbursements_total": "45.00",
+                    "amount_payable": "1105.00"
+                  },
+                  "verifactu": {
+                    "record_type": "alta",
+                    "status": null,
+                    "hash": "3CBE0E08BC1962E7686E1BEFB7D2C3107DCA766FE1CB722C5E9E005A2AE5739E",
+                    "aeat_errors": [],
+                    "allowed_actions": []
+                  },
+                  "created_at": "2027-01-15T09:30:00Z"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/invoices/{invoice_id}/void": {
+      "post": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Void an invoice",
+        "description": "Creates the VeriFactu cancellation record (`anulacion`). The number is never reused. Use it only for invoices that should not have been issued.",
+        "operationId": "invoicing_post_invoices_invoice_id_void",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidInput"
+              },
+              "example": {
+                "reason": "Issued by mistake: the sale never took place"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/invoices/{invoice_id}/pdf": {
+      "get": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Download the PDF",
+        "description": "Returns the PDF. It is available as soon as the VeriFactu record exists, even if the AEAT is down.",
+        "operationId": "invoicing_get_invoices_invoice_id_pdf",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invoice PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/pdf"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/proformas": {
+      "post": {
+        "tags": [
+          "Proformas"
+        ],
+        "summary": "Create a proforma",
+        "description": "Creates a proforma. A proforma is not an invoice and has no VeriFactu record.",
+        "operationId": "invoicing_post_proformas",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proforma"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/proformas/{proforma_id}": {
+      "get": {
+        "tags": [
+          "Proformas"
+        ],
+        "summary": "Get a proforma",
+        "description": "Returns one proforma.",
+        "operationId": "invoicing_get_proformas_proforma_id",
+        "parameters": [
+          {
+            "name": "proforma_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proforma"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/proformas/{proforma_id}/convert": {
+      "post": {
+        "tags": [
+          "Proformas"
+        ],
+        "summary": "Convert a proforma",
+        "description": "Turns the proforma into an invoice in one call.",
+        "operationId": "invoicing_post_proformas_proforma_id_convert",
+        "parameters": [
+          {
+            "name": "proforma_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/invoices/{invoice_id}/payments": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "List payments",
+        "description": "Lists the payments recorded for an invoice.",
+        "operationId": "invoicing_get_invoices_invoice_id_payments",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Payment"
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "has_more"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Record a payment",
+        "description": "Records a payment you have already received. It does not move money or change the invoice.",
+        "operationId": "invoicing_post_invoices_invoice_id_payments",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentInput"
+              },
+              "example": {
+                "amount": "1105.00",
+                "paid_on": "2027-01-15",
+                "method": "bank_transfer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/invoices/{invoice_id}/verifactu": {
+      "get": {
+        "tags": [
+          "VeriFactu"
+        ],
+        "summary": "Get the VeriFactu status",
+        "description": "Returns the AEAT status of the invoice's latest record, any AEAT errors and `allowed_actions`.",
+        "operationId": "invoicing_get_invoices_invoice_id_verifactu",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifactuStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/invoices/{invoice_id}/verifactu/correct": {
+      "post": {
+        "tags": [
+          "VeriFactu"
+        ],
+        "summary": "Correct a record",
+        "description": "Sends a corrected record when the invoice is right but the record data is not. Available when `allowed_actions` includes `correct_record`.",
+        "operationId": "invoicing_post_invoices_invoice_id_verifactu_correct",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifactuStatus"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/invoices/{invoice_id}/verifactu/resubmit": {
+      "post": {
+        "tags": [
+          "VeriFactu"
+        ],
+        "summary": "Resubmit a record",
+        "description": "Sends the record again. Available when `allowed_actions` includes `resubmit`.",
+        "operationId": "invoicing_post_invoices_invoice_id_verifactu_resubmit",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifactuStatus"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/representation": {
+      "get": {
+        "tags": [
+          "VeriFactu"
+        ],
+        "summary": "Get the representation status",
+        "description": "Returns the mode and status of the AEAT representation, and `committed_until` when live is active. Signing and live activation are only available in the dashboard.",
+        "operationId": "invoicing_get_representation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Representation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/webhooks": {
+      "get": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "List webhook endpoints",
+        "description": "Lists the webhook endpoints of the environment.",
+        "operationId": "invoicing_get_webhooks",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WebhookEndpoint"
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "has_more"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Create a webhook endpoint",
+        "description": "Creates an endpoint. The signing secret is returned only once.",
+        "operationId": "invoicing_post_webhooks",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookEndpointInput"
+              },
+              "example": {
+                "url": "https://example.com/webhooks/diga-invoicing",
+                "events": [
+                  "invoice.*",
+                  "verifactu.*"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEndpointWithSecret"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/webhooks/{webhook_id}": {
+      "delete": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Delete a webhook endpoint",
+        "description": "Deletes the endpoint and stops its deliveries.",
+        "operationId": "invoicing_delete_webhooks_webhook_id",
+        "parameters": [
+          {
+            "name": "webhook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Endpoint deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/invoicing/webhooks/{webhook_id}/rotate-secret": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Rotate the signing secret",
+        "description": "Returns a new secret. For 24 hours, deliveries carry one signature for each secret.",
+        "operationId": "invoicing_post_webhooks_webhook_id_rotate_secret",
+        "parameters": [
+          {
+            "name": "webhook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource ID."
+          },
+          {
+            "$ref": "#/components/parameters/InvoicingEnvironment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEndpointWithSecret"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "DigaBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A project API key (`sk-...`) with an `invoicing_environment`, or a session token (JWT/OAuth) plus the `Diga-Invoicing-Environment` header. `sk-admin-` keys are rejected."
+      }
+    },
+    "parameters": {
+      "InvoicingEnvironment": {
+        "name": "Diga-Invoicing-Environment",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "test",
+            "live"
+          ]
+        },
+        "description": "Required with a session token (JWT/OAuth). An API key already fixes the environment."
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "description": "Unique value per operation. Repeating the same request within 24 hours returns the first response with `Idempotent-Replayed: true`."
+      },
+      "DryRun": {
+        "name": "dry_run",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean",
+          "default": false
+        },
+        "description": "Runs every validation and returns the result without saving or sending anything."
+      },
+      "InvoiceStatus": {
+        "name": "status",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "issued",
+            "voided"
+          ]
+        },
+        "description": "Filter by status."
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "description": "Items per page."
+      },
+      "StartingAfter": {
+        "name": "starting_after",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "ID of the last item of the previous page."
+      }
+    },
+    "headers": {
+      "IdempotentReplayed": {
+        "schema": {
+          "type": "string",
+          "enum": [
+            "true"
+          ]
+        },
+        "description": "Present when the response is a replay of an earlier request with the same `Idempotency-Key`."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "The request cannot be interpreted.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing, invalid or expired credential.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The credential cannot do this.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "INVOICING_KEY_ENVIRONMENT_REQUIRED": {
+                "value": {
+                  "status": "error",
+                  "error_code": "INVOICING_KEY_ENVIRONMENT_REQUIRED",
+                  "message": "This API key has no invoicing_environment."
+                }
+              },
+              "ADMIN_KEY_NOT_ALLOWED": {
+                "value": {
+                  "status": "error",
+                  "error_code": "ADMIN_KEY_NOT_ALLOWED",
+                  "message": "Organization API keys cannot use Invoicing."
+                }
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "The resource does not exist in this project and environment.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "The request conflicts with the current state.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "IDEMPOTENCY_KEY_REUSED": {
+                "value": {
+                  "status": "error",
+                  "error_code": "IDEMPOTENCY_KEY_REUSED",
+                  "message": "This Idempotency-Key was already used with a different request."
+                }
+              }
+            }
+          }
+        }
+      },
+      "UnprocessableEntity": {
+        "description": "The body has the wrong shape (`detail`) or the data breaks a fiscal rule (`error_code`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "Temporarily unavailable. Retry with the same Idempotency-Key.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Address": {
+        "type": "object",
+        "properties": {
+          "street": {
+            "type": "string"
+          },
+          "postal_code": {
+            "type": "string",
+            "examples": [
+              "28013"
+            ]
+          },
+          "city": {
+            "type": "string"
+          },
+          "province": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 code.",
+            "examples": [
+              "ES"
+            ]
+          }
+        },
+        "required": [
+          "street",
+          "postal_code",
+          "city",
+          "country"
+        ]
+      },
+      "ForeignId": {
+        "type": "object",
+        "properties": {
+          "id_type": {
+            "type": "string",
+            "description": "AEAT identification type: `02` VAT number, `03` passport, `04` official ID of the country of residence, `05` residence certificate, `06` other document, `07` not in the census.",
+            "enum": [
+              "02",
+              "03",
+              "04",
+              "05",
+              "06",
+              "07"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "examples": [
+              "PT"
+            ]
+          }
+        },
+        "required": [
+          "id_type",
+          "id"
+        ]
+      },
+      "Access": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environment": {
+            "type": "string",
+            "description": "Environment the resource belongs to.",
+            "enum": [
+              "test",
+              "live"
+            ]
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether this credential can use Invoicing in this environment."
+          }
+        },
+        "required": [
+          "project_id",
+          "environment",
+          "enabled"
+        ]
+      },
+      "FiscalProfileInput": {
+        "type": "object",
+        "properties": {
+          "legal_name": {
+            "type": "string",
+            "description": "Name exactly as it appears in the AEAT census."
+          },
+          "nif": {
+            "type": "string",
+            "examples": [
+              "B12345674"
+            ]
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "legal_name",
+          "nif",
+          "address"
+        ]
+      },
+      "FiscalProfile": {
+        "type": "object",
+        "properties": {
+          "legal_name": {
+            "type": "string",
+            "description": "Name exactly as it appears in the AEAT census."
+          },
+          "nif": {
+            "type": "string",
+            "examples": [
+              "B12345674"
+            ]
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "environment": {
+            "type": "string",
+            "description": "Environment the resource belongs to.",
+            "enum": [
+              "test",
+              "live"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "legal_name",
+          "nif",
+          "address",
+          "environment"
+        ]
+      },
+      "Blocker": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Blocker code, for example `SERIES_MISSING`. New codes can appear: treat an unknown code as blocking.",
+            "examples": [
+              "PROFILE_INCOMPLETE",
+              "TAX_ID_INVALID",
+              "SERIES_MISSING",
+              "FORAL_TERRITORY_NOT_SUPPORTED",
+              "SII_TAXPAYER_NOT_SUPPORTED",
+              "LIVE_ISSUING_DISABLED",
+              "REPRESENTATION_MISSING",
+              "VERIFACTU_NOT_ACTIVE"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "IssuingReadiness": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string",
+            "description": "Environment the resource belongs to.",
+            "enum": [
+              "test",
+              "live"
+            ]
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Blocker"
+            }
+          }
+        },
+        "required": [
+          "environment",
+          "ready",
+          "blockers"
+        ]
+      },
+      "NifValidationInput": {
+        "type": "object",
+        "properties": {
+          "nif": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name or company name to compare with the census."
+          }
+        },
+        "required": [
+          "nif",
+          "name"
+        ]
+      },
+      "NifValidation": {
+        "type": "object",
+        "properties": {
+          "nif": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "census_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name registered in the census, when the AEAT returns it."
+          }
+        },
+        "required": [
+          "nif",
+          "valid"
+        ]
+      },
+      "SeriesInput": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Prefix of the invoice number.",
+            "examples": [
+              "F2027"
+            ]
+          },
+          "document_kind": {
+            "type": "string",
+            "description": "Full, simplified and corrective invoices need separate series.",
+            "enum": [
+              "standard",
+              "simplified",
+              "corrective"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "document_kind"
+        ]
+      },
+      "Series": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environment": {
+            "type": "string",
+            "description": "Environment the resource belongs to.",
+            "enum": [
+              "test",
+              "live"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "document_kind": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "simplified",
+              "corrective"
+            ]
+          },
+          "last_number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Last number assigned, or null if none."
+          }
+        },
+        "required": [
+          "id",
+          "environment",
+          "code",
+          "document_kind"
+        ]
+      },
+      "CustomerInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nif": {
+            "type": "string",
+            "description": "Spanish NIF. For foreign customers, use `foreign_id`."
+          },
+          "foreign_id": {
+            "$ref": "#/components/schemas/ForeignId"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CustomerUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nif": {
+            "type": "string",
+            "description": "Spanish NIF. For foreign customers, use `foreign_id`."
+          },
+          "foreign_id": {
+            "$ref": "#/components/schemas/ForeignId"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          }
+        }
+      },
+      "Customer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environment": {
+            "type": "string",
+            "description": "Environment the resource belongs to.",
+            "enum": [
+              "test",
+              "live"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "nif": {
+            "type": "string",
+            "description": "Spanish NIF. For foreign customers, use `foreign_id`."
+          },
+          "foreign_id": {
+            "$ref": "#/components/schemas/ForeignId"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "environment",
+          "name"
+        ]
+      },
+      "Tax": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "IVA",
+              "IGIC",
+              "IPSI"
+            ]
+          },
+          "rate": {
+            "type": "string",
+            "description": "Percentage as a decimal string. Omit it for exempt or non-taxable lines.",
+            "examples": [
+              "21"
+            ]
+          },
+          "equivalence_surcharge_rate": {
+            "type": "string",
+            "description": "Recargo de equivalencia, as a percentage.",
+            "examples": [
+              "5.2"
+            ]
+          },
+          "classification": {
+            "type": "string",
+            "description": "AEAT classification of the operation.",
+            "enum": [
+              "S1",
+              "S2",
+              "N1",
+              "N2"
+            ],
+            "default": "S1"
+          },
+          "exemption": {
+            "type": "string",
+            "description": "Exemption cause. It replaces `classification`. `E7` and `E8` only exist for IGIC.",
+            "enum": [
+              "E1",
+              "E2",
+              "E3",
+              "E4",
+              "E5",
+              "E6",
+              "E7",
+              "E8"
+            ]
+          },
+          "regime_key": {
+            "type": "string",
+            "description": "AEAT regime key, for example `01` general, `02` export or `17` OSS/IOSS.",
+            "default": "01",
+            "examples": [
+              "01",
+              "02",
+              "17"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "LineInput": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Decimal string.",
+            "examples": [
+              "1"
+            ]
+          },
+          "unit_price": {
+            "type": "string",
+            "description": "Price before tax, as a decimal string.",
+            "examples": [
+              "100.00"
+            ]
+          },
+          "tax": {
+            "$ref": "#/components/schemas/Tax"
+          },
+          "withholding_rate": {
+            "type": "string",
+            "description": "IRPF withholding percentage.",
+            "examples": [
+              "15"
+            ]
+          },
+          "line_kind": {
+            "type": "string",
+            "description": "Set it to `disbursement` for a suplido: it stays outside the taxable base and only adds to `amount_payable`.",
+            "examples": [
+              "disbursement"
+            ]
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unit_price"
+        ]
+      },
+      "CorrectiveInput": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "description": "`S` by substitution, `I` by differences.",
+            "enum": [
+              "S",
+              "I"
+            ]
+          },
+          "corrects_invoice_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "corrects_invoice_ids"
+        ],
+        "description": "Required for R1 to R5."
+      },
+      "CalculateInput": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineInput"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "TaxGroup": {
+        "type": "object",
+        "properties": {
+          "tax_type": {
+            "type": "string",
+            "enum": [
+              "IVA",
+              "IGIC",
+              "IPSI"
+            ]
+          },
+          "rate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "classification": {
+            "type": "string"
+          },
+          "exemption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "regime_key": {
+            "type": "string"
+          },
+          "tax_base": {
+            "type": "string",
+            "description": "Sum of the lines in this group.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "1000.00"
+            ]
+          },
+          "tax_amount": {
+            "type": "string",
+            "description": "Rounded once for the whole group.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "210.00"
+            ]
+          },
+          "equivalence_surcharge_amount": {
+            "type": "string",
+            "description": "Recargo de equivalencia of the group.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "0.00"
+            ]
+          }
+        },
+        "required": [
+          "tax_type",
+          "tax_base",
+          "tax_amount"
+        ]
+      },
+      "Totals": {
+        "type": "object",
+        "properties": {
+          "tax_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxGroup"
+            },
+            "maxItems": 12,
+            "description": "At most 12 groups, the limit of an AEAT record."
+          },
+          "tax_base": {
+            "type": "string",
+            "description": "Total taxable base.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "1000.00"
+            ]
+          },
+          "tax_amount": {
+            "type": "string",
+            "description": "Total tax.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "210.00"
+            ]
+          },
+          "invoice_total": {
+            "type": "string",
+            "description": "Total factura: base plus tax plus surcharge. This is the amount in the QR code and in the AEAT record.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "1210.00"
+            ]
+          },
+          "withholding_total": {
+            "type": "string",
+            "description": "IRPF withheld.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "150.00"
+            ]
+          },
+          "disbursements_total": {
+            "type": "string",
+            "description": "Total suplidos.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "45.00"
+            ]
+          },
+          "amount_payable": {
+            "type": "string",
+            "description": "Total a pagar: invoice total minus withholding plus suplidos.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "1105.00"
+            ]
+          }
+        },
+        "required": [
+          "tax_groups",
+          "tax_base",
+          "tax_amount",
+          "invoice_total",
+          "amount_payable"
+        ]
+      },
+      "InvoiceInput": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Required for F1, F3 and R1 to R4.",
+            "format": "uuid"
+          },
+          "series_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_type": {
+            "type": "string",
+            "description": "AEAT invoice type.",
+            "enum": [
+              "F1",
+              "F2",
+              "F3",
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5"
+            ],
+            "default": "F1"
+          },
+          "operation_date": {
+            "type": "string",
+            "description": "Date the operation took place, if different from the issue date.",
+            "format": "date"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineInput"
+            },
+            "minItems": 1
+          },
+          "notes": {
+            "type": "string"
+          },
+          "corrective": {
+            "$ref": "#/components/schemas/CorrectiveInput"
+          },
+          "replaces_invoice_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "F3 only: simplified invoices replaced by this full invoice."
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Your own key-value pairs."
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "InvoiceUpdate": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Required for F1, F3 and R1 to R4.",
+            "format": "uuid"
+          },
+          "series_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_type": {
+            "type": "string",
+            "description": "AEAT invoice type.",
+            "enum": [
+              "F1",
+              "F2",
+              "F3",
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5"
+            ],
+            "default": "F1"
+          },
+          "operation_date": {
+            "type": "string",
+            "description": "Date the operation took place, if different from the issue date.",
+            "format": "date"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineInput"
+            },
+            "minItems": 1
+          },
+          "notes": {
+            "type": "string"
+          },
+          "corrective": {
+            "$ref": "#/components/schemas/CorrectiveInput"
+          },
+          "replaces_invoice_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "F3 only: simplified invoices replaced by this full invoice."
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Your own key-value pairs."
+          }
+        }
+      },
+      "Invoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environment": {
+            "type": "string",
+            "description": "Environment the resource belongs to.",
+            "enum": [
+              "test",
+              "live"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "issued",
+              "voided"
+            ]
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Full number. Null while it is a draft.",
+            "examples": [
+              "F2027-0001"
+            ]
+          },
+          "issue_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set on issue. It cannot be backdated.",
+            "format": "date"
+          },
+          "customer_id": {
+            "type": "string",
+            "description": "Required for F1, F3 and R1 to R4.",
+            "format": "uuid"
+          },
+          "series_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_type": {
+            "type": "string",
+            "description": "AEAT invoice type.",
+            "enum": [
+              "F1",
+              "F2",
+              "F3",
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5"
+            ],
+            "default": "F1"
+          },
+          "operation_date": {
+            "type": "string",
+            "description": "Date the operation took place, if different from the issue date.",
+            "format": "date"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineInput"
+            },
+            "minItems": 1
+          },
+          "notes": {
+            "type": "string"
+          },
+          "corrective": {
+            "$ref": "#/components/schemas/CorrectiveInput"
+          },
+          "replaces_invoice_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "F3 only: simplified invoices replaced by this full invoice."
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Your own key-value pairs."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "verifactu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerifactuStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "environment",
+          "status",
+          "lines",
+          "totals"
+        ]
+      },
+      "IssueInput": {
+        "type": "object",
+        "properties": {
+          "expected_total": {
+            "type": "string",
+            "description": "The `invoice_total` you expect.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "1210.00"
+            ]
+          }
+        },
+        "required": [
+          "expected_total"
+        ]
+      },
+      "VoidInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "Proforma": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environment": {
+            "type": "string",
+            "description": "Environment the resource belongs to.",
+            "enum": [
+              "test",
+              "live"
+            ]
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineInput"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "converted_invoice_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "environment",
+          "lines",
+          "totals"
+        ]
+      },
+      "PaymentInput": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Amount received.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "121.00"
+            ]
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "method": {
+            "type": "string",
+            "examples": [
+              "bank_transfer"
+            ]
+          }
+        },
+        "required": [
+          "amount",
+          "paid_on"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Amount received.",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "examples": [
+              "121.00"
+            ]
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "method": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "invoice_id",
+          "amount",
+          "paid_on"
+        ]
+      },
+      "AeatError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Code returned by the AEAT.",
+            "examples": [
+              "1110"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "VerifactuStatus": {
+        "type": "object",
+        "properties": {
+          "record_type": {
+            "type": "string",
+            "enum": [
+              "alta",
+              "anulacion"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "AEAT outcome. Null while the record is waiting to be sent.",
+            "enum": [
+              "accepted",
+              "accepted_with_errors",
+              "rejected",
+              null
+            ]
+          },
+          "hash": {
+            "type": "string",
+            "description": "SHA-256 fingerprint of the record.",
+            "pattern": "^[A-F0-9]{64}$",
+            "examples": [
+              "3CBE0E08BC1962E7686E1BEFB7D2C3107DCA766FE1CB722C5E9E005A2AE5739E"
+            ]
+          },
+          "verification_url": {
+            "type": "string",
+            "description": "URL encoded in the QR code.",
+            "format": "uri"
+          },
+          "aeat_errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AeatError"
+            }
+          },
+          "allowed_actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "correct_record",
+                "issue_corrective",
+                "void",
+                "resubmit"
+              ]
+            },
+            "description": "What you can do next. Do not try anything that is not listed."
+          }
+        },
+        "required": [
+          "record_type",
+          "status",
+          "allowed_actions"
+        ]
+      },
+      "Representation": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`direct`: you authorise Diga. `adviser`: through your tax adviser.",
+            "enum": [
+              "direct",
+              "adviser",
+              null
+            ]
+          },
+          "signed": {
+            "type": "boolean"
+          },
+          "committed_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last day of the live VeriFactu commitment, always 31 December.",
+            "format": "date",
+            "examples": [
+              "2027-12-31"
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "signed",
+          "committed_until"
+        ]
+      },
+      "WebhookEndpointInput": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Event names or families.",
+            "examples": [
+              [
+                "invoice.*",
+                "verifactu.*"
+              ]
+            ]
+          }
+        },
+        "required": [
+          "url",
+          "events"
+        ]
+      },
+      "WebhookEndpoint": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environment": {
+            "type": "string",
+            "description": "Environment the resource belongs to.",
+            "enum": [
+              "test",
+              "live"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "False after 72 hours of failed deliveries."
+          }
+        },
+        "required": [
+          "id",
+          "environment",
+          "url",
+          "events",
+          "enabled"
+        ]
+      },
+      "WebhookEndpointWithSecret": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/WebhookEndpoint"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "secret": {
+                "type": "string",
+                "description": "Signing secret. Shown only once."
+              }
+            },
+            "required": [
+              "secret"
+            ]
+          }
+        ]
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "loc": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ]
+                  }
+                },
+                "msg": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "loc",
+                "msg",
+                "type"
+              ]
+            }
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "description": "The request body does not have the expected shape."
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "error"
+          },
+          "error_code": {
+            "type": "string",
+            "description": "Stable code. Branch on this value, never on `message`."
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "error_code",
+          "message"
+        ]
+      }
+    }
+  }
+}

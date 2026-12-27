@@ -1,0 +1,106 @@
+---
+title: "Producer declaration"
+description: "Producer declaration (declaración responsable) for Diga's invoicing system, under art. 13 of Royal Decree 1007/2023 and art. 15 of Order HAC/1177/2024."
+---
+
+<Warning>
+**Unsigned template.** This text is not a valid declaration yet. The fields marked **[PENDING]** are completed before it is signed.
+</Warning>
+
+With this document, the producer of an invoicing system certifies that the system complies with the law. Art. 13 of [Royal Decree 1007/2023](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840) requires it, and art. 15 of [Order HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138) sets its content. It is a self-certification: the AEAT does not validate or approve it.
+
+<Info>
+This is a translation for information only. The [Spanish version](/es/facturacion-electronica/declaracion-responsable) is the one that counts.
+</Info>
+
+---
+
+## PRODUCER DECLARATION FOR THE INVOICING SYSTEM
+
+**1.a) Name of the system this declaration refers to:**
+
+Diga Invoicing **[PENDING: confirm it matches the name sent in the records]**
+
+**1.b) Identifier code of the system named in section a):**
+
+**[PENDING: 2-character code, the same as `IdSistemaInformatico` in the records]**
+
+**1.c) Full identifier of the specific version of the system:**
+
+**[PENDING: final system version]**
+
+**1.d) Hardware and software components of the system, with a brief description of what it does and its main functions:**
+
+It consists only of software provided as a service over the internet. Users install no components and need no specific hardware. They access it through an API, a web dashboard and an MCP server for AI assistants.
+
+The system lets users create drafts and proformas; issue full, simplified and corrective invoices; void invoices; generate the PDF with its QR code; record payments; and generate and send registration and cancellation records to the AEAT.
+
+**1.e) Whether the system has been produced so that, for the purposes of complying with the Regulation, it can only operate as «VERI\*FACTU»:**
+
+S - Yes **[PENDING: confirm]**
+
+**1.f) Whether the system can be used by several taxpayers, or by one user to support the invoicing of several taxpayers:**
+
+S - Yes **[PENDING: confirm]**
+
+**1.g) Types of signature used to sign invoicing and event records when the system is not used as «VERI\*FACTU»:**
+
+Because this invoicing product can only be used in «VERI\*FACTU» mode, the invoicing records it generates are not expressly signed electronically. The rules consider them signed when they are correctly sent to the AEAT's electronic services, duly authenticated with the appropriate qualified electronic certificate.
+
+**1.h) Company name of the producer of the system:**
+
+Diga agentes SL **[PENDING: confirm it matches the registered name]**
+
+**1.i) Spanish tax identification number (NIF) of the producer:**
+
+**[PENDING: company NIF]**
+
+**1.j) Full postal contact address of the producer:**
+
+**[PENDING: street, number, postcode, town, province and country]**
+
+**1.k)** The producer of the system this declaration refers to states that the system, in the version indicated, complies with article 29.2.j) of the General Tax Act 58/2003, of 17 December; with the Regulation that sets the requirements for the computer or electronic systems and programs that support the invoicing processes of businesses and professionals, and the standardisation of invoicing record formats, approved by Royal Decree 1007/2023, of 5 December; with Order HAC/1177/2024, of 17 October; and with the content of the AEAT website that completes the specifications of that Order.
+
+**1.l) Date and place where the producer signs this declaration:**
+
+- Date: **[PENDING: day, month and year]**
+- Place: **[PENDING: town, province and country]**
+- Signature: **[PENDING: full name and position of the legal representative]**
+
+---
+
+## ANNEX
+
+**2.a) Other ways to contact the producer:**
+
+- Contact form: [diga.io/contact](https://www.diga.io/contact)
+- Email and phone: **[PENDING]**
+
+**2.b) Web addresses of the producer:**
+
+- Company website: [diga.io](https://www.diga.io)
+- Information about this product: [Diga Invoicing](/en/invoicing)
+- Declarations for earlier versions: none yet
+
+**2.c) How the system meets the technical and functional specifications in Order HAC/1177/2024, of 17 October, and on the AEAT website:**
+
+- **Integrity and inalterability.** Issuing the invoice and creating its record are committed in a single database transaction. An issued invoice cannot be modified or deleted.
+- **Traceability.** Each record includes a SHA-256 fingerprint and a reference to the previous record, forming one chain per taxpayer.
+- **Submission.** Records are sent to the AEAT respecting the waiting time it sets in each response. If there is an incident, they are kept in order and sending is retried at least every hour.
+- **QR code.** Each invoice includes a 35 mm QR code with error correction level M, under ISO/IEC 18004, preceded by the text «QR tributario:» and accompanied by the legend «VERI\*FACTU».
+
+---
+
+## Where each requirement is covered
+
+| Requirement | Rule | Section |
+|---|---|---|
+| Name, code and version of the system | Order, art. 15.1 a), b) and c) | 1.a, 1.b and 1.c |
+| Components and functions | Order, art. 15.1 d) | 1.d |
+| Use only as VERI\*FACTU | Order, art. 15.1 e) | 1.e |
+| Use by several taxpayers | Order, art. 15.1 f) | 1.f |
+| Types of signature | Order, art. 15.1 g) | 1.g |
+| Name, NIF and address of the producer | Order, art. 15.1 h), i) and j) | 1.h, 1.i and 1.j |
+| Statement of compliance | Royal Decree 1007/2023, art. 13, and Order, art. 15.1 k) | 1.k |
+| Date and place | Order, art. 15.1 l) | 1.l |
+| Contact, website and how it complies | Order, art. 15.2 | 2.a, 2.b and 2.c |

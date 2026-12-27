@@ -1,0 +1,242 @@
+---
+title: "Ciclo de vida, series e impuestos"
+description: "Estados de una factura, numeración, proformas, tipos F1 a R5, IVA, IGIC, IPSI, recargo de equivalencia, IRPF y suplidos."
+---
+
+## Estados de una factura
+
+| Estado | Qué puedes hacer |
+|---|---|
+| `draft` (borrador) | Editarla, borrarla o emitirla. No tiene número, QR ni registro VeriFactu. |
+| `issued` (emitida) | Descargarla, cobrarla, rectificarla o anularla. Su contenido ya no cambia. |
+| `voided` (anulada) | Consultarla. Conserva su número, que no se reutiliza. |
+
+Al emitir ocurren tres cosas a la vez: se asigna el número siguiente de la serie, se fija la fecha de expedición y se crea el registro VeriFactu. Si algo falla, no ocurre ninguna.
+
+### ¿Rectificar o anular?
+
+| Situación | Qué hacer |
+|---|---|
+| Importe, impuesto o datos del cliente incorrectos | Factura rectificativa |
+| Devolución, descuento posterior o impago con derecho a modificar la base | Factura rectificativa |
+| La factura no debería existir, porque la venta nunca ocurrió | Anular con `POST /invoices/{id}/void` |
+
+## Series y numeración
+
+- Los números son correlativos y sin huecos dentro de cada serie.
+- Un borrador no reserva número: borrarlo no deja hueco.
+- No puedes emitir con una fecha anterior a la de hoy. Si la operación ocurrió antes, indícalo en `operation_date`.
+- Necesitas series distintas para facturas completas, simplificadas y rectificativas.
+
+<Info>
+Emite la factura en el momento de la operación. Si tu cliente es empresario o profesional, tienes hasta el día 15 del mes siguiente al devengo del impuesto (art. 11 del RD 1619/2012).
+</Info>
+
+## Proformas
+
+Una proforma es una propuesta: no es una factura, no usa tu numeración de facturas y no genera registro VeriFactu. Cuando el cliente acepte, conviértela con una sola llamada:
+
+```bash
+curl -X POST "https://api.diga.io/v1/invoicing/proformas/$PROFORMA_ID/convert" \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Idempotency-Key: proforma-1042-convert"
+```
+
+## Tipos de factura
+
+| Tipo | Cuándo se usa | ¿Identifica al cliente? |
+|---|---|---|
+| `F1` | Factura completa. Es la habitual. | Sí |
+| `F2` | Factura simplificada, el antiguo tique | No |
+| `F3` | Factura completa que sustituye a simplificadas ya emitidas | Sí |
+| `R1` | Rectificativa por error fundado en derecho o por el art. 80 Uno, Dos y Seis de la Ley del IVA | Sí |
+| `R2` | Rectificativa por concurso de acreedores (art. 80 Tres) | Sí |
+| `R3` | Rectificativa por créditos incobrables (art. 80 Cuatro) | Sí |
+| `R4` | Rectificativa por el resto de causas | Sí |
+| `R5` | Rectificativa de una factura simplificada | No |
+
+### Límite de las facturas simplificadas
+
+El límite general es de **400 €, IVA incluido**. Sube a **3.000 €, IVA incluido**, solo para las actividades del art. 4.2 del RD 1619/2012:
+
+<Accordion title="Actividades con límite de 3.000 €">
+- Ventas al por menor
+- Servicios de ambulancia
+- Ventas o servicios a domicilio del consumidor
+- Transporte de personas y sus equipajes
+- Hostelería y restauración
+- Salas de baile y discotecas
+- Servicios telefónicos en cabinas o con tarjetas sin identificación del portador
+- Peluquerías e institutos de belleza
+- Uso de instalaciones deportivas
+- Revelado de fotografías y estudios fotográficos
+- Aparcamiento de vehículos
+- Alquiler de películas
+- Tintorería y lavandería
+- Autopistas de peaje
+</Accordion>
+
+Algunas operaciones no admiten factura simplificada en ningún caso, como las entregas intracomunitarias exentas (art. 4.4).
+
+### Cambiar una simplificada por una completa
+
+Si un cliente te pide factura completa después de recibir un tique, emite una `F3` e indica las simplificadas en `replaces_invoice_ids`. No es una rectificativa ni anula nada: la venta se declara una sola vez.
+
+### Rectificar una factura
+
+Indica la factura original en `corrective` y elige el método:
+
+- **`S`, por sustitución**: la rectificativa contiene los importes correctos completos.
+- **`I`, por diferencias**: contiene solo la diferencia, positiva o negativa.
+
+Por ejemplo, facturaste 1.000,00 € más IVA y después aplicas un descuento de 100,00 €:
+
+| Método | Base | IVA (21 %) | Total factura |
+|---|---|---|---|
+| `S` | 900,00 € | 189,00 € | 1.089,00 € |
+| `I` | −100,00 € | −21,00 € | −121,00 € |
+
+```json
+{
+  "customer_id": "8f0c7a52-6f0e-4a51-9d0b-1f6f2f0f7c11",
+  "series_id": "0b8c1b7e-44a8-4a0e-8a53-5b0f6f3f2d90",
+  "invoice_type": "R1",
+  "corrective": {
+    "method": "I",
+    "corrects_invoice_ids": ["3f0a7e0c-0d7e-4f0e-9a39-6a0a1c5b7e21"],
+    "reason": "Descuento acordado después de facturar"
+  },
+  "lines": [
+    {
+      "description": "Descuento sobre la factura F2027-0001",
+      "quantity": "-1",
+      "unit_price": "100.00",
+      "tax": { "type": "IVA", "rate": "21" }
+    }
+  ]
+}
+```
+
+<Note>
+Dispones de cuatro años para rectificar desde el devengo del impuesto o desde que se produjo la causa (art. 15 del RD 1619/2012). Si dudas entre `R1` y `R4`, consulta a tu asesoría.
+</Note>
+
+## Impuestos
+
+El impuesto se indica en cada línea, dentro de `tax`:
+
+| Impuesto | `type` | Dónde se aplica | Tipos |
+|---|---|---|---|
+| IVA | `IVA` | Península y Baleares | 21, 10, 4 y 0 |
+| IGIC | `IGIC` | Canarias | Según la normativa canaria |
+| IPSI | `IPSI` | Ceuta y Melilla | Según la ordenanza de cada ciudad |
+
+### Operaciones sin impuesto repercutido
+
+Si no cobras impuesto en una línea, tienes que indicar el motivo. Elige el que corresponda y no envíes `rate`, salvo que la tabla diga lo contrario:
+
+| Caso | Qué enviar |
+|---|---|
+| Inversión del sujeto pasivo: el impuesto lo liquida tu cliente | `classification: "S2"` y `rate: "0"` |
+| No sujeta (arts. 7 y 14 de la Ley del IVA, y otros) | `classification: "N1"` |
+| No sujeta por reglas de localización, como un servicio a una empresa de otro país | `classification: "N2"` |
+| Exportación | `exemption: "E2"` y `regime_key: "02"` |
+| Entrega intracomunitaria exenta | `exemption: "E5"` |
+
+Las facturas `F2` y `R5` no admiten `S2`.
+
+### Ventas a consumidores de la UE (OSS)
+
+Si vendes a consumidores de otros países de la UE y declaras ese IVA por ventanilla única (OSS o IOSS), envía `regime_key: "17"`. En estas ventas se aplica el IVA del país del consumidor, no el español.
+
+### Causas de exención
+
+El mismo código significa cosas distintas en IVA y en IGIC. `E7` y `E8` **solo existen en IGIC**.
+
+| Código | IVA (Ley 37/1992) | IGIC |
+|---|---|---|
+| `E1` | Art. 20: sanidad, educación, seguros y otras | Exenciones interiores (capítulo I del DLeg. 1/2025) |
+| `E2` | Art. 21: exportaciones | Art. 11 de la Ley 20/1991 |
+| `E3` | Art. 22: operaciones asimiladas a exportaciones | Art. 12 de la Ley 20/1991 |
+| `E4` | Arts. 23 y 24: zonas francas y regímenes aduaneros | Art. 13 de la Ley 20/1991 |
+| `E5` | Art. 25: entregas intracomunitarias | Art. 25 de la Ley 19/1994 |
+| `E6` | Otras causas | Art. 47 de la Ley 19/1994 |
+| `E7` | No existe | Art. 90 del DLeg. 1/2025 |
+| `E8` | No existe | Otras exenciones de la Ley 20/1991 |
+
+### Recargo de equivalencia
+
+Si vendes a un comercio minorista en este régimen, añade el recargo en `equivalence_surcharge_rate`:
+
+| IVA | Recargo |
+|---|---|
+| 21 % | 5,2 % |
+| 10 % | 1,4 % |
+| 4 % | 0,5 % |
+
+<Warning>
+Las ventas con recargo van en una **factura separada**. No las mezcles con líneas sin recargo (art. 16.4 del RD 1619/2012).
+</Warning>
+
+### Retención de IRPF
+
+Si eres profesional y tu cliente debe retenerte, indica el porcentaje en `withholding_rate`. La retención reduce lo que te pagan, pero **no cambia el total de la factura**.
+
+### Suplidos
+
+Un suplido es un gasto que pagas en nombre y por cuenta de tu cliente, como una tasa. Márcalo con `line_kind: "disbursement"` y sin `tax`: queda fuera de la base imponible.
+
+No puedes emitir una factura que solo contenga suplidos. Si el gasto está a tu nombre, no es un suplido: factúralo como una línea normal con su impuesto.
+
+## Total factura y total a pagar
+
+Con IRPF o suplidos, la factura muestra dos totales:
+
+- **Total factura** (`invoice_total`): base más impuestos y recargo. Es el importe del QR y del registro de la AEAT, y el que envías en `expected_total`.
+- **Total a pagar** (`amount_payable`): lo que tu cliente tiene que transferirte.
+
+Por ejemplo, 1.000,00 € de honorarios con un 15 % de IRPF y una tasa de 45,00 € que pagaste por cuenta del cliente:
+
+| Concepto | Importe |
+|---|---|
+| Base imponible | 1.000,00 € |
+| IVA (21 %) | 210,00 € |
+| **Total factura** | **1.210,00 €** |
+| Retención de IRPF (15 %) | −150,00 € |
+| Suplidos | 45,00 € |
+| **Total a pagar** | **1.105,00 €** |
+
+```json
+{
+  "lines": [
+    {
+      "description": "Honorarios de enero",
+      "quantity": "10",
+      "unit_price": "100.00",
+      "tax": { "type": "IVA", "rate": "21" },
+      "withholding_rate": "15"
+    },
+    {
+      "description": "Tasa registral pagada por cuenta del cliente",
+      "quantity": "1",
+      "unit_price": "45.00",
+      "line_kind": "disbursement"
+    }
+  ]
+}
+```
+
+## Importes y redondeo
+
+- Los importes son textos decimales exactos: `"121.00"`, no `121.0`.
+- Diga suma las líneas que comparten impuesto, tipo y régimen, y **redondea una vez por grupo**, no por línea.
+- Una factura admite un máximo de **12 grupos** de impuestos, el límite de un registro de la AEAT.
+
+Si calculas los totales por tu cuenta, el redondeo es la causa más habitual de diferencias. Con tres líneas de 10,01 € al 21 %:
+
+| Método | IVA |
+|---|---|
+| Por línea: 3 × 2,10 € | 6,30 € |
+| **Por grupo: 30,03 € × 21 %** | **6,31 €** |
+
+Usa siempre el resultado de `POST /v1/invoicing/invoices/calculate`.
