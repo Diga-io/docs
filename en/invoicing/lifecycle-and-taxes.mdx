@@ -240,7 +240,11 @@ If a rate could come from an automatic or unknown line and the match is ambiguou
 
 When you use `POST /v1/invoicing/invoices/{invoice_id}/correct`, both differences (`I`) and substitutions (`S`) use the original sale's surcharge history, including a special rate or the absence of a surcharge. The customer's current setting does not override it. If several historical rates match and the item cannot be identified, specify the correct rate explicitly.
 
-A standalone `POST /v1/invoicing/invoices/calculate` for `R1` to `R5` has no original invoice. Supply each historical rate that applied, even when you send `customer_id`. Omitting a rate here means no surcharge. For instance, a €100.00 base at 21% with a historical 1.75% surcharge gives `total: "122.75"`.
+A standalone `POST /v1/invoicing/invoices/calculate` for `R1` to `R5` has no original invoice. Supply each historical rate that applied, even when you send `customer_id`. Omitting a rate here means no surcharge.
+
+Mixing items with and without a surcharge returns `422 TAX_RULE_VIOLATION` on `lines`. Never infer the surcharge from VAT alone. Two items at 21% can have different surcharges. When restoring a removed item, verify the original line and send its actual rate with `surcharge_explicit: true` if a surcharge applied. Check the saved breakdown before issuing.
+
+For instance, a €100.00 base at 21% with a historical 1.75% surcharge gives `total: "122.75"`.
 
 ```json
 {
@@ -263,7 +267,7 @@ A stale `lock_version` can cause `409 VERSION_CONFLICT`. Previewing or issuing a
 
 1. Fetch the draft and customer again. Reconcile any edits with the latest version.
 2. Save the complete corrected lines with `PATCH` and the latest `lock_version`. For automatic rates, omit the stale `surcharge_rate` and set `surcharge_explicit: false`.
-3. Preview issuance with `?dry_run=true` using the saved version. Show the base, taxes, surcharge and totals again. **Get fresh confirmation** before issuing with the updated `lock_version` and confirmed `expected_total`.
+3. Preview issuance with `?dry_run=true` using the saved version. Show the base, taxes, surcharge and totals again. **Get fresh confirmation** before issuing with the **same** `lock_version` and `expected_total` used for that preview.
 
 ### IRPF withholding
 

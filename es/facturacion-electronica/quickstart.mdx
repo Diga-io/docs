@@ -176,8 +176,11 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
   </Step>
 
   <Step title="Crea el borrador">
+    Guarda el ID y la versión de la misma respuesta. Recomendamos enviar `lock_version` y `expected_total` al previsualizar y al emitir. Ambos campos son opcionales. La versión protege frente a cambios que mantienen el mismo total.
+
     ```bash
-    INVOICE_ID=$(curl -fsS -X POST "$INVOICING/invoices" \
+    PREVIEWED_BODY=
+    DRAFT=$(curl -fsS -X POST "$INVOICING/invoices" \
       -H "Authorization: Bearer $DIGA_API_KEY" \
       -H "Diga-Invoicing-Environment: test" \
       -H "Content-Type: application/json" \
@@ -186,35 +189,50 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
         \"customer_id\": \"$CUSTOMER_ID\",
         \"invoice_type\": \"F1\",
         \"lines\": $LINES
-      }" | jq -r .id)
+      }")
+    INVOICE_ID=$(printf '%s\n' "$DRAFT" | jq -er '.id | strings | select(length > 0)')
+    ISSUE_BODY=$(printf '%s\n' "$DRAFT" | jq -ce '
+      select(.lock_version | numbers | . >= 1 and . == floor)
+      | {lock_version, expected_total: "121.00"}
+    ')
     ```
   </Step>
 
   <Step title="Ensaya la emisión">
-    Con `?dry_run=true`, Diga hace todas las comprobaciones sin emitir ni guardar nada. `number_preview` es el número que recibiría ahora la factura; no queda reservado.
+    Previsualiza con `?dry_run=true`. La factura sigue en borrador y `number_preview` no queda reservado. Si el ID o la versión faltan o no son válidos, detente y comprueba la respuesta del borrador.
 
     ```bash
-    curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/issue?dry_run=true" \
-      -H "Authorization: Bearer $DIGA_API_KEY" \
-      -H "Diga-Invoicing-Environment: test" \
-      -H "Content-Type: application/json" \
-      -d '{ "expected_total": "121.00" }' | jq
+    PREVIEWED_BODY=
+    if [ -n "$INVOICE_ID" ] && [ -n "$ISSUE_BODY" ] &&
+      PREVIEW=$(curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/issue?dry_run=true" \
+        -H "Authorization: Bearer $DIGA_API_KEY" \
+        -H "Diga-Invoicing-Environment: test" \
+        -H "Content-Type: application/json" \
+        -d "$ISSUE_BODY") &&
+      printf '%s\n' "$PREVIEW" | jq -e --arg id "$INVOICE_ID" --argjson body "$ISSUE_BODY" '
+        select(.id == $id and .status == "draft" and .total == $body.expected_total)
+      '
+    then
+      PREVIEWED_BODY=$ISSUE_BODY
+    fi
     ```
   </Step>
 
   <Step title="Emite">
-    Revisa la previsualización antes de emitir. `expected_total` comprueba el total. Si recibes `409 VERSION_CONFLICT`, [recarga el borrador y vuelve a confirmar el desglose](/es/facturacion-electronica/ciclo-e-impuestos#resolver-un-conflicto-de-versión). Actualizar las líneas requiere `invoicing.update`. Si tu clave no lo incluye, usa el panel.
+    Ejecuta este paso solo después de revisar y confirmar la previsualización, incluidas la base, las cuotas, el recargo y los totales. Reutiliza el mismo cuerpo de petición. Si falla la previsualización, no emitas. Ante `409 VERSION_CONFLICT`, [recarga el borrador, revisa el desglose y confirma una nueva previsualización](/es/facturacion-electronica/ciclo-e-impuestos#resolver-un-conflicto-de-versión). Nunca reintentes sustituyendo solo la versión. Editar las líneas requiere `invoicing.update`.
 
     ```bash
-    curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/issue" \
-      -H "Authorization: Bearer $DIGA_API_KEY" \
-      -H "Diga-Invoicing-Environment: test" \
-      -H "Content-Type: application/json" \
-      -H "Idempotency-Key: quickstart-issue-1" \
-      -d '{ "expected_total": "121.00" }' | jq '{full_number, status, total}'
+    if [ -n "$PREVIEWED_BODY" ]; then
+      curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/issue" \
+        -H "Authorization: Bearer $DIGA_API_KEY" \
+        -H "Diga-Invoicing-Environment: test" \
+        -H "Content-Type: application/json" \
+        -H "Idempotency-Key: quickstart-issue-1" \
+        -d "$PREVIEWED_BODY" | jq -e '{full_number, status, total}'
+    fi
     ```
 
-    La factura ya tiene número y no se puede modificar. Si se corta la conexión, repite la misma petición en las siguientes 24 horas con la misma API key autorizada y la misma `Idempotency-Key` para recuperar la respuesta original.
+    Si la emisión se completa, la factura ya tiene número y no se puede modificar. Si se corta la conexión, repite la misma petición en las siguientes 24 horas con la misma API key autorizada y la misma `Idempotency-Key` para recuperar la respuesta original.
   </Step>
 </Steps>
 

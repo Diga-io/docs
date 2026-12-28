@@ -240,7 +240,11 @@ Si el porcentaje puede proceder de una línea automática o de origen desconocid
 
 Con `POST /v1/invoicing/invoices/{invoice_id}/correct`, tanto las diferencias (`I`) como las sustituciones (`S`) usan el historial de recargos de la operación original, incluido un tipo especial o la ausencia de recargo. La configuración actual del cliente no lo sustituye. Si coinciden varios tipos históricos y no se puede identificar el artículo, indica el porcentaje correcto de forma explícita.
 
-Un cálculo independiente con `POST /v1/invoicing/invoices/calculate` para `R1` a `R5` no tiene una factura original vinculada. Envía cada porcentaje histórico que corresponda aunque indiques `customer_id`. Omitir el porcentaje aquí significa que no hay recargo. Por ejemplo, una base de 100,00 € al 21 % con un recargo histórico del 1,75 % da `total: "122.75"`.
+Un cálculo independiente con `POST /v1/invoicing/invoices/calculate` para `R1` a `R5` no tiene una factura original vinculada. Envía cada porcentaje histórico que corresponda aunque indiques `customer_id`. Omitir el porcentaje aquí significa que no hay recargo.
+
+Mezclar artículos con y sin recargo devuelve `422 TAX_RULE_VIOLATION` en `lines`. No deduzcas el recargo solo por el IVA. Dos artículos al 21 % pueden tener recargos distintos. Al reponer un artículo eliminado, comprueba la línea original y envía su porcentaje con `surcharge_explicit: true` si llevaba recargo. Revisa el desglose guardado antes de emitir.
+
+Por ejemplo, una base de 100,00 € al 21 % con un recargo histórico del 1,75 % da `total: "122.75"`.
 
 ```json
 {
@@ -263,7 +267,7 @@ Una `lock_version` desactualizada puede causar `409 VERSION_CONFLICT`. Al previs
 
 1. Vuelve a consultar el borrador y el cliente. Revisa los cambios respecto a la última versión.
 2. Guarda todas las líneas corregidas con `PATCH` y la última `lock_version`. En las automáticas, omite el `surcharge_rate` anterior y envía `surcharge_explicit: false`.
-3. Previsualiza la emisión con `?dry_run=true` y la versión guardada. Enseña de nuevo la base, los impuestos, el recargo y los totales. **Pide una nueva confirmación** antes de emitir con la `lock_version` actualizada y el `expected_total` confirmado.
+3. Previsualiza la emisión con `?dry_run=true` y la versión guardada. Enseña de nuevo la base, los impuestos, el recargo y los totales. **Pide una nueva confirmación** antes de emitir con la **misma** `lock_version` y el mismo `expected_total` de esa previsualización.
 
 ### Retención de IRPF
 

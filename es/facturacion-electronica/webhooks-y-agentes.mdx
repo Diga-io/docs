@@ -35,6 +35,8 @@ Añade `?dry_run=true` para previsualizar sin guardar ni enviar nada. La previsu
 | VeriFactu | Resolver un registro |
 | Perfil fiscal e importaciones | Guardar el perfil y aplicar una importación |
 
+En borradores de facturas y proformas, recomendamos conservar el `id` y la `lock_version` entera de la misma respuesta al guardar. Envía esa versión y `expected_total` tanto en la previsualización como en la emisión confirmada. Ambos campos son opcionales en REST. Si falla la previsualización, detente.
+
 <Warning>
 Si envías `dry_run=true` en una escritura que no lo admite (como crear un cliente o revertir un cobro) o en `POST /v1/invoicing/nif/validate`, recibes `422 VALIDATION_ERROR` antes de cualquier cambio o reserva de clave. Las escrituras también rechazan el parámetro `dry_run` repetido. `dry_run=false` permite una escritura real.
 </Warning>
@@ -199,6 +201,8 @@ Están pensadas para que un asistente no emita nada por error:
 
 Con una API key, la clave ya fija el entorno. Si inicias sesión con OAuth, elige primero el proyecto con `diga_select_project`: cada proyecto factura con un NIF distinto.
 
+Con `invoicing_issue_invoice`, envía la `lock_version` guardada en ambas llamadas. La herramienta MCP requiere `expected_total` cuando `dry_run=false`. Envía el mismo total al previsualizar. Ante `409 VERSION_CONFLICT`, usa `invoicing_get_invoice` para revisar el borrador actualizado, vuelve a previsualizar y pide una nueva confirmación.
+
 ### Importar clientes y productos
 
 `invoicing_import_records` funciona por pasos, para que puedas revisar las filas antes de guardarlas:
@@ -237,9 +241,9 @@ Copia estas reglas en el prompt de sistema o en el archivo de instrucciones de t
 ```text
 Reglas para facturar con Diga Invoicing:
 1. Usa environment="test" salvo que la persona pida "live" de forma explícita.
-2. Antes de emitir, comprueba si se puede emitir y calcula los totales.
-3. Enseña cliente, NIF, líneas, impuestos, total factura y total a pagar. Espera a que la persona confirme.
-4. Emite con el expected_total confirmado y una Idempotency-Key. Ante VERSION_CONFLICT, recarga, recalcula y vuelve a pedir confirmación.
+2. Comprueba los bloqueos y calcula los totales. Previsualiza la emisión con el ID, lock_version y expected_total del borrador guardado. Si falla, detente.
+3. Enseña cliente, NIF, líneas, base, impuestos, recargo, total factura y total a pagar. Espera la confirmación.
+4. Emite con el mismo ID, lock_version y expected_total y una Idempotency-Key. Ante VERSION_CONFLICT, recarga, revisa el desglose, vuelve a previsualizar y pide una nueva confirmación.
 5. Tras agotar el tiempo de espera, repite sin cambios en 24 horas con el mismo actor autorizado y la misma Idempotency-Key. Pasado ese plazo, consulta antes el resultado.
 6. No intentes editar ni borrar una factura emitida. Propón una rectificativa.
 7. Ante un rechazo de la AEAT, usa solo una de las acciones de allowed_actions.

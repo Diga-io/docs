@@ -25,7 +25,7 @@ Estas páginas tratan de las facturas que **tú emites a tus clientes**. Si busc
 Si solo lees una sección, o si eres un agente de IA, que sea esta:
 
 1. **Trabaja en `test` hasta que todo funcione.** Lo que emites en `live` son facturas reales.
-2. **Previsualiza antes de emitir.** Usa `POST /v1/invoicing/invoices/calculate` o añade `?dry_run=true` al emitir. Consulta [qué operaciones lo admiten](/es/facturacion-electronica/webhooks-y-agentes#previsualizar).
+2. **Previsualiza antes de emitir.** Estima los totales con `POST /v1/invoicing/invoices/calculate`. Previsualiza el borrador guardado con `?dry_run=true` y reutiliza su `lock_version` y su `expected_total` solo tras la confirmación. Consulta [qué operaciones lo admiten](/es/facturacion-electronica/webhooks-y-agentes#previsualizar).
 3. **Una factura emitida no se edita ni se borra.** Los errores se corrigen con una factura rectificativa.
 4. **Usa una `Idempotency-Key` única en las escrituras que la admitan.** Para reintentar en 24 horas, conserva el mismo actor autorizado, API key y petición.
 5. **Envía los importes como texto decimal**, por ejemplo `"121.00"`. Nunca uses números de coma flotante.

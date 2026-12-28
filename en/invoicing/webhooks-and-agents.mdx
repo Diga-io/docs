@@ -35,6 +35,8 @@ Add `?dry_run=true` to preview without saving or sending anything. The preview i
 | VeriFactu | Resolve a record |
 | Fiscal profile and imports | Save the profile and apply an import |
 
+For invoice and proforma drafts, we recommend keeping the `id` and integer `lock_version` from the same saved draft. Send that version and `expected_total` in both the preview and the confirmed issue request. Both fields are optional in REST. If the preview fails, stop.
+
 <Warning>
 An unsupported `dry_run=true` on a write (such as creating a customer or reversing a payment) or on `POST /v1/invoicing/nif/validate` returns `422 VALIDATION_ERROR` before any change or key reservation. A repeated `dry_run` parameter is also rejected on writes. `dry_run=false` allows a real write.
 </Warning>
@@ -199,6 +201,8 @@ They are designed so that an assistant does not issue anything by mistake:
 
 With an API key, the key already fixes the environment. If you sign in with OAuth, choose the project first with `diga_select_project`: each project invoices with a different NIF.
 
+With `invoicing_issue_invoice`, pass the saved `lock_version` on both calls. The MCP tool requires `expected_total` when `dry_run=false`. Send the same total when previewing. If you get `409 VERSION_CONFLICT`, use `invoicing_get_invoice` to review the changed draft, then preview again and get fresh confirmation.
+
 ### Import customers and products
 
 `invoicing_import_records` works in steps, so that you can review the rows before they are saved:
@@ -237,9 +241,9 @@ Copy these rules into your agent's system prompt or instructions file:
 ```text
 Rules for invoicing with Diga Invoicing:
 1. Use environment="test" unless the person explicitly asks for "live".
-2. Before issuing, check issuing readiness and calculate the totals.
-3. Show customer, NIF, lines, taxes, invoice total and amount payable. Wait for the person to confirm.
-4. Issue with the confirmed expected_total and an Idempotency-Key. On VERSION_CONFLICT, reload, recalculate and ask for confirmation again.
+2. Check readiness and calculate totals. Preview issuance with the saved draft ID, lock_version and expected_total. Stop if the preview fails.
+3. Show the customer, NIF, lines, taxable base, taxes, surcharge, invoice total and amount payable. Wait for confirmation.
+4. Issue with the same ID, lock_version and expected_total plus an Idempotency-Key. On VERSION_CONFLICT, reload, review the breakdown, preview again and get fresh confirmation.
 5. After a timeout, retry unchanged within 24 hours with the same authorized actor and Idempotency-Key. Otherwise check the result first.
 6. Do not try to edit or delete an issued invoice. Propose a corrective invoice.
 7. When the AEAT rejects a record, only use one of the actions in allowed_actions.

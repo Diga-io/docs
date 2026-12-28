@@ -25,7 +25,7 @@ These pages cover the invoices **you issue to your customers**. For the invoices
 If you only read one section, or if you are an AI agent, read this one:
 
 1. **Work in `test` until everything works.** What you issue in `live` are real invoices.
-2. **Preview before you issue.** Use `POST /v1/invoicing/invoices/calculate` or add `?dry_run=true` when you issue. See [which operations accept it](/en/invoicing/webhooks-and-agents#preview).
+2. **Preview before you issue.** Estimate totals with `POST /v1/invoicing/invoices/calculate`. Preview the saved draft with `?dry_run=true` and reuse its `lock_version` and `expected_total` only after confirmation. See [which operations accept it](/en/invoicing/webhooks-and-agents#preview).
 3. **An issued invoice cannot be edited or deleted.** Fix mistakes with a corrective invoice.
 4. **Use a unique `Idempotency-Key` on supported writes.** To retry within 24 hours, keep the same authorized actor, API key and request.
 5. **Send amounts as decimal strings**, such as `"121.00"`. Never use floating-point numbers.

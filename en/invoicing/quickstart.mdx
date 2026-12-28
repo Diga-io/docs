@@ -176,8 +176,11 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
   </Step>
 
   <Step title="Create the draft">
+    Save the ID and version from the same response. We recommend sending both `lock_version` and `expected_total` when previewing and issuing. Both fields are optional. The version protects against edits that leave the total unchanged.
+
     ```bash
-    INVOICE_ID=$(curl -fsS -X POST "$INVOICING/invoices" \
+    PREVIEWED_BODY=
+    DRAFT=$(curl -fsS -X POST "$INVOICING/invoices" \
       -H "Authorization: Bearer $DIGA_API_KEY" \
       -H "Diga-Invoicing-Environment: test" \
       -H "Content-Type: application/json" \
@@ -186,35 +189,50 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
         \"customer_id\": \"$CUSTOMER_ID\",
         \"invoice_type\": \"F1\",
         \"lines\": $LINES
-      }" | jq -r .id)
+      }")
+    INVOICE_ID=$(printf '%s\n' "$DRAFT" | jq -er '.id | strings | select(length > 0)')
+    ISSUE_BODY=$(printf '%s\n' "$DRAFT" | jq -ce '
+      select(.lock_version | numbers | . >= 1 and . == floor)
+      | {lock_version, expected_total: "121.00"}
+    ')
     ```
   </Step>
 
-  <Step title="Rehearse the issue">
-    With `?dry_run=true`, Diga runs every check without issuing or saving anything. `number_preview` is the number the invoice would get now; it is not reserved.
+  <Step title="Preview issuance">
+    Preview with `?dry_run=true`. The invoice stays in draft and `number_preview` is not reserved. If the ID or version is missing or invalid, stop and check the draft response.
 
     ```bash
-    curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/issue?dry_run=true" \
-      -H "Authorization: Bearer $DIGA_API_KEY" \
-      -H "Diga-Invoicing-Environment: test" \
-      -H "Content-Type: application/json" \
-      -d '{ "expected_total": "121.00" }' | jq
+    PREVIEWED_BODY=
+    if [ -n "$INVOICE_ID" ] && [ -n "$ISSUE_BODY" ] &&
+      PREVIEW=$(curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/issue?dry_run=true" \
+        -H "Authorization: Bearer $DIGA_API_KEY" \
+        -H "Diga-Invoicing-Environment: test" \
+        -H "Content-Type: application/json" \
+        -d "$ISSUE_BODY") &&
+      printf '%s\n' "$PREVIEW" | jq -e --arg id "$INVOICE_ID" --argjson body "$ISSUE_BODY" '
+        select(.id == $id and .status == "draft" and .total == $body.expected_total)
+      '
+    then
+      PREVIEWED_BODY=$ISSUE_BODY
+    fi
     ```
   </Step>
 
   <Step title="Issue">
-    Check the preview before issuing. `expected_total` guards the total. If you get `409 VERSION_CONFLICT`, [refresh the draft and confirm the breakdown again](/en/invoicing/lifecycle-and-taxes#recover-from-a-version-conflict). Updating the lines requires `invoicing.update`. If your key lacks it, use the dashboard.
+    Run this step only after reviewing and confirming the preview, including the taxable base, taxes, surcharge and totals. Reuse the exact request body. If the preview fails, do not issue. On `409 VERSION_CONFLICT`, [reload the draft, review the breakdown and confirm a fresh preview](/en/invoicing/lifecycle-and-taxes#recover-from-a-version-conflict). Never retry by substituting a newer version. Editing lines requires `invoicing.update`.
 
     ```bash
-    curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/issue" \
-      -H "Authorization: Bearer $DIGA_API_KEY" \
-      -H "Diga-Invoicing-Environment: test" \
-      -H "Content-Type: application/json" \
-      -H "Idempotency-Key: quickstart-issue-1" \
-      -d '{ "expected_total": "121.00" }' | jq '{full_number, status, total}'
+    if [ -n "$PREVIEWED_BODY" ]; then
+      curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/issue" \
+        -H "Authorization: Bearer $DIGA_API_KEY" \
+        -H "Diga-Invoicing-Environment: test" \
+        -H "Content-Type: application/json" \
+        -H "Idempotency-Key: quickstart-issue-1" \
+        -d "$PREVIEWED_BODY" | jq -e '{full_number, status, total}'
+    fi
     ```
 
-    The invoice now has a number and cannot be changed. If the connection drops, repeat the same request within 24 hours with the same authorized API key and `Idempotency-Key` to retrieve the original response.
+    After a successful issue, the invoice has a number and cannot be changed. If the connection drops, repeat the same request within 24 hours with the same authorized API key and `Idempotency-Key` to retrieve the original response.
   </Step>
 </Steps>
 
