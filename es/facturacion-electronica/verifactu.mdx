@@ -55,7 +55,11 @@ Para que Diga envíe registros en tu nombre, la AEAT exige un documento de repre
     Hazlo en el panel, con la verificación en dos pasos activada, o descarga el PDF y sube una copia firmada. Diga revisa la copia subida antes de aceptarla.
   </Step>
   <Step title="Activa live">
-    Hazlo desde el panel. Un agente de IA no puede firmar ni activar `live` por ti.
+    Hazlo desde el panel. El servidor MCP no tiene ninguna herramienta para firmar la representación ni para activar `live`.
+
+    <Warning>
+    **No des el permiso `invoicing.fiscal` a agentes ni a automatizaciones.** Firmar en Diga siempre exige una persona con verificación en dos pasos: una API key recibe `403 PERSON_SESSION_REQUIRED`. Activar no lo exige. Cuando la representación ya está activa, una API key de `live` con `invoicing.fiscal` puede llamar a `POST /v1/invoicing/verifactu/activate`. Las claves sin restricciones tienen todos los permisos, también este, así que da a los agentes una clave restringida.
+    </Warning>
   </Step>
 </Steps>
 

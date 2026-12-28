@@ -1,6 +1,6 @@
 ---
 title: "Reglas fiscales y códigos de error"
-description: "Qué significa cada error de la API, cada bloqueo para emitir y los códigos más habituales de la AEAT, con la forma de resolverlos."
+description: "Qué significan los errores de la API, los bloqueos para emitir y los códigos de la AEAT más habituales, y cómo resolverlos."
 ---
 
 ## Formato de los errores
@@ -14,6 +14,8 @@ description: "Qué significa cada error de la API, cada bloqueo para emitir y lo
 ```
 
 Programa según `error_code`, que es estable. El texto de `message` puede cambiar.
+
+Esta página recoge los códigos más habituales, no todos. Los esquemas completos de peticiones y respuestas están en la [referencia de la API](/api-reference).
 
 Algunos errores traen más detalle:
 
@@ -40,7 +42,7 @@ Algunos errores traen más detalle:
 |---|---|---|---|
 | `INVOICING_KEY_ENVIRONMENT_REQUIRED` | `403` | La API key no tiene `invoicing_environment` | Crea una clave nueva y elige `test` o `live`. No se puede añadir a una clave existente. |
 | `ADMIN_KEY_NOT_ALLOWED` | `403` | Has usado una clave de organización (`sk-admin-...`) | Usa una clave de proyecto (`sk-...`) |
-| `INVOICING_NOT_ENABLED` | `403` | La facturación no está activada en este proyecto | Contacta con soporte |
+| `INVOICING_NOT_ENABLED` | `403` | La facturación no está activada en la cuenta que ha iniciado sesión o que creó la API key. No depende del proyecto. | Contacta con soporte |
 | `MISSING_PERMISSIONS` | `403` | A la clave o a la persona le falta el permiso de esta operación | Usa una clave que lo tenga. Por ejemplo, `PUT /v1/invoicing/fiscal-profile` necesita `invoicing.configure`. |
 | `ENVIRONMENT_MISMATCH` | `409` | El header `Diga-Invoicing-Environment` no coincide con el entorno de la clave | Usa la clave del entorno correcto |
 | `ENVIRONMENT_REQUIRED` | `400` | Una sesión de usuario no ha enviado el header `Diga-Invoicing-Environment` | Envía `test` o `live` |
@@ -60,6 +62,13 @@ Algunos errores traen más detalle:
 | `PAYMENT_EXCEEDS_DUE` | `409` | El cobro supera lo que queda pendiente | Revisa `amount_due` y `paid_total` |
 | `DUPLICATE_RESOURCE` | `409` | Ya existe uno igual, como una serie que daría los mismos números | Usa el que ya existe o cambia los datos |
 | `FISCAL_PROFILE_LOCKED` | `409` | El NIF del emisor no puede cambiar después de emitir | Usa otro proyecto para otro NIF |
+| `INVOICE_NOT_EDITABLE` | `409` | Ya no es un borrador, y solo los borradores se pueden cambiar | [Rectifícala o anúlala](/es/facturacion-electronica/ciclo-e-impuestos#¿rectificar-o-anular) |
+| `VERSION_CONFLICT` | `409` | Alguien cambió el borrador después de que lo leyeras, y tu `lock_version` ya no es la actual | Consulta el borrador de nuevo y repite con la nueva `lock_version` |
+| `INVALID_STATUS_TRANSITION` | `409` | El estado actual no lo permite, como registrar un cobro en un borrador | Consulta el recurso y revisa su `status` |
+| `RECORD_NOT_RESOLVABLE` | `409` | El registro VeriFactu ya está resuelto, o no admite esa acción | Consulta el registro y usa una de sus `allowed_actions` |
+| `RECIPIENT_REQUIRED` | `422` | Una `F1`, `F3` o `R1` a `R4` no tiene cliente, o el cliente no tiene NIF | Envía `customer_id` y completa el `tax_id` del cliente |
+| `SIMPLIFIED_LIMIT_EXCEEDED` | `422` | El total de una `F2` supera su [límite](/es/facturacion-electronica/ciclo-e-impuestos#límite-de-las-facturas-simplificadas) | Emite una factura completa (`F1`) con el cliente identificado |
+| `TAX_RULE_VIOLATION` | `422` | Los datos incumplen una regla fiscal, como un tipo impositivo que no existe | Corrige los campos de `errors` según las [reglas fiscales](#reglas-fiscales) |
 
 ## Bloqueos para emitir
 
@@ -70,7 +79,7 @@ Algunos errores traen más detalle:
 | `FISCAL_PROFILE_REQUIRED` | El proyecto no tiene perfil fiscal | Créalo con `PUT /v1/invoicing/fiscal-profile` |
 | `PROFILE_INCOMPLETE` | Falta la dirección, el código postal o la ciudad | Completa el perfil con `PUT /v1/invoicing/fiscal-profile`, enviando todos los campos |
 | `TAX_ID_INVALID` | El NIF del emisor no es válido | Corrígelo y compruébalo con `POST /v1/invoicing/nif/validate` |
-| `SERIES_MISSING` | No hay ninguna serie activa para facturas completas | Crea una con `POST /v1/invoicing/series` y `purpose: "standard"` |
+| `SERIES_MISSING` | No hay ninguna serie activa para el uso del documento | Crea una con `POST /v1/invoicing/series` y el `purpose` que corresponda: `standard` (`F1` y `F3`), `simplified` (`F2`), `corrective` (`R1` a `R5`) o `proforma` |
 | `REPRESENTATION_MISSING` | Falta la representación ante la AEAT | [Fírmala](/es/facturacion-electronica/verifactu#representación-fiscal) en el panel |
 | `VERIFACTU_NOT_ACTIVE` | VeriFactu no está activado para este emisor | Complétalo en el panel |
 | `LIVE_ISSUING_DISABLED` | Diga todavía no ha abierto la emisión en `live` | No puedes activarla tú. Sigue trabajando en `test` y contacta con soporte. |
@@ -80,6 +89,8 @@ Algunos errores traen más detalle:
 <Note>
 Pueden aparecer códigos nuevos. Si recibes uno que no conoces, trátalo como un bloqueo y enseña su `message`.
 </Note>
+
+`issuing-readiness` solo comprueba la serie `standard`. Si falta la serie de otro uso, recibes `409 SERIES_MISSING` al emitir ese documento. También lo recibes si hay varias series para ese uso y ninguna es la predeterminada: envía `series_id`, o pon `is_default: true` en una de ellas.
 
 ## Reglas fiscales
 

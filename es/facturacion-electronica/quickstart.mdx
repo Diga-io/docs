@@ -10,7 +10,7 @@ En esta guía emites una factura de 121,00 € en `test`. No tiene validez fisca
 Necesitas:
 
 - `curl` y [`jq`](https://jqlang.org).
-- Un proyecto de pruebas con la facturación activada.
+- Un proyecto de pruebas, y la facturación activada en la cuenta que crea la API key.
 - Una API key restringida de ese proyecto, vinculada a `test`, con los permisos `invoicing.view`, `invoicing.configure`, `invoicing.create`, `invoicing.issue` e `invoicing.collect`.
 
 Crea esa clave con la API. La clave de `PROJECT_API_KEY` ya debe tener `api_keys.create` y todos los permisos que concedes, como una clave sin restricciones creada por un administrador del proyecto:
@@ -59,7 +59,7 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
       -H "Diga-Invoicing-Environment: test" | jq
     ```
 
-    Confirma que `enabled` es `true` antes de seguir. Si es `false`, la facturación no está activada en este proyecto: contacta con soporte.
+    Confirma que `enabled` es `true` antes de seguir. Si es `false`, la facturación no está activada en la cuenta que creó la API key: contacta con soporte.
   </Step>
 
   <Step title="Rellena el perfil fiscal">
@@ -244,7 +244,7 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
       -d '{
         "amount": "121.00",
         "paid_on": "2026-12-27",
-        "method": "bank_transfer"
+        "method": "transfer"
       }' | jq
     ```
   </Step>

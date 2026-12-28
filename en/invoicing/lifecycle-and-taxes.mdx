@@ -95,6 +95,8 @@ If a customer asks for a full invoice after getting a receipt, call `POST /v1/in
 
 ### Correct an invoice
 
+Before you issue a corrective invoice (`R1` to `R5`), you need an active series with `purpose: "corrective"`. If you do not have one, create it with `POST /v1/invoicing/series`: the `standard` series does not work, and issuing returns `409 SERIES_MISSING`.
+
 Call `POST /v1/invoicing/invoices/{id}/correct` on the original invoice and choose the method in `rectification_method`:
 
 - **`S`, by substitution**: the corrective invoice contains the full correct amounts.

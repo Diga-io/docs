@@ -10,7 +10,7 @@ In this guide you issue an invoice for €121.00 in `test`. It has no fiscal val
 You need:
 
 - `curl` and [`jq`](https://jqlang.org).
-- A sandbox project with invoicing enabled.
+- A sandbox project, and invoicing enabled for the account that creates the API key.
 - A restricted API key of that project, bound to `test`, with the permissions `invoicing.view`, `invoicing.configure`, `invoicing.create`, `invoicing.issue` and `invoicing.collect`.
 
 Create that key with the API. The key in `PROJECT_API_KEY` must already have `api_keys.create` and every permission you grant, such as an unrestricted key created by a project administrator:
@@ -59,7 +59,7 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
       -H "Diga-Invoicing-Environment: test" | jq
     ```
 
-    Make sure `enabled` is `true` before you continue. If it is `false`, invoicing is not enabled in this project: contact support.
+    Make sure `enabled` is `true` before you continue. If it is `false`, invoicing is not enabled for the account that created the API key: contact support.
   </Step>
 
   <Step title="Fill in the fiscal profile">
@@ -244,7 +244,7 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
       -d '{
         "amount": "121.00",
         "paid_on": "2026-12-27",
-        "method": "bank_transfer"
+        "method": "transfer"
       }' | jq
     ```
   </Step>

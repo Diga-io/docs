@@ -55,7 +55,11 @@ For Diga to send records on your behalf, the AEAT requires a representation docu
     Sign in the dashboard, with two-step verification turned on, or download the PDF and upload a signed copy. Diga reviews the uploaded copy before accepting it.
   </Step>
   <Step title="Activate live">
-    Do it in the dashboard. An AI agent cannot sign or activate `live` for you.
+    Do it in the dashboard. The MCP server has no tool to sign the representation or to activate `live`.
+
+    <Warning>
+    **Do not give the `invoicing.fiscal` permission to agents or automations.** Signing in Diga always needs a person with two-step verification: an API key gets `403 PERSON_SESSION_REQUIRED`. Activating does not. Once the representation is active, a `live` API key with `invoicing.fiscal` can call `POST /v1/invoicing/verifactu/activate`. Unrestricted keys have every permission, including this one, so give agents a restricted key.
+    </Warning>
   </Step>
 </Steps>
 

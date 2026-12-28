@@ -44,7 +44,7 @@ Cada entrega es un `POST` con estos headers:
 | Header | Contenido |
 |---|---|
 | `Diga-Signature` | `t=<unix>,v1=<hex>`: la fecha y la firma HMAC-SHA256 |
-| `Diga-Event-Id` | El identificador único del evento |
+| `Diga-Event-Id` | El identificador del evento, igual que el `id` del cuerpo. La firma no lo cubre |
 | `Diga-Delivery-Id` | El identificador de esta entrega |
 
 El cuerpo tiene la misma forma en todos los eventos, y `data.object` contiene el recurso:
@@ -66,16 +66,29 @@ El cuerpo tiene la misma forma en todos los eventos, y `data.object` contiene el
 
 La firma se calcula sobre `{t}.{raw_body}`: la fecha, un punto y el cuerpo **tal como llega**, antes de interpretar el JSON.
 
+Los ejemplos también rechazan una entrega si su fecha se aleja más de 5 minutos del reloj de tu servidor, así que mantenlo sincronizado. Los reintentos no se ven afectados: Diga vuelve a firmar cada uno con una fecha nueva.
+
 <CodeGroup>
 ```python Python
 import hashlib
 import hmac
+import time
+
+TOLERANCE_SECONDS = 300
 
 
-def verify_signature(raw_body: bytes, header: str, secret: str) -> bool:
-    parts = [item.strip().split("=", 1) for item in header.split(",") if "=" in item]
-    timestamp = next((value for key, value in parts if key == "t"), None)
-    if timestamp is None:
+def verify_signature(raw_body: bytes, signature_header: str | None, secret: str) -> bool:
+    if not signature_header:
+        return False
+    items = signature_header.split(",")
+    parts = [item.strip().split("=", 1) for item in items if "=" in item]
+    timestamp = next((value for key, value in parts if key == "t"), "")
+    try:
+        age = abs(time.time() - int(timestamp))
+    except ValueError:
+        return False
+    # Reject old deliveries, so that nobody can replay them.
+    if age > TOLERANCE_SECONDS:
         return False
     signed = timestamp.encode() + b"." + raw_body
     expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest().encode()
@@ -89,13 +102,18 @@ def verify_signature(raw_body: bytes, header: str, secret: str) -> bool:
 ```javascript Node.js
 import { createHmac, timingSafeEqual } from "node:crypto"
 
-export function verifySignature(rawBody, header, secret) {
-  const parts = header.split(",").map((item) => {
+const TOLERANCE_SECONDS = 300
+
+export function verifySignature(rawBody, signatureHeader, secret) {
+  if (!signatureHeader) return false
+  const parts = signatureHeader.split(",").map((item) => {
     const [key, ...rest] = item.trim().split("=")
     return [key, rest.join("=")]
   })
   const timestamp = parts.find(([key]) => key === "t")?.[1]
-  if (!timestamp) return false
+  if (!/^\d+$/.test(timestamp ?? "")) return false
+  // Reject old deliveries, so that nobody can replay them.
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > TOLERANCE_SECONDS) return false
   const expected = createHmac("sha256", secret)
     .update(`${timestamp}.`)
     .update(rawBody)
@@ -113,7 +131,7 @@ export function verifySignature(rawBody, header, secret) {
 ### Responder y no procesar dos veces
 
 1. Verifica la firma. Si no es válida, responde `400`.
-2. Guarda `Diga-Event-Id`. Si ya lo habías recibido, responde `200` y termina.
+2. Guarda el `id` del cuerpo JSON. Si ya lo habías recibido, responde `200` y termina. No uses para esto el header `Diga-Event-Id`: no está firmado, así que alguien podría cambiarlo y repetir el evento.
 3. Responde `2xx` cuanto antes y haz el trabajo después, en segundo plano.
 4. Ignora los tipos de evento que no conozcas: pueden añadirse otros nuevos.
 
@@ -122,6 +140,8 @@ Un mismo evento puede llegar más de una vez y los eventos pueden llegar desorde
 ### Reintentos
 
 Si tu servidor no responde `2xx` en 10 segundos, Diga hace hasta 8 reintentos, tras 1, 2, 4, 8, 16, 32, 64 y 128 minutos. Para reenviar una entrega tú, usa `POST /v1/invoicing/webhook-deliveries/{id}/redeliver`.
+
+Solo puedes reenviar una entrega que tu servidor **no** haya aceptado. Después de un `2xx`, recibes `409 INVALID_STATUS_TRANSITION`. Si respondiste `2xx` y tu tarea en segundo plano falló después, consulta el estado actual en la API.
 
 Un endpoint que falla durante 72 horas se desactiva automáticamente. Vuelve a activarlo con `PATCH /v1/invoicing/webhook-endpoints/{id}` y `enabled: true`.
 
@@ -168,7 +188,8 @@ Están pensadas para que un asistente no emita nada por error:
 - Usan `environment="test"` si no se indica otra cosa.
 - Las que emiten, rectifican, anulan, convierten, envían, registran cobros, importan, resuelven registros VeriFactu o cambian el perfil fiscal usan `dry_run=true`: primero enseñan el resultado y solo escriben con `dry_run=false`. Las demás, como guardar un cliente o un borrador, escriben directamente.
 - **Nunca devuelven el secreto de firma de un webhook.** Crea el endpoint o cambia su secreto en el panel, que sí lo muestra.
-- **No existe ninguna herramienta para firmar la representación ni para activar `live`.** Eso lo hace una persona en el panel.
+- **No existe ninguna herramienta para firmar la representación ni para activar `live`.** Eso lo hace una persona en el panel. La API REST sí permite que una clave de `live` con `invoicing.fiscal` active `live`, así que [no des ese permiso a un agente](/es/facturacion-electronica/verifactu#representación-fiscal). Sin él, el agente tampoco puede resolver registros VeriFactu: deja eso a una persona.
+- **Con OAuth, el agente tiene los permisos de la persona que inicia sesión.** Para limitarlos, usa una API key restringida.
 
 Con una API key, la clave ya fija el entorno. Si inicias sesión con OAuth, elige primero el proyecto con `diga_select_project`: cada proyecto factura con un NIF distinto.
 

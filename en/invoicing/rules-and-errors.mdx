@@ -1,6 +1,6 @@
 ---
 title: "Fiscal rules and error codes"
-description: "What each API error, issuing blocker and common AEAT code means, and how to fix it."
+description: "What the most common API errors, issuing blockers and AEAT codes mean, and how to fix them."
 ---
 
 ## Error format
@@ -14,6 +14,8 @@ description: "What each API error, issuing blocker and common AEAT code means, a
 ```
 
 Branch on `error_code`, which is stable. The text of `message` can change.
+
+This page covers the most common codes, not all of them. The full request and response schemas are in the [API reference](/api-reference).
 
 Some errors carry more detail:
 
@@ -40,7 +42,7 @@ Some errors carry more detail:
 |---|---|---|---|
 | `INVOICING_KEY_ENVIRONMENT_REQUIRED` | `403` | The API key has no `invoicing_environment` | Create a new key and choose `test` or `live`. It cannot be added to an existing key. |
 | `ADMIN_KEY_NOT_ALLOWED` | `403` | You used an organization key (`sk-admin-...`) | Use a project key (`sk-...`) |
-| `INVOICING_NOT_ENABLED` | `403` | Invoicing is not enabled in this project | Contact support |
+| `INVOICING_NOT_ENABLED` | `403` | Invoicing is not enabled for the account that signed in or created the API key. It does not depend on the project. | Contact support |
 | `MISSING_PERMISSIONS` | `403` | The key or the person lacks the permission for this operation | Use a key that has it. For example, `PUT /v1/invoicing/fiscal-profile` needs `invoicing.configure`. |
 | `ENVIRONMENT_MISMATCH` | `409` | The `Diga-Invoicing-Environment` header does not match the environment of the key | Use the key of the right environment |
 | `ENVIRONMENT_REQUIRED` | `400` | A user session sent no `Diga-Invoicing-Environment` header | Send `test` or `live` |
@@ -60,6 +62,13 @@ Some errors carry more detail:
 | `PAYMENT_EXCEEDS_DUE` | `409` | The payment is more than what is due | Check `amount_due` and `paid_total` |
 | `DUPLICATE_RESOURCE` | `409` | There is already one like it, such as a series that would give the same numbers | Use the existing one or change the data |
 | `FISCAL_PROFILE_LOCKED` | `409` | The issuer's NIF cannot change after issuing | Use another project for another NIF |
+| `INVOICE_NOT_EDITABLE` | `409` | It is no longer a draft, and only drafts can change | [Correct or void it](/en/invoicing/lifecycle-and-taxes#correct-or-void) |
+| `VERSION_CONFLICT` | `409` | Someone changed the draft after you read it, so your `lock_version` is out of date | Get the draft again and repeat with the new `lock_version` |
+| `INVALID_STATUS_TRANSITION` | `409` | The current status does not allow this, such as recording a payment on a draft | Get the resource and check its `status` |
+| `RECORD_NOT_RESOLVABLE` | `409` | The VeriFactu record is already resolved, or does not allow that action | Get the record and use one of its `allowed_actions` |
+| `RECIPIENT_REQUIRED` | `422` | An `F1`, `F3` or `R1` to `R4` has no customer, or the customer has no tax ID | Send `customer_id` and fill in the customer's `tax_id` |
+| `SIMPLIFIED_LIMIT_EXCEEDED` | `422` | The total of an `F2` is over its [limit](/en/invoicing/lifecycle-and-taxes#limit-for-simplified-invoices) | Issue a full invoice (`F1`) with an identified customer |
+| `TAX_RULE_VIOLATION` | `422` | The data breaks a fiscal rule, such as a rate that does not exist | Fix the fields in `errors`, using the [fiscal rules](#fiscal-rules) |
 
 ## Issuing blockers
 
@@ -70,7 +79,7 @@ Some errors carry more detail:
 | `FISCAL_PROFILE_REQUIRED` | The project has no fiscal profile | Create it with `PUT /v1/invoicing/fiscal-profile` |
 | `PROFILE_INCOMPLETE` | The address, postcode or city is missing | Complete the profile with `PUT /v1/invoicing/fiscal-profile`, sending every field |
 | `TAX_ID_INVALID` | The issuer's NIF is not valid | Correct it and check it with `POST /v1/invoicing/nif/validate` |
-| `SERIES_MISSING` | There is no active series for full invoices | Create one with `POST /v1/invoicing/series` and `purpose: "standard"` |
+| `SERIES_MISSING` | There is no active series for the document's purpose | Create one with `POST /v1/invoicing/series` and the right `purpose`: `standard` (`F1` and `F3`), `simplified` (`F2`), `corrective` (`R1` to `R5`) or `proforma` |
 | `REPRESENTATION_MISSING` | The AEAT representation is missing | [Sign it](/en/invoicing/verifactu#fiscal-representation) in the dashboard |
 | `VERIFACTU_NOT_ACTIVE` | VeriFactu is not active for this issuer | Complete it in the dashboard |
 | `LIVE_ISSUING_DISABLED` | Diga has not opened issuing in `live` yet | You cannot turn it on yourself. Keep working in `test` and contact support. |
@@ -80,6 +89,8 @@ Some errors carry more detail:
 <Note>
 New codes can appear. If you receive one you do not know, treat it as a blocker and show its `message`.
 </Note>
+
+`issuing-readiness` only checks the `standard` series. If the series for another purpose is missing, you get `409 SERIES_MISSING` when you issue that document. You also get it if there are several series for that purpose and none is the default: send `series_id`, or set `is_default: true` on one of them.
 
 ## Fiscal rules
 

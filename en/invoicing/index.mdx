@@ -60,7 +60,7 @@ curl -fsS https://api.diga.io/v1/invoicing/access \
   -H "Diga-Invoicing-Environment: test"
 ```
 
-The response is `{"enabled": true}` when the project can use invoicing.
+The response is `{"enabled": true}` when invoicing is enabled for the account that signed in or created the API key. It does not depend on the project.
 
 ## One project, one NIF
 

@@ -95,6 +95,8 @@ Si un cliente te pide factura completa después de recibir un tique, llama a `PO
 
 ### Rectificar una factura
 
+Antes de emitir una rectificativa (`R1` a `R5`), necesitas una serie activa con `purpose: "corrective"`. Si no la tienes, créala con `POST /v1/invoicing/series`: la serie `standard` no sirve, y al emitir recibes `409 SERIES_MISSING`.
+
 Llama a `POST /v1/invoicing/invoices/{id}/correct` sobre la factura original y elige el método en `rectification_method`:
 
 - **`S`, por sustitución**: la rectificativa contiene los importes correctos completos.
