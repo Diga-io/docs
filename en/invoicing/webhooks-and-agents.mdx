@@ -1,0 +1,251 @@
+---
+title: "Webhooks, idempotency and AI agents"
+description: "Retry without duplicating invoices, verify signed events and use the invoicing_* tools of the MCP server safely."
+---
+
+## Retry without duplicates
+
+On writes that support it, we recommend a unique `Idempotency-Key` per operation, such as `order-1042-issue`. The header is optional. Diga reserves the key within a project and environment and stores successful responses for 24 hours.
+
+To retrieve a response, repeat the same method, path, query string and body with the **same authorized actor**. Use the same user profile and, if you used an API key, that exact API key. Another key from the same profile counts as a different actor. Permissions are checked again before replay, including `invoicing.issue` when converting and issuing a proforma or resolving a VeriFactu record with `issue_corrective` or `void`.
+
+| Situation | Response |
+|---|---|
+| Same actor, key and request within 24 hours | The original response, with the header `Idempotent-Replayed: true` |
+| Same key with a different request or actor | `409 IDEMPOTENCY_KEY_REUSED`. Nothing is executed. |
+| Same key while the first request is still running | `409 IDEMPOTENCY_REQUEST_IN_PROGRESS`. Repeat it in a few seconds. |
+| More than 24 hours later | The key has expired and the request counts as a new operation |
+
+If the operation fails validation, fix it and retry with the same key. A receipt saved before Diga started checking the actor returns `409 IDEMPOTENCY_KEY_REUSED` until it expires, even for an identical request. Check the resource before trying a new key to avoid repeating a successful write.
+
+**Protect the response.** The webhook `secret` appears in the creation and rotation responses (`invoicing.configure`). The full public link `url` appears in the link creation response (`invoicing.collect`). A permitted replay within those 24 hours returns the original sensitive values too. Ordinary reads omit them. Store them securely and keep them out of logs.
+
+<Warning>
+If issuing an invoice times out, repeat the call with the **same** key. If more than 24 hours have passed, check the status of the invoice first.
+</Warning>
+
+## Preview
+
+Add `?dry_run=true` to preview without saving or sending anything. The preview ignores `Idempotency-Key` and leaves it available for confirmation. These 12 REST operations support previews.
+
+| Resource | Operations |
+|---|---|
+| Invoices | Issue, correct, void, exchange, send and record a payment |
+| Proformas | Issue, convert and send |
+| VeriFactu | Resolve a record |
+| Fiscal profile and imports | Save the profile and apply an import |
+
+For invoice and proforma drafts, we recommend keeping the `id` and integer `lock_version` from the same saved draft. Send that version and `expected_total` in both the preview and the confirmed issue request. Both fields are optional in REST. If the preview fails, stop.
+
+<Warning>
+An unsupported `dry_run=true` on a write (such as creating a customer or reversing a payment) or on `POST /v1/invoicing/nif/validate` returns `422 VALIDATION_ERROR` before any change or key reservation. A repeated `dry_run` parameter is also rejected on writes. `dry_run=false` allows a real write.
+</Warning>
+
+## Webhooks
+
+Create an endpoint with `POST /v1/invoicing/webhook-endpoints`, a public HTTPS `url` and the list of `events`. Store the signing `secret` from the creation response securely. You can have up to 10 endpoints per project and environment.
+
+Each delivery is a `POST` with these headers:
+
+| Header | Content |
+|---|---|
+| `Diga-Signature` | `t=<unix>,v1=<hex>`: the timestamp and the HMAC-SHA256 signature |
+| `Diga-Event-Id` | The identifier of the event, the same as `id` in the body. The signature does not cover it |
+| `Diga-Delivery-Id` | The identifier of this delivery |
+
+The body has the same shape for every event, and `data.object` holds the resource:
+
+```json
+{
+  "id": "0c9b7a51-3f0e-4d1c-8a67-5e2f4b6d8a90",
+  "type": "invoice.issued",
+  "api_version": "1.0",
+  "environment": "test",
+  "project_id": "7e4d2c1b-9a8f-4b3e-a6d5-1c0f2e3d4b5a",
+  "sequence": 42,
+  "created_at": "2026-12-27T10:15:00Z",
+  "data": { "object": { "full_number": "F-2026-0001", "status": "issued" } }
+}
+```
+
+### Verify the signature
+
+The signature covers `{t}.{raw_body}`: the timestamp, a full stop and the body **exactly as it arrives**, before you parse the JSON.
+
+The examples also reject a delivery if its timestamp is more than 5 minutes away from your server's clock, so keep that clock in sync. Retries are not affected: Diga signs each one again with a new timestamp.
+
+<CodeGroup>
+```python Python
+import hashlib
+import hmac
+import time
+
+TOLERANCE_SECONDS = 300
+
+
+def verify_signature(raw_body: bytes, signature_header: str | None, secret: str) -> bool:
+    if not signature_header:
+        return False
+    items = signature_header.split(",")
+    parts = [item.strip().split("=", 1) for item in items if "=" in item]
+    timestamp = next((value for key, value in parts if key == "t"), "")
+    try:
+        age = abs(time.time() - int(timestamp))
+    except ValueError:
+        return False
+    # Reject old deliveries, so that nobody can replay them.
+    if age > TOLERANCE_SECONDS:
+        return False
+    signed = timestamp.encode() + b"." + raw_body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest().encode()
+    # During a secret rotation there is one v1 value per active secret.
+    return any(
+        key == "v1" and hmac.compare_digest(value.encode(), expected)
+        for key, value in parts
+    )
+```
+
+```javascript Node.js
+import { createHmac, timingSafeEqual } from "node:crypto"
+
+const TOLERANCE_SECONDS = 300
+
+export function verifySignature(rawBody, signatureHeader, secret) {
+  if (!signatureHeader) return false
+  const parts = signatureHeader.split(",").map((item) => {
+    const [key, ...rest] = item.trim().split("=")
+    return [key, rest.join("=")]
+  })
+  const timestamp = parts.find(([key]) => key === "t")?.[1]
+  if (!/^\d+$/.test(timestamp ?? "")) return false
+  // Reject old deliveries, so that nobody can replay them.
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > TOLERANCE_SECONDS) return false
+  const expected = createHmac("sha256", secret)
+    .update(`${timestamp}.`)
+    .update(rawBody)
+    .digest()
+  // During a secret rotation there is one v1 value per active secret.
+  return parts.some(([key, value]) => {
+    if (key !== "v1") return false
+    const received = Buffer.from(value, "hex")
+    return received.length === expected.length && timingSafeEqual(received, expected)
+  })
+}
+```
+</CodeGroup>
+
+### Respond, and never process twice
+
+1. Verify the signature. If it is not valid, respond `400`.
+2. Store the `id` from the JSON body. If you have already received it, respond `200` and stop. Do not use the `Diga-Event-Id` header for this: it is not signed, so someone could change it and replay the event.
+3. Respond `2xx` as soon as possible and do the work afterwards, in the background.
+4. Ignore event types you do not know: new ones can be added.
+
+The same event can arrive more than once, and events can arrive out of order. If you need the current state, get the invoice from the API.
+
+### Retries
+
+If your server does not respond `2xx` within 10 seconds, Diga makes up to 8 retries, after 1, 2, 4, 8, 16, 32, 64 and 128 minutes. To send one again yourself, use `POST /v1/invoicing/webhook-deliveries/{id}/redeliver`.
+
+You can only resend a delivery that your server has **not** accepted. After a `2xx`, you get `409 INVALID_STATUS_TRANSITION`. If you responded `2xx` and your background job failed later, read the current state from the API instead.
+
+An endpoint that keeps failing for 72 hours is disabled automatically. Turn it back on with `PATCH /v1/invoicing/webhook-endpoints/{id}` and `enabled: true`.
+
+### Rotate the secret
+
+Call `POST /v1/invoicing/webhook-endpoints/{id}/rotate-secret`. For 24 hours, each delivery carries one signature made with the old secret and another made with the new one. Deploy the new one within that window and you will not lose any events.
+
+### Event catalogue
+
+`invoice.paid` and `invoice.partially_paid` describe one document. Subscribe to `payment.created` and `payment.reversed` and fetch the invoice again to refresh [the shared balance](/en/invoicing/lifecycle-and-taxes#how-much-can-you-record). A sale can be fully paid even if neither document is individually paid.
+
+In `events`, send exact names, or `["*"]` to receive every event. **Family wildcards such as `invoice.*` are rejected with `422`.**
+
+| Event | When it is sent |
+|---|---|
+| `invoice.issued` | An invoice is issued |
+| `invoice.voided` | An invoice is voided |
+| `invoice.corrected` | A corrective invoice corrects this invoice |
+| `invoice.replaced` | A full invoice (`F3`) replaces this simplified invoice |
+| `invoice.paid` | The invoice is fully paid |
+| `invoice.partially_paid` | Part of the invoice is paid |
+| `invoice.sent` | An invoice or a proforma is emailed; `document_kind` says which |
+| `proforma.issued` | A proforma is issued |
+| `proforma.converted` | A proforma becomes an invoice |
+| `proforma.cancelled` | A proforma is cancelled |
+| `payment.created` | A payment is recorded |
+| `payment.reversed` | A payment is reversed |
+| `verifactu.record_accepted` | The AEAT accepts a record |
+| `verifactu.record_accepted_with_errors` | The AEAT stores a record, but you have to correct it |
+| `verifactu.record_rejected` | The AEAT rejects a record |
+| `verifactu.incident_opened` | Records are waiting because the AEAT cannot be reached |
+| `verifactu.incident_resolved` | Sending to the AEAT works again |
+
+<Warning>
+Check the spelling: a name with the right format that does not exist, such as `invoice.payed`, is accepted but never sends anything.
+</Warning>
+
+With `*` you also receive other events, such as changes to customers and products. At the very least, subscribe to `verifactu.record_rejected` and `verifactu.record_accepted_with_errors`: they tell you when a record needs your attention.
+
+## AI agents and MCP
+
+The [Diga MCP server](/en/mcp/mcp-server) includes 47 invoicing tools. They all start with `invoicing_`, so you can filter them by that prefix in your client.
+
+They are designed so that an assistant does not issue anything by mistake:
+
+- They use `environment="test"` unless told otherwise.
+- The tools that issue, correct, void, convert, send, record payments, import, resolve VeriFactu records or change the fiscal profile use `dry_run=true`: they show the result first and only write with `dry_run=false`. The others, such as saving a customer or a draft, write straight away.
+- **They never return a webhook signing secret.** Create the endpoint or rotate its secret in the dashboard, which shows it.
+- **There is no tool to sign the representation or to activate `live`.** A person does that in the dashboard. The REST API does let a `live` key with `invoicing.fiscal` activate `live`, so [do not give that permission to an agent](/en/invoicing/verifactu#fiscal-representation). Without it, the agent cannot resolve VeriFactu records either: leave that to a person.
+- **With OAuth, the agent has the permissions of the person who signs in.** To limit them, use a restricted API key.
+
+With an API key, the key already fixes the environment. If you sign in with OAuth, choose the project first with `diga_select_project`: each project invoices with a different NIF.
+
+With `invoicing_issue_invoice`, pass the saved `lock_version` on both calls. The MCP tool requires `expected_total` when `dry_run=false`. Send the same total when previewing. If you get `409 VERSION_CONFLICT`, use `invoicing_get_invoice` to review the changed draft, then preview again and get fresh confirmation.
+
+### Import customers and products
+
+`invoicing_import_records` works in steps, so that you can review the rows before they are saved:
+
+1. Upload the file with `POST /v1/invoicing/files` and the kind `import_source`. No tool uploads files.
+2. Prepare the import with `prepare_only=true` and `dry_run=false`. This saves the import without applying any row.
+3. Review the rows with the `import_id`. To change the columns, send `mapping` as `{column: field}`, for example `{"CIF": "tax_id"}`, again with `prepare_only=true` and `dry_run=false`. It replaces the whole mapping, so include every column you want to keep.
+4. Apply it with only the `import_id` and `dry_run=false`. This cannot be undone.
+
+### Recover an import
+
+`POST /v1/invoicing/imports/{import_id}/commit` requires `invoicing.create` and `invoicing.update`. Keep the import ID. A `202` or an idempotent replay may still show `committing`. Check `GET /v1/invoicing/imports/{import_id}` with `invoicing.view` for the current status.
+
+- `committing` — If the job could not be queued, Diga retries automatically under the original actor. Replaying a saved response does not restart the job. Keep checking the same import. Automatic recovery needs the background worker and a saved actor. For a legacy job without a saved actor, check its status and submit a fresh commit request for that ID with a new key.
+- `completed` — Check `error_count` and `GET /v1/invoicing/imports/{import_id}/rows`. Committing a completed import again does not apply the rows twice.
+- `failed` — Review the rows and correct the mapping if needed. Commit the same import with a new idempotency key for this new attempt.
+
+### What you can ask for
+
+```text
+Prepare a test invoice for Cliente Ejemplo SL: 3 hours of consulting at €60 plus VAT. Show me the totals before you issue it.
+```
+
+```text
+What am I missing before I can issue real invoices?
+```
+
+```text
+Find the invoices the AEAT rejected this month, explain the cause of each one and tell me which actions are allowed.
+```
+
+### Instructions for your agent
+
+Copy these rules into your agent's system prompt or instructions file:
+
+```text
+Rules for invoicing with Diga Invoicing:
+1. Use environment="test" unless the person explicitly asks for "live".
+2. Check readiness and calculate totals. Preview issuance with the saved draft ID, lock_version and expected_total. Stop if the preview fails.
+3. Show the customer, NIF, lines, taxable base, taxes, surcharge, invoice total and amount payable. Wait for confirmation.
+4. Issue with the same ID, lock_version and expected_total plus an Idempotency-Key. On VERSION_CONFLICT, reload, review the breakdown, preview again and get fresh confirmation.
+5. After a timeout, retry unchanged within 24 hours with the same authorized actor and Idempotency-Key. Otherwise check the result first.
+6. Do not try to edit or delete an issued invoice. Propose a corrective invoice.
+7. When the AEAT rejects a record, only use one of the actions in allowed_actions.
+8. Never make up a NIF, tax rate or exemption cause. Ask.
+```

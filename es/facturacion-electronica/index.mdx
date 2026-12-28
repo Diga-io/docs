@@ -1,0 +1,103 @@
+---
+title: "Facturación electrónica con Diga"
+description: "Emite facturas españolas con VeriFactu desde la API, el panel, tu asistente de IA o Melo. Empieza gratis en el entorno de pruebas."
+---
+
+Diga Invoicing es una API de facturación española pensada para desarrolladores y agentes de IA. Tú envías los datos de la venta; Diga calcula los impuestos, asigna el número, genera el PDF con su código QR y envía el registro VeriFactu a la Agencia Tributaria (AEAT).
+
+El sistema VeriFactu es propio, sin proveedores intermedios, y no tienes que subir ningún certificado digital.
+
+<Info>
+Estas páginas tratan de las facturas que **tú emites a tus clientes**. Si buscas las facturas de tu plan de Diga, ve a [Planes y precios](/es/plataforma/facturacion).
+</Info>
+
+<CardGroup cols={2}>
+  <Card title="Emite tu primera factura" icon="rocket" href="/es/facturacion-electronica/quickstart">
+    De cero a un PDF de prueba con `curl`.
+  </Card>
+  <Card title="Referencia de la API" icon="code" href="/api-reference/invoicing/access/get-access">
+    Endpoints, campos y respuestas.
+  </Card>
+</CardGroup>
+
+## Reglas clave
+
+Si solo lees una sección, o si eres un agente de IA, que sea esta:
+
+1. **Trabaja en `test` hasta que todo funcione.** Lo que emites en `live` son facturas reales.
+2. **Previsualiza antes de emitir.** Estima los totales con `POST /v1/invoicing/invoices/calculate`. Previsualiza el borrador guardado con `?dry_run=true` y reutiliza su `lock_version` y su `expected_total` solo tras la confirmación. Consulta [qué operaciones lo admiten](/es/facturacion-electronica/webhooks-y-agentes#previsualizar).
+3. **Una factura emitida no se edita ni se borra.** Los errores se corrigen con una factura rectificativa.
+4. **Usa una `Idempotency-Key` única en las escrituras que la admitan.** Para reintentar en 24 horas, conserva el mismo actor autorizado, API key y petición.
+5. **Envía los importes como texto decimal**, por ejemplo `"121.00"`. Nunca uses números de coma flotante.
+6. **Decide según `error_code` y `allowed_actions`**, no según el texto de los mensajes.
+7. **Comprueba el [saldo compartido](/es/facturacion-electronica/ciclo-e-impuestos#cuánto-puedes-registrar)** antes de registrar un cobro. Actualiza `family_outstanding` tras cada cobro o reversión.
+
+## Entornos
+
+Los dos entornos comparten la URL base `https://api.diga.io/v1/invoicing/` y tienen los datos separados.
+
+| | `test` | `live` |
+|---|---|---|
+| Para qué sirve | Probar tu integración, gratis | Facturar de verdad |
+| Validez fiscal | Ninguna | Plena |
+| PDF | Con la marca de agua `SIN VALIDEZ FISCAL` | Factura definitiva |
+| Requisitos | Perfil fiscal y serie | Además, representación firmada y activación de `live` |
+
+## Autenticación
+
+| Credencial | Cómo se elige el entorno |
+|---|---|
+| API key de proyecto (`sk-...`) | Queda fijado al crear la clave, en `invoicing_environment`, y no se puede cambiar |
+| Sesión de usuario (JWT u OAuth) | Con el header obligatorio `Diga-Invoicing-Environment: test` o `live`, y el proyecto en `x-project-id` |
+| API key de organización (`sk-admin-...`) | No funciona: responde `403 ADMIN_KEY_NOT_ALLOWED` |
+
+Usa una clave dedicada a la facturación y otra distinta para cada entorno. Las claves creadas sin `invoicing_environment` responden `403 INVOICING_KEY_ENVIRONMENT_REQUIRED`: crea una nueva en los ajustes de facturación del panel o [delega desde una clave vinculada al mismo entorno](/es/facturacion-electronica/quickstart#antes-de-empezar).
+
+Con una API key, el header `Diga-Invoicing-Environment` es opcional, pero envíalo igualmente: si no coincide con la clave, recibes `409 ENVIRONMENT_MISMATCH` en lugar de trabajar en el entorno equivocado.
+
+```bash
+curl -fsS https://api.diga.io/v1/invoicing/access \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test"
+```
+
+La respuesta es `{"enabled": true}` cuando la facturación está activada en la cuenta que ha iniciado sesión o que creó la API key. No depende del proyecto.
+
+## Un proyecto, un NIF
+
+Cada proyecto factura con un solo NIF. Si llevas varias empresas, crea un proyecto para cada una y agrúpalos en una [organización](/es/plataforma/organizaciones). Cada proyecto tiene sus propias series, clientes y claves.
+
+## Dónde puedes usarlo
+
+- **API REST**: para integrarlo en tu producto.
+- **Panel de Diga**: para facturar sin escribir código. Aquí también se firma la representación y se activa `live`.
+- **MCP**: 47 herramientas `invoicing_*` para asistentes como Claude o Cursor. Consulta [Webhooks y agentes](/es/facturacion-electronica/webhooks-y-agentes#agentes-de-ia-y-mcp).
+- **Melo**: pídeselo en lenguaje natural a [Melo](/es/plataforma/melo), el asistente de Diga.
+
+## Quién puede usarlo
+
+Por ahora, Diga Invoicing **no admite**:
+
+- Contribuyentes con normativa foral: País Vasco (**TicketBAI**) y Navarra.
+- Contribuyentes que llevan sus libros por el **SII** (Suministro Inmediato de Información).
+
+<Note>
+Si la normativa te obliga a adaptar tu sistema de facturación, tienes que hacerlo **antes del 6 de octubre de 2028**, según el Real Decreto-ley 43/2026. Consulta la [nota informativa de la AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/nota-informativa-ampliacion-plazo-adaptacion-facturacion.html).
+</Note>
+
+## Sigue por aquí
+
+<CardGroup cols={2}>
+  <Card title="Ciclo de vida e impuestos" icon="receipt" href="/es/facturacion-electronica/ciclo-e-impuestos">
+    Tipos de factura, series, IVA, IRPF y suplidos.
+  </Card>
+  <Card title="VeriFactu y representación" icon="shield-check" href="/es/facturacion-electronica/verifactu">
+    Qué se envía a la AEAT y qué hacer si lo rechaza.
+  </Card>
+  <Card title="Webhooks y agentes" icon="webhook" href="/es/facturacion-electronica/webhooks-y-agentes">
+    Eventos firmados, idempotencia y MCP.
+  </Card>
+  <Card title="Reglas y errores" icon="triangle-alert" href="/es/facturacion-electronica/reglas-y-errores">
+    Qué significa cada error y cómo resolverlo.
+  </Card>
+</CardGroup>

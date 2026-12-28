@@ -1,0 +1,334 @@
+---
+title: "Lifecycle, series and taxes"
+description: "Check the balance shared by an invoice and its corrections, record payments and work with series, proformas, invoice types and taxes."
+---
+
+## Invoice states
+
+| State | What you can do |
+|---|---|
+| `draft` | Edit it, delete it or issue it. It has no number, QR code or VeriFactu record. |
+| `issued` | Download it, get paid, correct it or void it. Its content no longer changes. |
+| `voided` | View it. It keeps its number, which is never reused. |
+
+Issuing does three things at once: it assigns the next number in the series, sets the issue date and creates the VeriFactu record. If any of them fails, none of them happens.
+
+### Correct or void?
+
+| Situation | What to do |
+|---|---|
+| Wrong amount, tax or customer details | Corrective invoice |
+| Return, later discount, or unpaid invoice that lets you reduce the taxable base | Corrective invoice |
+| The invoice should not exist, because the sale never happened | Void it with `POST /v1/invoicing/invoices/{id}/void` and a `void_reason` |
+
+Voiding returns `409 INVOICE_NOT_VOIDABLE` if the invoice still has payments, another issued invoice corrects or replaces it, a substitution already includes it, or voiding it would leave the sale overpaid. Check the latest correction and the payments on each document before you proceed.
+
+## How much can you record?
+
+Read `GET /v1/invoicing/invoices/{invoice_id}` or the rows of `GET /v1/invoicing/invoices` with `invoicing.view`.
+
+- `amount_due - paid_total` is the balance of **this document**. Both `paid_total` (net payments) and `payment_status` describe this document alone.
+- `family_outstanding` is the balance of **the sale** after issued corrections and payments across the original and its corrections. It never falls below zero. Each invoice in the family shows the same amount, so count it only once.
+- `"0.00"` means nothing remains due. `null` means there is no collectible balance on this document, as with a draft, a voided invoice, an exchanged `F2` or a preview of a new invoice. If the field is missing or malformed, the balance is unknown. **Stop if `family_outstanding` is missing, null or invalid.** Fetch the invoice again. Never fall back to the document balance.
+
+Use `GET /v1/invoicing/invoices?overdue=true` to find overdue sales. The filter returns the original invoice once if its `due_date` is before today and the shared balance is positive. A missing due date or a due date of today does not qualify.
+
+For an eligible issued invoice, the maximum positive payment is the **smaller** of `amount_due - paid_total` and `family_outstanding`. Validate all three amounts as finite decimal strings and use decimal arithmetic. If either balance is zero or negative, do not record a payment. Send a positive `amount` with at most two decimal places, such as `"28.90"`. Reject empty strings, `"NaN"` and malformed amounts instead of rounding or guessing.
+
+For example, you recorded €80.00 on a €121.00 invoice. A substitution reduces the sale to €108.90. The original still shows €41.00 due on that document, and the corrective invoice has no payments of its own. Both show `family_outstanding: "28.90"`. You can record **€28.90 in total** across the two.
+
+Use `invoicing.collect` to record a payment with `POST /v1/invoicing/invoices/{invoice_id}/payments` or reverse a whole payment with `POST /v1/invoicing/payments/{payment_id}/reverse` (send `{}` for today's date). Both return a payment entry. **Fetch the invoice again after either operation** and refresh any related rows. If another payment got there first, `409 PAYMENT_EXCEEDS_DUE` means you need to recalculate the limit.
+
+## Series and numbering
+
+- Numbers are consecutive, with no gaps within each series.
+- A draft does not reserve a number, so deleting it leaves no gap.
+- The issue date is always today. If the operation took place earlier, say so in `operation_date`.
+- Each series has a `purpose`: `standard` (`F1` and `F3`), `simplified` (`F2`), `corrective` (`R1` to `R5`) or `proforma`.
+- `number_format` needs `{n}` once, or `{n:04}` to pad with zeros. It must also include `{year}` or `{yy}`, unless you send `yearly_reset: false`.
+- For both invoices and proformas, the template and the full number must each fit in **60 characters**. Allow **19 digits** for the counter, leaving up to 41 characters for the expanded code, year, separators and other text. Padding such as `{n:04}` sets a minimum width. A format that cannot fit returns `422 VALIDATION_ERROR`.
+- If the counter runs out or the next number no longer fits an older series, preview and issue return `409 SERIES_EXHAUSTED`. The counter stays put. Create a new series for the same purpose, select it on the draft with `series_id` and preview again.
+- Choose a unique series code. Formats that can produce the same number within invoices or within proformas cause `409 DUPLICATE_RESOURCE`, even for archived series. Include `{code}` and a separator to distinguish them.
+- If you leave out `series_id`, Diga uses the default series for that purpose.
+
+<Info>
+Issue the invoice when the operation takes place. If your customer is a business or professional, you have until the 15th of the month after the tax becomes chargeable (art. 11 of Royal Decree 1619/2012).
+</Info>
+
+## Proformas
+
+A proforma is a proposal: it is not an invoice, does not use your invoice numbering and creates no VeriFactu record. Issue it with `POST /v1/invoicing/proformas/{id}/issue` and send it. When the customer accepts, convert it with a single call:
+
+```bash
+curl -fsS -X POST "https://api.diga.io/v1/invoicing/proformas/$PROFORMA_ID/convert" \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: proforma-1042-convert" \
+  -d '{ "invoice_type": "F1", "issue": false }'
+```
+
+With `issue: false`, the default, you get a draft invoice to review. Conversion requires `invoicing.create`. With `issue: true`, the invoice is issued at once and you also need `invoicing.issue`, including on retries.
+
+## Invoice types
+
+| Type | When to use it | Identifies the customer? |
+|---|---|---|
+| `F1` | Full invoice. The usual one. | Yes |
+| `F2` | Simplified invoice, similar to a receipt | No |
+| `F3` | Full invoice that replaces simplified invoices already issued | Yes |
+| `R1` | Corrective for an error founded in law, or under art. 80 One, Two and Six of the Spanish VAT Act | Yes |
+| `R2` | Corrective for customer insolvency proceedings (art. 80 Three) | Yes |
+| `R3` | Corrective for bad debts (art. 80 Four) | Yes |
+| `R4` | Corrective for any other cause | Yes |
+| `R5` | Corrective of a simplified invoice | No |
+
+### Limit for simplified invoices
+
+The general limit is **€400, VAT included**. It rises to **€3,000, VAT included**, only for the activities in art. 4.2 of Royal Decree 1619/2012:
+
+<Accordion title="Activities with a €3,000 limit">
+- Retail sales
+- Ambulance services
+- Sales or services at the consumer's home
+- Passenger transport, including luggage
+- Hospitality and catering
+- Dance halls and nightclubs
+- Telephone services from public booths or with cards that do not identify the holder
+- Hairdressers and beauty salons
+- Use of sports facilities
+- Photo developing and photography studios
+- Vehicle parking
+- Film rental
+- Dry cleaning and laundry
+- Toll motorways
+</Accordion>
+
+To use the €3,000 limit, send `simplified_limit: 3000` and your activity in `simplified_activity` in the [fiscal profile](/en/invoicing/quickstart#set-up-the-issuer).
+
+Some operations never allow a simplified invoice, such as exempt intra-EU supplies (art. 4.4).
+
+### Exchange a simplified invoice for a full one
+
+If a customer asks for a full invoice after getting a receipt, call `POST /v1/invoicing/invoices/exchange` with the simplified invoices in `invoice_ids` and the customer in `customer_id` or `recipient`. The `F3` is issued at once. It is not a corrective invoice and voids nothing: the sale is declared only once.
+
+Only issued `F2` invoices without an existing correction or exchange qualify. If any still has payments, even a partial payment, you get `409 INVOICE_HAS_PAYMENTS`. Reverse those entries before exchanging. Once the `F3` is issued, record the payments on it. Payments do not carry over automatically. Trying to pay an exchanged `F2` returns `409 INVOICE_ALREADY_REPLACED`.
+
+### Correct an invoice
+
+Before you issue a corrective invoice (`R1` to `R5`), you need an active series with `purpose: "corrective"`. If you do not have one, create it with `POST /v1/invoicing/series`: the `standard` series does not work, and issuing returns `409 SERIES_MISSING`.
+
+Call `POST /v1/invoicing/invoices/{id}/correct` on the original invoice and choose the method in `rectification_method`:
+
+- **`S`, by substitution**: the corrective invoice contains the full correct amounts.
+- **`I`, by differences**: it contains only the difference, positive or negative.
+
+For example, you invoiced €1,000.00 plus VAT and later apply a €100.00 discount:
+
+| Method | Base | IVA (21%) | Invoice total |
+|---|---|---|---|
+| `S` | €900.00 | €189.00 | €1,089.00 |
+| `I` | −€100.00 | −€21.00 | −€121.00 |
+
+This is the body for method `I`:
+
+```json
+{
+  "invoice_type": "R1",
+  "rectification_method": "I",
+  "correction_reason": "Discount agreed after invoicing",
+  "lines": [
+    {
+      "description": "Discount on invoice F-2026-0001",
+      "quantity": "-1",
+      "unit_price": "100.00",
+      "tax_type": "iva",
+      "tax_rate": "21"
+    }
+  ]
+}
+```
+
+- You get a **draft**: review it and issue it like any other invoice, or send `issue: true` to issue it at once.
+- If you leave out `lines`, Diga copies the original ones: unchanged with `S`, and with the opposite sign with `I`.
+- An `F2` or `R5` is corrected with `R5`. All the others, with `R1` to `R4`.
+
+A substitution replaces the current amounts of its target and the corrections to that target. Payments already recorded still count. Correct the effective replacement, or you get `409 INVOICE_ALREADY_REPLACED`. If issuing a correction would reduce the amount due below the payments already recorded, you get `409 PAYMENT_EXCEEDS_DUE`. Reconcile and reverse the affected payments first.
+
+<Note>
+You have four years to correct an invoice, counted from when the tax became chargeable or from when the cause arose (art. 15 of Royal Decree 1619/2012). If you hesitate between `R1` and `R4`, ask your tax adviser.
+</Note>
+
+## Taxes
+
+Set the tax on each line, with `tax_type` and `tax_rate`:
+
+| Tax | `tax_type` | Where it applies | Rates |
+|---|---|---|---|
+| IVA (VAT) | `iva` | Mainland Spain and the Balearic Islands | 21, 10, 4 and 0 |
+| IGIC | `igic` | Canary Islands | 0, 3, 5, 7, 9.5, 15 and 20 |
+| IPSI | `ipsi` | Ceuta and Melilla | From 0.5 to 10, set by each city. Always send it. |
+
+If you leave out the tax, Diga uses the `default_tax` of your fiscal profile, with 21% for IVA and 7% for IGIC. `GET /v1/invoicing/tax-catalog` returns every valid rate, regime and operation class.
+
+### Operations with no tax charged
+
+If you charge no tax on a line, you have to give the reason in `operation_class`. Leave out `tax_rate`, or send `"0"`:
+
+| Case | What to send |
+|---|---|
+| Reverse charge: your customer accounts for the tax | `operation_class: "S2"` |
+| Not subject (arts. 7 and 14 of the Spanish VAT Act, and others) | `operation_class: "N1"` |
+| Not subject under place-of-supply rules, such as a service to a business in another country | `operation_class: "N2"` |
+| Export | `operation_class: "E2"` and `regime_key: "02"` |
+| Exempt intra-EU supply | `operation_class: "E5"`. The customer needs `tax_id_type: "02"` and their EU VAT number |
+
+Diga prints the usual legal text for each case. To use your own, send `exemption_text`; for `S2` it must contain «inversión del sujeto pasivo».
+
+`F2` and `R5` invoices do not allow `S2`.
+
+### Sales to EU consumers (OSS)
+
+If you sell to consumers in other EU countries and declare that VAT through the one-stop shop (OSS or IOSS), send `regime_key: "17"` and `operation_class: "N2"`. These sales carry the VAT of the consumer's country, not Spanish VAT, and Diga does not calculate it.
+
+### Exemption causes
+
+The same code means different things for IVA and IGIC. `E7` and `E8` **only exist for IGIC**.
+
+| Code | IVA (Act 37/1992) | IGIC |
+|---|---|---|
+| `E1` | Art. 20: health, education, insurance and others | Domestic exemptions (chapter I of Legislative Decree 1/2025) |
+| `E2` | Art. 21: exports | Art. 11 of Act 20/1991 |
+| `E3` | Art. 22: operations treated as exports | Art. 12 of Act 20/1991 |
+| `E4` | Arts. 23 and 24: free zones and customs regimes | Art. 13 of Act 20/1991 |
+| `E5` | Art. 25: intra-EU supplies | Art. 25 of Act 19/1994 |
+| `E6` | Other causes | Art. 47 of Act 19/1994 |
+| `E7` | Does not exist | Art. 90 of Legislative Decree 1/2025 |
+| `E8` | Does not exist | Other exemptions in Act 20/1991 |
+
+### Equivalence surcharge
+
+The equivalence surcharge (*recargo de equivalencia*) is a special VAT regime for small retailers. On a direct invoice or proforma draft, `equivalence_surcharge: true` on the customer applies the usual rate to eligible `iva` lines with `operation_class: "S1"`.
+
+| IVA | Surcharge |
+|---|---|
+| 21% | 5.2% |
+| 10% | 1.4% |
+| 4% | 0.5% |
+
+<Warning>
+Sales with the surcharge go on a **separate invoice**. Do not mix them with lines that do not carry it (art. 16.4 of Royal Decree 1619/2012).
+</Warning>
+
+Each saved line has its own `surcharge_explicit`. The rate alone cannot tell you how it was chosen.
+
+| Value | Meaning | What to send |
+|---|---|---|
+| `true` | Manual rate | Include a valid `surcharge_rate`, even if it matches the default. Omitting it returns `422 VALIDATION_ERROR`. |
+| `false` | Automatic rate | Omit `surcharge_rate` to recalculate. A supplied rate must match the applicable default or you get `422 VALIDATION_ERROR`. |
+| `null` | Unknown source on an older line | Treat it as unknown. An unambiguous update can preserve it. |
+
+On a new line, omitting the flag or sending `null` lets Diga infer the source. A supplied rate is manual and an omitted rate uses the applicable default. Changing the customer on a direct draft without sending `lines` resets the rates to the new customer's defaults, including previous overrides.
+
+#### Update a draft
+
+`PATCH /v1/invoicing/invoices/{invoice_id}` and `PATCH /v1/invoicing/proformas/{proforma_id}` require `invoicing.update`. Sending `lines` replaces **all lines**. Send only input fields. If you send back a saved rate without a flag, Diga preserves the source when it can match the product, description and tax details unambiguously, even after reordering.
+
+If a rate could come from an automatic or unknown line and the match is ambiguous, you get `422 VALIDATION_ERROR`. For example, two otherwise identical lines may have the same rate but different sources. Choose `true` with the intended rate or `false` without the rate for each affected line.
+
+#### Calculate a correction
+
+When you use `POST /v1/invoicing/invoices/{invoice_id}/correct`, both differences (`I`) and substitutions (`S`) use the original sale's surcharge history, including a special rate or the absence of a surcharge. The customer's current setting does not override it. If several historical rates match and the item cannot be identified, specify the correct rate explicitly.
+
+A standalone `POST /v1/invoicing/invoices/calculate` for `R1` to `R5` has no original invoice. Supply each historical rate that applied, even when you send `customer_id`. Omitting a rate here means no surcharge.
+
+Mixing items with and without a surcharge returns `422 TAX_RULE_VIOLATION` on `lines`. Never infer the surcharge from VAT alone. Two items at 21% can have different surcharges. When restoring a removed item, verify the original line and send its actual rate with `surcharge_explicit: true` if a surcharge applied. Check the saved breakdown before issuing.
+
+For instance, a €100.00 base at 21% with a historical 1.75% surcharge gives `total: "122.75"`.
+
+```json
+{
+  "invoice_type": "R1",
+  "lines": [{
+    "description": "Original item",
+    "quantity": "1",
+    "unit_price": "100.00",
+    "tax_type": "iva",
+    "tax_rate": "21",
+    "surcharge_explicit": true,
+    "surcharge_rate": "1.75"
+  }]
+}
+```
+
+#### Recover from a version conflict
+
+A stale `lock_version` can cause `409 VERSION_CONFLICT`. Previewing or issuing a direct invoice or proforma also checks automatic and unknown rates against the customer's current settings. Even if `prices_include_tax` keeps the total unchanged, the base and tax breakdown can change.
+
+1. Fetch the draft and customer again. Reconcile any edits with the latest version.
+2. Save the complete corrected lines with `PATCH` and the latest `lock_version`. For automatic rates, omit the stale `surcharge_rate` and set `surcharge_explicit: false`.
+3. Preview issuance with `?dry_run=true` using the saved version. Show the base, taxes, surcharge and totals again. **Get fresh confirmation** before issuing with the **same** `lock_version` and `expected_total` used for that preview.
+
+### IRPF withholding
+
+If you are a professional and your customer has to withhold income tax (IRPF), set the percentage in `irpf_rate`, on the invoice and not on the line. It applies to every line, except disbursements and the lines with `irpf_applies: false`. The withholding reduces what you are paid, but **does not change the invoice total**.
+
+### Disbursements (suplidos)
+
+A disbursement (*suplido*) is an expense you pay in your customer's name and on their behalf, such as an official fee. Mark it with `line_kind: "disbursement"` and no tax: it stays outside the taxable base.
+
+You cannot issue an invoice that contains only disbursements. If the expense is in your own name, it is not a disbursement: invoice it as a normal line with its tax.
+
+## Invoice total and amount payable
+
+With IRPF or disbursements, the invoice shows two totals:
+
+- **Total factura** (`total`): base plus taxes and surcharge. It is the amount in the QR code and in the AEAT record, and the one you send as `expected_total`.
+- **Total a pagar** (`amount_due`): what your customer has to transfer to you.
+
+For example, €1,000.00 of fees with 15% IRPF and an official fee of €45.00 that you paid on the customer's behalf:
+
+| Item | Amount |
+|---|---|
+| Taxable base | €1,000.00 |
+| IVA (21%) | €210.00 |
+| **Total factura** | **€1,210.00** |
+| IRPF withholding (15%) | −€150.00 |
+| Disbursements | €45.00 |
+| **Total a pagar** | **€1,105.00** |
+
+```json
+{
+  "irpf_rate": "15",
+  "lines": [
+    {
+      "description": "Professional fees for January",
+      "quantity": "10",
+      "unit_price": "100.00",
+      "tax_type": "iva",
+      "tax_rate": "21"
+    },
+    {
+      "description": "Registry fee paid on the customer's behalf",
+      "quantity": "1",
+      "unit_price": "45.00",
+      "line_kind": "disbursement"
+    }
+  ]
+}
+```
+
+## Amounts and rounding
+
+- Amounts are exact decimal strings: `"121.00"`, not `121.0`.
+- Diga adds up the lines that share a tax, rate and regime, and **rounds once per group**, not per line.
+- An invoice allows at most **12 tax groups**, the limit of an AEAT record.
+
+If you calculate totals yourself, rounding is the most common cause of differences. With three lines of €10.01 at 21%:
+
+| Method | IVA |
+|---|---|
+| Per line: 3 × €2.10 | €6.30 |
+| **Per group: €30.03 × 21%** | **€6.31** |
+
+Use `POST /v1/invoicing/invoices/calculate` for estimates. Preview the actual issue or correction before confirming.

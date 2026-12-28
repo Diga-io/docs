@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url"
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 export const SITE = "https://docs.diga.io"
 const OUTPUT = join(ROOT, "llms.txt")
+const MAIN_SPEC = "/api-reference/openapi.json"
 
 const LANGUAGE_LABELS = { es: "Español", en: "English" }
 
@@ -75,6 +76,29 @@ export function listPages(docs) {
     return pages
 }
 
+// A spec can hang from a tab or from any group, as a path or as { source, directory }.
+export function listSpecs(docs) {
+    const specs = new Set()
+    const add = (value) => {
+        for (const spec of [value].flat()) {
+            const source = typeof spec === "string" ? spec : spec?.source
+            if (source) specs.add(source.startsWith("/") || source.startsWith("https://") ? source : `/${source}`)
+        }
+    }
+    const walk = (entry) => {
+        if (!entry || typeof entry === "string") return
+        add(entry.openapi)
+        for (const child of [...(entry.groups ?? []), ...(entry.pages ?? [])]) walk(child)
+    }
+    for (const language of docs.navigation.languages) language.tabs.forEach(walk)
+    return [...specs]
+}
+
+// True for tabs that only hold generated endpoint pages.
+function isApiReferenceTab(tab) {
+    return Boolean(tab.openapi) || (tab.groups?.length > 0 && tab.groups.every((g) => g.openapi && !g.pages))
+}
+
 export function generate() {
     const docs = JSON.parse(readFileSync(join(ROOT, "docs.json"), "utf8"))
     const header = readFileSync(join(ROOT, "scripts/llms/header.txt"), "utf8").trimEnd()
@@ -84,7 +108,7 @@ export function generate() {
         const label = LANGUAGE_LABELS[language.language] ?? language.language
         lines.push("", `## Docs (${label})`)
         for (const tab of language.tabs) {
-            if (tab.openapi) continue // API reference is covered by the spec links
+            if (isApiReferenceTab(tab)) continue // API reference is covered by the spec links
             lines.push("", `### ${tab.tab}`)
             if (tab.pages) {
                 lines.push("")
@@ -94,14 +118,19 @@ export function generate() {
         }
     }
 
-    const specs = new Set()
-    for (const language of docs.navigation.languages) {
-        for (const tab of language.tabs) if (tab.openapi) specs.add(tab.openapi)
-    }
     lines.push("", "## API reference", "")
     lines.push("- [Diga API OpenAPI spec (live)](https://api.diga.io/openapi.json): Machine-readable description of every REST endpoint")
-    for (const spec of specs) {
-        lines.push(`- [Diga API OpenAPI spec (docs mirror)](${SITE}${spec.startsWith("/") ? spec : `/${spec}`})`)
+    for (const spec of listSpecs(docs)) {
+        if (spec === MAIN_SPEC) {
+            lines.push(`- [Diga API OpenAPI spec (docs mirror)](${SITE}${spec})`)
+            continue
+        }
+        if (spec.startsWith("https://")) {
+            lines.push(`- [OpenAPI spec](${spec})`)
+            continue
+        }
+        const { title } = JSON.parse(readFileSync(join(ROOT, spec), "utf8")).info
+        lines.push(`- [${title} OpenAPI spec](${SITE}${spec})`)
     }
 
     lines.push("", "## Optional", "")

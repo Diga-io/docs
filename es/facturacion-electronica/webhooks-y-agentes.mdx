@@ -1,0 +1,251 @@
+---
+title: "Webhooks, idempotencia y agentes de IA"
+description: "Reintenta sin duplicar facturas, verifica los eventos firmados y usa las herramientas invoicing_* del servidor MCP con seguridad."
+---
+
+## Reintentar sin duplicar
+
+En las escrituras que lo admiten, te recomendamos usar una `Idempotency-Key` única por operación, como `pedido-1042-issue`. El header es opcional. Diga reserva la clave por proyecto y entorno y guarda las respuestas correctas durante 24 horas.
+
+Para recuperar la respuesta, repite el método, la ruta, los parámetros de consulta y el cuerpo sin cambios con el **mismo actor autorizado**. Usa el mismo perfil y, si usaste una API key, esa misma API key. Otra clave del mismo perfil cuenta como otro actor. Antes de devolver la respuesta se comprueban de nuevo los permisos, incluido `invoicing.issue` al convertir y emitir una proforma o resolver un registro VeriFactu con `issue_corrective` o `void`.
+
+| Situación | Respuesta |
+|---|---|
+| Mismo actor, clave y petición en las primeras 24 horas | La respuesta original, con el header `Idempotent-Replayed: true` |
+| Misma clave con otra petición u otro actor | `409 IDEMPOTENCY_KEY_REUSED`. No se ejecuta nada. |
+| Misma clave mientras la primera petición sigue en curso | `409 IDEMPOTENCY_REQUEST_IN_PROGRESS`. Repítela en unos segundos. |
+| Más de 24 horas después | La clave ha caducado y se trata como una operación nueva |
+
+Si falla la validación, corrige la petición y repítela con la misma clave. Un recibo guardado antes de que Diga comprobara el actor devuelve `409 IDEMPOTENCY_KEY_REUSED` hasta que caduca, incluso con una petición idéntica. Consulta el recurso antes de probar otra clave para evitar duplicar una operación que ya se completó.
+
+**Protege la respuesta.** El `secret` del webhook aparece en las respuestas de creación y rotación (`invoicing.configure`). La `url` completa del enlace público aparece en la respuesta de creación del enlace (`invoicing.collect`). Una repetición autorizada dentro de esas 24 horas también devuelve los valores sensibles originales. Las consultas ordinarias los omiten. Guárdalos de forma segura y evita que aparezcan en los logs.
+
+<Warning>
+Si una emisión falla por tiempo de espera, repítela con la **misma** clave. Si han pasado más de 24 horas, consulta antes el estado de la factura.
+</Warning>
+
+## Previsualizar
+
+Añade `?dry_run=true` para previsualizar sin guardar ni enviar nada. La previsualización ignora `Idempotency-Key` y la deja disponible para confirmar. Estas 12 operaciones REST admiten la previsualización.
+
+| Recurso | Operaciones |
+|---|---|
+| Facturas | Emitir, rectificar, anular, canjear simplificadas, enviar y registrar un cobro |
+| Proformas | Emitir, convertir y enviar |
+| VeriFactu | Resolver un registro |
+| Perfil fiscal e importaciones | Guardar el perfil y aplicar una importación |
+
+En borradores de facturas y proformas, recomendamos conservar el `id` y la `lock_version` entera de la misma respuesta al guardar. Envía esa versión y `expected_total` tanto en la previsualización como en la emisión confirmada. Ambos campos son opcionales en REST. Si falla la previsualización, detente.
+
+<Warning>
+Si envías `dry_run=true` en una escritura que no lo admite (como crear un cliente o revertir un cobro) o en `POST /v1/invoicing/nif/validate`, recibes `422 VALIDATION_ERROR` antes de cualquier cambio o reserva de clave. Las escrituras también rechazan el parámetro `dry_run` repetido. `dry_run=false` permite una escritura real.
+</Warning>
+
+## Webhooks
+
+Crea un endpoint con `POST /v1/invoicing/webhook-endpoints`, una `url` HTTPS pública y la lista de `events`. Guarda de forma segura el `secret` de firma que recibes al crear el endpoint. Puedes tener hasta 10 endpoints por proyecto y entorno.
+
+Cada entrega es un `POST` con estos headers:
+
+| Header | Contenido |
+|---|---|
+| `Diga-Signature` | `t=<unix>,v1=<hex>`: la fecha y la firma HMAC-SHA256 |
+| `Diga-Event-Id` | El identificador del evento, igual que el `id` del cuerpo. La firma no lo cubre |
+| `Diga-Delivery-Id` | El identificador de esta entrega |
+
+El cuerpo tiene la misma forma en todos los eventos, y `data.object` contiene el recurso:
+
+```json
+{
+  "id": "0c9b7a51-3f0e-4d1c-8a67-5e2f4b6d8a90",
+  "type": "invoice.issued",
+  "api_version": "1.0",
+  "environment": "test",
+  "project_id": "7e4d2c1b-9a8f-4b3e-a6d5-1c0f2e3d4b5a",
+  "sequence": 42,
+  "created_at": "2026-12-27T10:15:00Z",
+  "data": { "object": { "full_number": "F-2026-0001", "status": "issued" } }
+}
+```
+
+### Verificar la firma
+
+La firma se calcula sobre `{t}.{raw_body}`: la fecha, un punto y el cuerpo **tal como llega**, antes de interpretar el JSON.
+
+Los ejemplos también rechazan una entrega si su fecha se aleja más de 5 minutos del reloj de tu servidor, así que mantenlo sincronizado. Los reintentos no se ven afectados: Diga vuelve a firmar cada uno con una fecha nueva.
+
+<CodeGroup>
+```python Python
+import hashlib
+import hmac
+import time
+
+TOLERANCE_SECONDS = 300
+
+
+def verify_signature(raw_body: bytes, signature_header: str | None, secret: str) -> bool:
+    if not signature_header:
+        return False
+    items = signature_header.split(",")
+    parts = [item.strip().split("=", 1) for item in items if "=" in item]
+    timestamp = next((value for key, value in parts if key == "t"), "")
+    try:
+        age = abs(time.time() - int(timestamp))
+    except ValueError:
+        return False
+    # Reject old deliveries, so that nobody can replay them.
+    if age > TOLERANCE_SECONDS:
+        return False
+    signed = timestamp.encode() + b"." + raw_body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest().encode()
+    # During a secret rotation there is one v1 value per active secret.
+    return any(
+        key == "v1" and hmac.compare_digest(value.encode(), expected)
+        for key, value in parts
+    )
+```
+
+```javascript Node.js
+import { createHmac, timingSafeEqual } from "node:crypto"
+
+const TOLERANCE_SECONDS = 300
+
+export function verifySignature(rawBody, signatureHeader, secret) {
+  if (!signatureHeader) return false
+  const parts = signatureHeader.split(",").map((item) => {
+    const [key, ...rest] = item.trim().split("=")
+    return [key, rest.join("=")]
+  })
+  const timestamp = parts.find(([key]) => key === "t")?.[1]
+  if (!/^\d+$/.test(timestamp ?? "")) return false
+  // Reject old deliveries, so that nobody can replay them.
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > TOLERANCE_SECONDS) return false
+  const expected = createHmac("sha256", secret)
+    .update(`${timestamp}.`)
+    .update(rawBody)
+    .digest()
+  // During a secret rotation there is one v1 value per active secret.
+  return parts.some(([key, value]) => {
+    if (key !== "v1") return false
+    const received = Buffer.from(value, "hex")
+    return received.length === expected.length && timingSafeEqual(received, expected)
+  })
+}
+```
+</CodeGroup>
+
+### Responder y no procesar dos veces
+
+1. Verifica la firma. Si no es válida, responde `400`.
+2. Guarda el `id` del cuerpo JSON. Si ya lo habías recibido, responde `200` y termina. No uses para esto el header `Diga-Event-Id`: no está firmado, así que alguien podría cambiarlo y repetir el evento.
+3. Responde `2xx` cuanto antes y haz el trabajo después, en segundo plano.
+4. Ignora los tipos de evento que no conozcas: pueden añadirse otros nuevos.
+
+Un mismo evento puede llegar más de una vez y los eventos pueden llegar desordenados. Si necesitas el estado actual, consulta la factura en la API.
+
+### Reintentos
+
+Si tu servidor no responde `2xx` en 10 segundos, Diga hace hasta 8 reintentos, tras 1, 2, 4, 8, 16, 32, 64 y 128 minutos. Para reenviar una entrega tú, usa `POST /v1/invoicing/webhook-deliveries/{id}/redeliver`.
+
+Solo puedes reenviar una entrega que tu servidor **no** haya aceptado. Después de un `2xx`, recibes `409 INVALID_STATUS_TRANSITION`. Si respondiste `2xx` y tu tarea en segundo plano falló después, consulta el estado actual en la API.
+
+Un endpoint que falla durante 72 horas se desactiva automáticamente. Vuelve a activarlo con `PATCH /v1/invoicing/webhook-endpoints/{id}` y `enabled: true`.
+
+### Cambiar el secreto
+
+Llama a `POST /v1/invoicing/webhook-endpoints/{id}/rotate-secret`. Durante 24 horas, cada entrega lleva una firma con el secreto antiguo y otra con el nuevo. Despliega el nuevo en ese plazo y no perderás ningún evento.
+
+### Catálogo de eventos
+
+`invoice.paid` e `invoice.partially_paid` describen un documento. Suscríbete a `payment.created` y `payment.reversed` y vuelve a consultar la factura para actualizar [el saldo compartido](/es/facturacion-electronica/ciclo-e-impuestos#cuánto-puedes-registrar). La venta puede estar saldada aunque ninguno de los dos documentos figure como cobrado por completo.
+
+En `events`, envía nombres exactos, o `["*"]` para recibir todos los eventos. **Los comodines de familia, como `invoice.*`, se rechazan con `422`.**
+
+| Evento | Cuándo se envía |
+|---|---|
+| `invoice.issued` | Se emite una factura |
+| `invoice.voided` | Se anula una factura |
+| `invoice.corrected` | Una rectificativa corrige esta factura |
+| `invoice.replaced` | Una factura completa (`F3`) sustituye a esta simplificada |
+| `invoice.paid` | La factura queda cobrada por completo |
+| `invoice.partially_paid` | Se cobra una parte de la factura |
+| `invoice.sent` | Se envía por correo una factura o una proforma; `document_kind` dice cuál |
+| `proforma.issued` | Se emite una proforma |
+| `proforma.converted` | Una proforma se convierte en factura |
+| `proforma.cancelled` | Se cancela una proforma |
+| `payment.created` | Se registra un cobro |
+| `payment.reversed` | Se revierte un cobro |
+| `verifactu.record_accepted` | La AEAT acepta un registro |
+| `verifactu.record_accepted_with_errors` | La AEAT guarda un registro, pero tienes que corregirlo |
+| `verifactu.record_rejected` | La AEAT rechaza un registro |
+| `verifactu.incident_opened` | Hay registros en espera porque la AEAT no responde |
+| `verifactu.incident_resolved` | El envío a la AEAT vuelve a funcionar |
+
+<Warning>
+Revisa la ortografía: un nombre con el formato correcto que no existe, como `invoice.payed`, se acepta, pero nunca envía nada.
+</Warning>
+
+Con `*` recibes también otros eventos, como los cambios en clientes y productos. Como mínimo, suscríbete a `verifactu.record_rejected` y `verifactu.record_accepted_with_errors`: así sabes cuándo un registro necesita que hagas algo.
+
+## Agentes de IA y MCP
+
+El [servidor MCP de Diga](/es/mcp/servidor-mcp) incluye 47 herramientas de facturación. Todas empiezan por `invoicing_`, así que puedes filtrarlas por ese prefijo en tu cliente.
+
+Están pensadas para que un asistente no emita nada por error:
+
+- Usan `environment="test"` si no se indica otra cosa.
+- Las que emiten, rectifican, anulan, convierten, envían, registran cobros, importan, resuelven registros VeriFactu o cambian el perfil fiscal usan `dry_run=true`: primero enseñan el resultado y solo escriben con `dry_run=false`. Las demás, como guardar un cliente o un borrador, escriben directamente.
+- **Nunca devuelven el secreto de firma de un webhook.** Crea el endpoint o cambia su secreto en el panel, que sí lo muestra.
+- **No existe ninguna herramienta para firmar la representación ni para activar `live`.** Eso lo hace una persona en el panel. La API REST sí permite que una clave de `live` con `invoicing.fiscal` active `live`, así que [no des ese permiso a un agente](/es/facturacion-electronica/verifactu#representación-fiscal). Sin él, el agente tampoco puede resolver registros VeriFactu: deja eso a una persona.
+- **Con OAuth, el agente tiene los permisos de la persona que inicia sesión.** Para limitarlos, usa una API key restringida.
+
+Con una API key, la clave ya fija el entorno. Si inicias sesión con OAuth, elige primero el proyecto con `diga_select_project`: cada proyecto factura con un NIF distinto.
+
+Con `invoicing_issue_invoice`, envía la `lock_version` guardada en ambas llamadas. La herramienta MCP requiere `expected_total` cuando `dry_run=false`. Envía el mismo total al previsualizar. Ante `409 VERSION_CONFLICT`, usa `invoicing_get_invoice` para revisar el borrador actualizado, vuelve a previsualizar y pide una nueva confirmación.
+
+### Importar clientes y productos
+
+`invoicing_import_records` funciona por pasos, para que puedas revisar las filas antes de guardarlas:
+
+1. Sube el archivo con `POST /v1/invoicing/files` y el tipo `import_source`. Ninguna herramienta sube archivos.
+2. Prepara la importación con `prepare_only=true` y `dry_run=false`. Así se guarda la importación sin aplicar ninguna fila.
+3. Revisa las filas con el `import_id`. Para cambiar las columnas, envía `mapping` como `{columna: campo}`, por ejemplo `{"CIF": "tax_id"}`, otra vez con `prepare_only=true` y `dry_run=false`. Sustituye la asignación completa, así que incluye todas las columnas que quieras conservar.
+4. Aplícala solo con el `import_id` y `dry_run=false`. No se puede deshacer.
+
+### Recuperar una importación
+
+`POST /v1/invoicing/imports/{import_id}/commit` requiere `invoicing.create` e `invoicing.update`. Conserva el ID de la importación. Un `202` o una respuesta guardada pueden seguir mostrando `committing`. Consulta `GET /v1/invoicing/imports/{import_id}` con `invoicing.view` para conocer el estado actual.
+
+- `committing` — Si falló el envío a la cola, Diga lo reintenta automáticamente con el actor original. Recuperar la respuesta guardada no reinicia el trabajo. Sigue consultando la misma importación. La recuperación automática requiere un proceso en segundo plano y un actor guardado. Para un trabajo antiguo sin actor guardado, comprueba el estado y vuelve a solicitar la confirmación del mismo ID con una clave nueva.
+- `completed` — Revisa `error_count` y `GET /v1/invoicing/imports/{import_id}/rows`. Volver a confirmar una importación completada no aplica las filas dos veces.
+- `failed` — Revisa las filas y corrige la asignación de columnas si hace falta. Confirma la misma importación con una nueva clave de idempotencia para este nuevo intento.
+
+### Qué puedes pedir
+
+```text
+Prepara una factura de prueba para Cliente Ejemplo SL: 3 horas de consultoría a 60 € más IVA. Enséñame los totales antes de emitirla.
+```
+
+```text
+¿Qué me falta para poder emitir facturas reales?
+```
+
+```text
+Busca las facturas que la AEAT ha rechazado este mes, explícame la causa de cada una y dime qué acciones permite.
+```
+
+### Instrucciones para tu agente
+
+Copia estas reglas en el prompt de sistema o en el archivo de instrucciones de tu agente:
+
+```text
+Reglas para facturar con Diga Invoicing:
+1. Usa environment="test" salvo que la persona pida "live" de forma explícita.
+2. Comprueba los bloqueos y calcula los totales. Previsualiza la emisión con el ID, lock_version y expected_total del borrador guardado. Si falla, detente.
+3. Enseña cliente, NIF, líneas, base, impuestos, recargo, total factura y total a pagar. Espera la confirmación.
+4. Emite con el mismo ID, lock_version y expected_total y una Idempotency-Key. Ante VERSION_CONFLICT, recarga, revisa el desglose, vuelve a previsualizar y pide una nueva confirmación.
+5. Tras agotar el tiempo de espera, repite sin cambios en 24 horas con el mismo actor autorizado y la misma Idempotency-Key. Pasado ese plazo, consulta antes el resultado.
+6. No intentes editar ni borrar una factura emitida. Propón una rectificativa.
+7. Ante un rechazo de la AEAT, usa solo una de las acciones de allowed_actions.
+8. No inventes NIF, tipos de impuesto ni causas de exención. Pregunta.
+```

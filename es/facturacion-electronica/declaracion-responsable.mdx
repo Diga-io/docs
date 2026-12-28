@@ -1,0 +1,102 @@
+---
+title: "Declaración responsable del productor"
+description: "Declaración responsable del sistema informático de facturación de Diga, según el art. 13 del RD 1007/2023 y el art. 15 de la Orden HAC/1177/2024."
+---
+
+<Warning>
+**Plantilla sin firmar.** Este texto todavía no es una declaración responsable válida. Los campos marcados como **[PENDIENTE]** se completan antes de suscribirla.
+</Warning>
+
+El productor de un sistema informático de facturación certifica con este documento que el sistema cumple la normativa. Lo exige el art. 13 del [Real Decreto 1007/2023](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), y su contenido lo fija el art. 15 de la [Orden HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138). Es una autocertificación: la AEAT no la valida ni la homologa.
+
+---
+
+## DECLARACIÓN RESPONSABLE DEL SISTEMA INFORMÁTICO DE FACTURACIÓN
+
+**1.a) Nombre del sistema informático a que se refiere esta declaración responsable:**
+
+Diga Invoicing **[PENDIENTE: confirmar que coincide con el nombre que se envía en los registros]**
+
+**1.b) Código identificador del sistema informático a que se refiere el apartado a) de esta declaración responsable:**
+
+**[PENDIENTE: código de 2 caracteres, el mismo que `IdSistemaInformatico` en los registros]**
+
+**1.c) Identificador completo de la versión concreta del sistema informático a que se refiere esta declaración responsable:**
+
+**[PENDIENTE: versión final del sistema]**
+
+**1.d) Componentes, hardware y software, de que consta el sistema informático a que se refiere esta declaración responsable, junto con una breve descripción de lo que hace dicho sistema informático y de sus principales funcionalidades:**
+
+Se trata únicamente de un software que se presta como servicio a través de internet. El usuario no instala ningún componente ni necesita hardware específico. Se accede a él mediante una API, un panel web y un servidor MCP para asistentes de inteligencia artificial.
+
+El sistema permite crear borradores y proformas, expedir facturas completas, simplificadas y rectificativas, anular facturas, generar el PDF con su código QR, registrar cobros, y generar y remitir los registros de facturación de alta y de anulación a la Agencia Tributaria.
+
+**1.e) Indicación de si el sistema informático a que se refiere esta declaración responsable se ha producido de tal manera que, a los efectos de cumplir con el Reglamento, solo pueda funcionar exclusivamente como «VERI\*FACTU»:**
+
+S - Sí **[PENDIENTE: confirmar]**
+
+**1.f) Indicación de si el sistema informático a que se refiere la declaración responsable permite ser usado por varios obligados tributarios o por un mismo usuario para dar soporte a la facturación de varios obligados tributarios:**
+
+S - Sí **[PENDIENTE: confirmar]**
+
+**1.g) Tipos de firma utilizados para firmar los registros de facturación y de evento en el caso de que el sistema informático a que se refiere esta declaración responsable no sea utilizado como «VERI\*FACTU»:**
+
+Dado que se trata de un producto de facturación que solo puede ser utilizado exclusivamente en la modalidad de «VERI\*FACTU», no se realiza una firma electrónica expresa de los registros de facturación generados, ya que la normativa considera que quedan firmados al ser remitidos correctamente a los servicios electrónicos de la Agencia Tributaria con la debida autenticación mediante el adecuado certificado electrónico cualificado.
+
+**1.h) Razón social de la entidad productora del sistema informático a que se refiere esta declaración responsable:**
+
+Diga agentes SL **[PENDIENTE: confirmar que coincide con la denominación registral]**
+
+**1.i) Número de identificación fiscal (NIF) español de la entidad productora del sistema informático a que se refiere esta declaración responsable:**
+
+**[PENDIENTE: NIF de la empresa]**
+
+**1.j) Dirección postal completa de contacto de la entidad productora del sistema informático a que se refiere esta declaración responsable:**
+
+**[PENDIENTE: calle, número, código postal, municipio, provincia y país]**
+
+**1.k)** La entidad productora del sistema informático a que se refiere esta declaración responsable hace constar que dicho sistema informático, en la versión indicada en ella, cumple con lo dispuesto en el artículo 29.2.j) de la Ley 58/2003, de 17 de diciembre, General Tributaria, en el Reglamento que establece los requisitos que deben adoptar los sistemas y programas informáticos o electrónicos que soporten los procesos de facturación de empresarios y profesionales, y la estandarización de formatos de los registros de facturación, aprobado por el Real Decreto 1007/2023, de 5 de diciembre, en la Orden HAC/1177/2024, de 17 de octubre, y en la sede electrónica de la Agencia Estatal de Administración Tributaria para todo aquello que complete las especificaciones de dicha orden.
+
+**1.l) Fecha y lugar en que la entidad productora de este sistema informático suscribe esta declaración responsable del mismo:**
+
+- Fecha: **[PENDIENTE: día, mes y año]**
+- Lugar: **[PENDIENTE: municipio, provincia y país]**
+- Firma: **[PENDIENTE: nombre, apellidos y cargo del representante legal]**
+
+---
+
+## ANEXO
+
+**2.a) Otras formas de contacto con la entidad productora del sistema informático a que se refiere esta declaración responsable:**
+
+- Formulario de contacto: [diga.io/contact](https://www.diga.io/contact)
+- Correo electrónico y teléfono: **[PENDIENTE]**
+
+**2.b) Direcciones de internet de la entidad productora del sistema informático a que se refiere esta declaración responsable:**
+
+- Sitio web de la empresa: [diga.io](https://www.diga.io)
+- Información sobre este producto: [Facturación electrónica con Diga](/es/facturacion-electronica)
+- Declaraciones responsables de las versiones anteriores: no hay ninguna todavía
+
+**2.c) El sistema informático a que se refiere esta declaración responsable cumple las diferentes especificaciones técnicas y funcionales contenidas en la Orden HAC/1177/2024, de 17 de octubre, y en la sede electrónica de la Agencia Estatal de Administración Tributaria para todo aquello que complete las especificaciones de dicha orden, de la siguiente manera:**
+
+- **Integridad e inalterabilidad.** La expedición de la factura y la generación de su registro se consolidan en una sola transacción de base de datos. Una factura expedida no se puede modificar ni borrar.
+- **Trazabilidad.** Cada registro incluye una huella SHA-256 y la referencia al registro anterior, formando una cadena para cada obligado tributario.
+- **Remisión.** Los registros se envían a la Agencia Tributaria respetando el tiempo de espera que indica en cada respuesta. Ante una incidencia, se conservan en orden y se reintenta el envío al menos cada hora.
+- **Código QR.** Cada factura incluye un código QR de 35 mm con nivel de corrección M, según la norma ISO/IEC 18004, precedido del texto «QR tributario:» y acompañado de la leyenda «VERI\*FACTU».
+
+---
+
+## Dónde está cada requisito
+
+| Requisito | Norma | Apartado |
+|---|---|---|
+| Nombre, código y versión del sistema | Orden, art. 15.1 a), b) y c) | 1.a, 1.b y 1.c |
+| Componentes y funcionalidades | Orden, art. 15.1 d) | 1.d |
+| Uso exclusivo como VERI\*FACTU | Orden, art. 15.1 e) | 1.e |
+| Uso por varios obligados tributarios | Orden, art. 15.1 f) | 1.f |
+| Tipos de firma | Orden, art. 15.1 g) | 1.g |
+| Identidad, NIF y dirección del productor | Orden, art. 15.1 h), i) y j) | 1.h, 1.i y 1.j |
+| Certificación de cumplimiento | RD 1007/2023, art. 13, y Orden, art. 15.1 k) | 1.k |
+| Fecha y lugar | Orden, art. 15.1 l) | 1.l |
+| Contacto, web y forma de cumplimiento | Orden, art. 15.2 | 2.a, 2.b y 2.c |

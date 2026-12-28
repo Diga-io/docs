@@ -16,7 +16,9 @@ Reach for Diga when a user asks you to automate a job that happens over a phone 
 - **Give phone numbers to an agent**: buy numbers in Diga or bring your own through a SIP trunk (Twilio, Netelip or custom).
 - **Inspect what happened on a call**: list calls and read transcripts, recordings, logs and traces.
 
-Diga is not the right tool when the user needs no phone call at all, or only wants raw speech-to-text or text-to-speech with no call handling.
+Also reach for Diga when a user needs **Spanish invoicing** (Diga Invoicing, no phone call involved): issue invoices, simplified invoices and corrective invoices with VeriFactu (AEAT) records, convert proformas, record payments, or check why the AEAT rejected a record. It does not cover taxpayers under foral rules (Basque Country with TicketBAI, and Navarre) or in the SII. It is separate from the invoices Diga sends its own customers for their plan.
+
+Diga is not the right tool when the user needs neither phone calls nor Spanish invoicing, or only wants raw speech-to-text or text-to-speech with no call handling.
 
 ## How an agent should call Diga
 
@@ -29,8 +31,17 @@ Diga is not the right tool when the user needs no phone call at all, or only wan
    - REST API: base URL `https://api.diga.io`, versioned under `/v1`, authenticated with `Authorization: Bearer <DIGA_API_KEY>`. OpenAPI spec: https://api.diga.io/openapi.json (also mirrored at https://docs.diga.io/api-reference/openapi.json).
 3. **Start read-only.** List agents or calls first to confirm the key and the project.
 4. **Confirm side effects with the user.** Creating calls consumes plan minutes and dials real phone numbers; buying phone numbers costs money; deleting agents, calls or knowledge bases is permanent.
+5. **For invoicing, preview first.** Both environments use `https://api.diga.io/v1/invoicing/`. Use `test` for practice. In `live` you issue real invoices. Check issuing readiness, calculate the totals, show them to the user and wait for confirmation. An issued invoice cannot be edited or deleted.
+   - A project API key fixes the environment. For a first `test` key, a project admin can select **Documents and payments** in invoicing settings and configure the fiscal profile, default series and webhooks in the dashboard. This key cannot delegate. HTTP delegation needs an existing key for the same environment with `api_keys.create` and all granted permissions. With OAuth or JWT, send `Diga-Invoicing-Environment` and `x-project-id`.
+   - MCP tools starting with `invoicing_` default to `environment="test"`. Tools that issue, correct, void, send or record payments default to `dry_run=true`. Only [12 REST operations](https://docs.diga.io/en/invoicing/webhooks-and-agents.md#preview) support previews. Unsupported writes with `dry_run=true` return `422 VALIDATION_ERROR`.
+   - For invoice and proforma drafts, we recommend using `lock_version` and `expected_total` together. Both are optional in REST. The MCP tool `invoicing_issue_invoice` requires `expected_total` with `dry_run=false`. Keep the saved draft ID and integer version. Preview and issue with the same ID, version and total. Stop if preview fails. On `409 VERSION_CONFLICT`, reload, review the breakdown, preview again and get fresh confirmation even if the total is unchanged.
+   - Use a unique optional `Idempotency-Key` per supported write. Within 24 hours, retry unchanged as the same authorized actor with the same API key if used. Replays can include webhook secrets or public URLs. Keep them private. On `409 IDEMPOTENCY_KEY_REUSED`, check the original outcome first. For an import in `committing`, poll its ID while Diga retries automatically.
+   - Before recording a payment, check [both balances](https://docs.diga.io/en/invoicing/lifecycle-and-taxes.md). Never exceed the smaller of `amount_due - paid_total` and `family_outstanding`. Stop if any amount is missing, null or invalid or if either balance is nonpositive. Use exact decimal amounts with at most two places for payments. Refresh the invoice after a payment or reversal. Reverse active payments before exchanging an `F2` for an `F3`.
+   - For invoice and proforma lines, `surcharge_explicit` distinguishes manual (`true`, supply `surcharge_rate`), automatic (`false`, omit the rate) and unknown historical sources (`null`). Resolve ambiguous updates explicitly. Linked corrections use the original history. For standalone R1–R5 calculations or restored items, check each historical rate against the original. Never infer it from VAT alone. Mixing items with and without a surcharge returns `422 TAX_RULE_VIOLATION`.
+   - Series numbers must fit 60 characters including a 19-digit counter. On `409 SERIES_EXHAUSTED`, select a new series for the same purpose.
+   - Signing the AEAT representation in Diga needs a person with two-step verification (an API key gets `403 PERSON_SESSION_REQUIRED`). No MCP tool signs it or activates `live`. Over REST, a `live` API key with `invoicing.fiscal` can call `POST /v1/invoicing/verifactu/activate` once the representation is active. Leave that step to a person in the dashboard, and never give `invoicing.fiscal` or an unrestricted key to an agent.
 
-Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys and permissions](https://docs.diga.io/en/platform/api-keys.md) · [Organization API keys](https://docs.diga.io/en/platform/organization-api-keys.md) · [Create your first agent](https://docs.diga.io/en/create-agent.md) · [Plans and pricing](https://docs.diga.io/en/platform/billing.md)
+Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys and permissions](https://docs.diga.io/en/platform/api-keys.md) · [Organization API keys](https://docs.diga.io/en/platform/organization-api-keys.md) · [Create your first agent](https://docs.diga.io/en/create-agent.md) · [Plans and pricing](https://docs.diga.io/en/platform/billing.md) · [Diga Invoicing](https://docs.diga.io/en/invoicing/index.md) · [Invoicing quickstart](https://docs.diga.io/en/invoicing/quickstart.md) · [Invoicing rules and errors](https://docs.diga.io/en/invoicing/rules-and-errors.md)
 
 ## Docs (Español)
 
@@ -100,6 +111,16 @@ Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys 
 - [Ajustes del número](https://docs.diga.io/es/whatsapp/ajustes.md): Elige qué agente responde en un número de WhatsApp y cómo gestiona las conversaciones
 - [Plantillas](https://docs.diga.io/es/whatsapp/plantillas.md): Crea y gestiona los mensajes que Meta aprueba para iniciar conversaciones de WhatsApp
 - [Conversaciones](https://docs.diga.io/es/whatsapp/conversaciones.md): Sigue las conversaciones de WhatsApp, inicia nuevas y toma el control cuando haga falta una persona
+
+#### Facturación electrónica
+
+- [Facturación electrónica con Diga](https://docs.diga.io/es/facturacion-electronica/index.md): Emite facturas españolas con VeriFactu desde la API, el panel, tu asistente de IA o Melo. Empieza gratis en el entorno de pruebas.
+- [Emite tu primera factura](https://docs.diga.io/es/facturacion-electronica/quickstart.md): Configura el emisor, calcula, emite, descarga el PDF y registra el cobro en el entorno de pruebas, con ejemplos de curl.
+- [Ciclo de vida, series e impuestos](https://docs.diga.io/es/facturacion-electronica/ciclo-e-impuestos.md): Consulta el saldo compartido de una factura y sus rectificativas, registra cobros y trabaja con series, proformas, tipos de factura e impuestos.
+- [VeriFactu y representación fiscal](https://docs.diga.io/es/facturacion-electronica/verifactu.md): Cómo registra Diga cada factura ante la AEAT, cómo firmar la representación y cómo resolver un registro rechazado.
+- [Webhooks, idempotencia y agentes de IA](https://docs.diga.io/es/facturacion-electronica/webhooks-y-agentes.md): Reintenta sin duplicar facturas, verifica los eventos firmados y usa las herramientas invoicing_* del servidor MCP con seguridad.
+- [Reglas fiscales y códigos de error](https://docs.diga.io/es/facturacion-electronica/reglas-y-errores.md): Qué significan los errores de la API, los bloqueos para emitir y los códigos de la AEAT más habituales, y cómo resolverlos.
+- [Declaración responsable del productor](https://docs.diga.io/es/facturacion-electronica/declaracion-responsable.md): Declaración responsable del sistema informático de facturación de Diga, según el art. 13 del RD 1007/2023 y el art. 15 de la Orden HAC/1177/2024.
 
 #### Plataforma
 
@@ -240,6 +261,16 @@ Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys 
 - [Templates](https://docs.diga.io/en/whatsapp/templates.md): Create and manage the messages Meta approves to start WhatsApp conversations
 - [Conversations](https://docs.diga.io/en/whatsapp/conversations.md): Follow WhatsApp conversations, start new ones and take over when a person is needed
 
+#### Invoicing
+
+- [Diga Invoicing](https://docs.diga.io/en/invoicing/index.md): Issue Spanish invoices with VeriFactu from the API, the dashboard, your AI assistant or Melo. Start for free in the test environment.
+- [Issue your first invoice](https://docs.diga.io/en/invoicing/quickstart.md): Set up the issuer, calculate, issue, download the PDF and record the payment in the test environment, with curl examples.
+- [Lifecycle, series and taxes](https://docs.diga.io/en/invoicing/lifecycle-and-taxes.md): Check the balance shared by an invoice and its corrections, record payments and work with series, proformas, invoice types and taxes.
+- [VeriFactu and fiscal representation](https://docs.diga.io/en/invoicing/verifactu.md): How Diga registers each invoice with the AEAT, how to sign the representation and how to resolve a rejected record.
+- [Webhooks, idempotency and AI agents](https://docs.diga.io/en/invoicing/webhooks-and-agents.md): Retry without duplicating invoices, verify signed events and use the invoicing_* tools of the MCP server safely.
+- [Fiscal rules and error codes](https://docs.diga.io/en/invoicing/rules-and-errors.md): What the most common API errors, issuing blockers and AEAT codes mean, and how to fix them.
+- [Producer declaration](https://docs.diga.io/en/invoicing/producer-declaration.md): Producer declaration (declaración responsable) for Diga's invoicing system, under art. 13 of Royal Decree 1007/2023 and art. 15 of Order HAC/1177/2024.
+
 #### Platform
 
 - [User Account](https://docs.diga.io/en/platform/accounts.md): Manage your Diga account: personal profile, security settings, and the projects you belong to — all from one place.
@@ -314,6 +345,7 @@ Key pages: [MCP server](https://docs.diga.io/en/mcp/mcp-server.md) · [API keys 
 
 - [Diga API OpenAPI spec (live)](https://api.diga.io/openapi.json): Machine-readable description of every REST endpoint
 - [Diga API OpenAPI spec (docs mirror)](https://docs.diga.io/api-reference/openapi.json)
+- [Diga Invoicing API OpenAPI spec](https://docs.diga.io/api-reference/invoicing-openapi.json)
 
 ## Optional
 

@@ -146,6 +146,18 @@
                 ]
               },
               {
+                "group": "Facturación electrónica",
+                "pages": [
+                  "es/facturacion-electronica/index",
+                  "es/facturacion-electronica/quickstart",
+                  "es/facturacion-electronica/ciclo-e-impuestos",
+                  "es/facturacion-electronica/verifactu",
+                  "es/facturacion-electronica/webhooks-y-agentes",
+                  "es/facturacion-electronica/reglas-y-errores",
+                  "es/facturacion-electronica/declaracion-responsable"
+                ]
+              },
+              {
                 "group": "Plataforma",
                 "pages": [
                   "es/plataforma/cuentas",
@@ -243,7 +255,22 @@
           {
             "tab": "API reference",
             "icon": "code",
-            "openapi": "/api-reference/openapi.json"
+            "groups": [
+              {
+                "group": "Diga API",
+                "openapi": {
+                  "source": "/api-reference/openapi.json",
+                  "directory": "api-reference"
+                }
+              },
+              {
+                "group": "Diga Invoicing API",
+                "openapi": {
+                  "source": "/api-reference/invoicing-openapi.json",
+                  "directory": "api-reference/invoicing"
+                }
+              }
+            ]
           },
           {
             "tab": "Changelog",
@@ -345,6 +372,18 @@
                 ]
               },
               {
+                "group": "Invoicing",
+                "pages": [
+                  "en/invoicing/index",
+                  "en/invoicing/quickstart",
+                  "en/invoicing/lifecycle-and-taxes",
+                  "en/invoicing/verifactu",
+                  "en/invoicing/webhooks-and-agents",
+                  "en/invoicing/rules-and-errors",
+                  "en/invoicing/producer-declaration"
+                ]
+              },
+              {
                 "group": "Platform",
                 "pages": [
                   "en/platform/accounts",
@@ -442,7 +481,22 @@
           {
             "tab": "API Reference",
             "icon": "code",
-            "openapi": "/api-reference/openapi.json"
+            "groups": [
+              {
+                "group": "Diga API",
+                "openapi": {
+                  "source": "/api-reference/openapi.json",
+                  "directory": "api-reference"
+                }
+              },
+              {
+                "group": "Diga Invoicing API",
+                "openapi": {
+                  "source": "/api-reference/invoicing-openapi.json",
+                  "directory": "api-reference/invoicing"
+                }
+              }
+            ]
           },
           {
             "tab": "Changelog",

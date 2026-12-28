@@ -1,0 +1,334 @@
+---
+title: "Ciclo de vida, series e impuestos"
+description: "Consulta el saldo compartido de una factura y sus rectificativas, registra cobros y trabaja con series, proformas, tipos de factura e impuestos."
+---
+
+## Estados de una factura
+
+| Estado | Qué puedes hacer |
+|---|---|
+| `draft` (borrador) | Editarla, borrarla o emitirla. No tiene número, QR ni registro VeriFactu. |
+| `issued` (emitida) | Descargarla, cobrarla, rectificarla o anularla. Su contenido ya no cambia. |
+| `voided` (anulada) | Consultarla. Conserva su número, que no se reutiliza. |
+
+Al emitir ocurren tres cosas a la vez: se asigna el número siguiente de la serie, se fija la fecha de expedición y se crea el registro VeriFactu. Si algo falla, no ocurre ninguna.
+
+### ¿Rectificar o anular?
+
+| Situación | Qué hacer |
+|---|---|
+| Importe, impuesto o datos del cliente incorrectos | Factura rectificativa |
+| Devolución, descuento posterior o impago con derecho a modificar la base | Factura rectificativa |
+| La factura no debería existir, porque la venta nunca ocurrió | Anular con `POST /v1/invoicing/invoices/{id}/void` y un `void_reason` |
+
+La anulación devuelve `409 INVOICE_NOT_VOIDABLE` si la factura tiene cobros vigentes, otra factura emitida la rectifica o sustituye, una sustitución ya la incluye o al anularla quedaría un exceso de cobros en la venta. Revisa la última rectificativa y los cobros de cada documento antes de continuar.
+
+## Cuánto puedes registrar
+
+Consulta `GET /v1/invoicing/invoices/{invoice_id}` o las filas de `GET /v1/invoicing/invoices` con `invoicing.view`.
+
+- `amount_due - paid_total` es el saldo de **este documento**. Tanto `paid_total` (cobros netos) como `payment_status` describen solo ese documento.
+- `family_outstanding` es el saldo de **la venta** tras aplicar las rectificativas emitidas y los cobros de la original y de sus rectificativas. Nunca es negativo. Cada factura de la familia muestra el mismo saldo, así que cuéntalo una sola vez.
+- `"0.00"` indica que no queda nada pendiente. `null` indica que no hay un saldo que puedas cobrar en ese documento, como en un borrador, una factura anulada, una `F2` canjeada o la previsualización de una factura nueva. Si el campo falta o tiene un formato inválido, desconoces el saldo. **No registres cobros si `family_outstanding` falta, es nulo o es inválido.** Vuelve a consultar la factura. Nunca uses el saldo del documento como sustituto.
+
+Usa `GET /v1/invoicing/invoices?overdue=true` para buscar ventas vencidas. El filtro devuelve la factura original una sola vez si su `due_date` es anterior a hoy y el saldo compartido es positivo. Excluye las facturas sin vencimiento y las que vencen hoy.
+
+En una factura emitida que admite cobros, el máximo registrable es el **menor** de `amount_due - paid_total` y `family_outstanding`. Comprueba que los tres importes sean cadenas decimales finitas y usa aritmética decimal. Si alguno de los saldos es cero o negativo, no registres un cobro. Envía un `amount` positivo con un máximo de dos decimales, como `"28.90"`. Rechaza cadenas vacías, `"NaN"` e importes mal formados sin redondearlos ni estimarlos.
+
+Por ejemplo, registraste 80,00 € en una factura de 121,00 €. Una rectificativa por sustitución reduce la venta a 108,90 €. En la original siguen pendientes 41,00 € si miras solo ese documento y la rectificativa aún no tiene cobros propios. Ambas muestran `family_outstanding: "28.90"`. Puedes registrar **28,90 € en total** entre las dos.
+
+Con `invoicing.collect` puedes registrar un cobro con `POST /v1/invoicing/invoices/{invoice_id}/payments` o revertir un cobro completo con `POST /v1/invoicing/payments/{payment_id}/reverse` (envía `{}` para usar la fecha de hoy). Ambas operaciones devuelven un movimiento. **Vuelve a consultar la factura después de cada cobro o reversión** y actualiza las filas relacionadas. Si se ha registrado otro cobro, `409 PAYMENT_EXCEEDS_DUE` indica que debes recalcular el límite.
+
+## Series y numeración
+
+- Los números son correlativos y sin huecos dentro de cada serie.
+- Un borrador no reserva número: borrarlo no deja hueco.
+- La fecha de expedición es siempre la de hoy. Si la operación ocurrió antes, indícalo en `operation_date`.
+- Cada serie tiene un `purpose`: `standard` (`F1` y `F3`), `simplified` (`F2`), `corrective` (`R1` a `R5`) o `proforma`.
+- `number_format` necesita `{n}` una vez, o `{n:04}` para rellenar con ceros. También debe incluir `{year}` o `{yy}`, salvo que envíes `yearly_reset: false`.
+- En facturas y proformas, tanto la plantilla como el número completo tienen un límite de **60 caracteres** cada uno. Reserva **19 dígitos** para el contador. Quedan hasta 41 caracteres para el código y el año expandidos, los separadores y el resto del texto. El relleno de `{n:04}` fija un ancho mínimo. Si el formato no cabe, recibes `422 VALIDATION_ERROR`.
+- Si se agota el contador o el número siguiente ya no cabe en una serie antigua, la previsualización y la emisión devuelven `409 SERIES_EXHAUSTED`. El contador no avanza. Crea una serie nueva para el mismo uso, selecciónala en el borrador con `series_id` y vuelve a previsualizar.
+- Elige un código de serie único. Si dos formatos de factura o dos de proforma pueden generar el mismo número, recibes `409 DUPLICATE_RESOURCE`, incluso con series archivadas. Incluye `{code}` y un separador para distinguirlas.
+- Si no envías `series_id`, Diga usa la serie por defecto para ese uso.
+
+<Info>
+Emite la factura en el momento de la operación. Si tu cliente es empresario o profesional, tienes hasta el día 15 del mes siguiente al devengo del impuesto (art. 11 del RD 1619/2012).
+</Info>
+
+## Proformas
+
+Una proforma es una propuesta: no es una factura, no usa tu numeración de facturas y no genera registro VeriFactu. Emítela con `POST /v1/invoicing/proformas/{id}/issue` y envíala. Cuando el cliente acepte, conviértela con una sola llamada:
+
+```bash
+curl -fsS -X POST "https://api.diga.io/v1/invoicing/proformas/$PROFORMA_ID/convert" \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: proforma-1042-convert" \
+  -d '{ "invoice_type": "F1", "issue": false }'
+```
+
+Con `issue: false`, el valor por defecto, recibes una factura en borrador para revisarla. La conversión requiere `invoicing.create`. Con `issue: true`, la factura se emite en el momento y también necesitas `invoicing.issue`, incluso en los reintentos.
+
+## Tipos de factura
+
+| Tipo | Cuándo se usa | ¿Identifica al cliente? |
+|---|---|---|
+| `F1` | Factura completa. Es la habitual. | Sí |
+| `F2` | Factura simplificada, el antiguo tique | No |
+| `F3` | Factura completa que sustituye a simplificadas ya emitidas | Sí |
+| `R1` | Rectificativa por error fundado en derecho o por el art. 80 Uno, Dos y Seis de la Ley del IVA | Sí |
+| `R2` | Rectificativa por concurso de acreedores (art. 80 Tres) | Sí |
+| `R3` | Rectificativa por créditos incobrables (art. 80 Cuatro) | Sí |
+| `R4` | Rectificativa por el resto de causas | Sí |
+| `R5` | Rectificativa de una factura simplificada | No |
+
+### Límite de las facturas simplificadas
+
+El límite general es de **400 €, IVA incluido**. Sube a **3.000 €, IVA incluido**, solo para las actividades del art. 4.2 del RD 1619/2012:
+
+<Accordion title="Actividades con límite de 3.000 €">
+- Ventas al por menor
+- Servicios de ambulancia
+- Ventas o servicios a domicilio del consumidor
+- Transporte de personas y sus equipajes
+- Hostelería y restauración
+- Salas de baile y discotecas
+- Servicios telefónicos en cabinas o con tarjetas sin identificación del portador
+- Peluquerías e institutos de belleza
+- Uso de instalaciones deportivas
+- Revelado de fotografías y estudios fotográficos
+- Aparcamiento de vehículos
+- Alquiler de películas
+- Tintorería y lavandería
+- Autopistas de peaje
+</Accordion>
+
+Para usar el límite de 3.000 €, envía `simplified_limit: 3000` y tu actividad en `simplified_activity` en el [perfil fiscal](/es/facturacion-electronica/quickstart#prepara-el-emisor).
+
+Algunas operaciones no admiten factura simplificada en ningún caso, como las entregas intracomunitarias exentas (art. 4.4).
+
+### Cambiar una simplificada por una completa
+
+Si un cliente te pide factura completa después de recibir un tique, llama a `POST /v1/invoicing/invoices/exchange` con las simplificadas en `invoice_ids` y el cliente en `customer_id` o `recipient`. La `F3` se emite en el momento. No es una rectificativa ni anula nada: la venta se declara una sola vez.
+
+Solo puedes canjear facturas `F2` emitidas sin rectificativas ni canjes vigentes. Si alguna tiene cobros vigentes, aunque sean parciales, recibes `409 INVOICE_HAS_PAYMENTS`. Revierte esos cobros antes del canje. Una vez emitida la `F3`, registra en ella los cobros. No se trasladan automáticamente. Si intentas registrar un cobro en una `F2` canjeada, recibes `409 INVOICE_ALREADY_REPLACED`.
+
+### Rectificar una factura
+
+Antes de emitir una rectificativa (`R1` a `R5`), necesitas una serie activa con `purpose: "corrective"`. Si no la tienes, créala con `POST /v1/invoicing/series`: la serie `standard` no sirve, y al emitir recibes `409 SERIES_MISSING`.
+
+Llama a `POST /v1/invoicing/invoices/{id}/correct` sobre la factura original y elige el método en `rectification_method`:
+
+- **`S`, por sustitución**: la rectificativa contiene los importes correctos completos.
+- **`I`, por diferencias**: contiene solo la diferencia, positiva o negativa.
+
+Por ejemplo, facturaste 1.000,00 € más IVA y después aplicas un descuento de 100,00 €:
+
+| Método | Base | IVA (21 %) | Total factura |
+|---|---|---|---|
+| `S` | 900,00 € | 189,00 € | 1.089,00 € |
+| `I` | −100,00 € | −21,00 € | −121,00 € |
+
+Este es el cuerpo para el método `I`:
+
+```json
+{
+  "invoice_type": "R1",
+  "rectification_method": "I",
+  "correction_reason": "Descuento acordado después de facturar",
+  "lines": [
+    {
+      "description": "Descuento sobre la factura F-2026-0001",
+      "quantity": "-1",
+      "unit_price": "100.00",
+      "tax_type": "iva",
+      "tax_rate": "21"
+    }
+  ]
+}
+```
+
+- Recibes un **borrador**: revísalo y emítelo como cualquier otra factura, o envía `issue: true` para emitirlo en el momento.
+- Si no envías `lines`, Diga copia las originales: iguales con `S` y con el signo contrario con `I`.
+- Una `F2` o `R5` se rectifica con `R5`. Las demás, con `R1` a `R4`.
+
+Una sustitución reemplaza los importes vigentes de la factura que rectifica y de las rectificaciones que dependen de ella. Los cobros registrados siguen contando. Rectifica la sustituta vigente para evitar `409 INVOICE_ALREADY_REPLACED`. Si emitir una rectificativa dejaría el importe a pagar por debajo de lo ya cobrado, recibes `409 PAYMENT_EXCEEDS_DUE`. Revisa y revierte antes los cobros afectados.
+
+<Note>
+Dispones de cuatro años para rectificar desde el devengo del impuesto o desde que se produjo la causa (art. 15 del RD 1619/2012). Si dudas entre `R1` y `R4`, consulta a tu asesoría.
+</Note>
+
+## Impuestos
+
+El impuesto se indica en cada línea, con `tax_type` y `tax_rate`:
+
+| Impuesto | `tax_type` | Dónde se aplica | Tipos |
+|---|---|---|---|
+| IVA | `iva` | Península y Baleares | 21, 10, 4 y 0 |
+| IGIC | `igic` | Canarias | 0; 3; 5; 7; 9,5; 15 y 20 |
+| IPSI | `ipsi` | Ceuta y Melilla | De 0,5 a 10, según la ordenanza de cada ciudad. Envíalo siempre. |
+
+Si no indicas el impuesto, Diga usa el `default_tax` de tu perfil fiscal, con el 21 % en IVA y el 7 % en IGIC. `GET /v1/invoicing/tax-catalog` devuelve todos los tipos, regímenes y clases de operación válidos.
+
+### Operaciones sin impuesto repercutido
+
+Si no cobras impuesto en una línea, tienes que indicar el motivo en `operation_class`. No envíes `tax_rate`, o envía `"0"`:
+
+| Caso | Qué enviar |
+|---|---|
+| Inversión del sujeto pasivo: el impuesto lo liquida tu cliente | `operation_class: "S2"` |
+| No sujeta (arts. 7 y 14 de la Ley del IVA, y otros) | `operation_class: "N1"` |
+| No sujeta por reglas de localización, como un servicio a una empresa de otro país | `operation_class: "N2"` |
+| Exportación | `operation_class: "E2"` y `regime_key: "02"` |
+| Entrega intracomunitaria exenta | `operation_class: "E5"`. El cliente necesita `tax_id_type: "02"` y su NIF-IVA |
+
+Diga imprime el texto legal habitual de cada caso. Para usar el tuyo, envía `exemption_text`; con `S2` debe contener «inversión del sujeto pasivo».
+
+Las facturas `F2` y `R5` no admiten `S2`.
+
+### Ventas a consumidores de la UE (OSS)
+
+Si vendes a consumidores de otros países de la UE y declaras ese IVA por ventanilla única (OSS o IOSS), envía `regime_key: "17"` y `operation_class: "N2"`. En estas ventas se aplica el IVA del país del consumidor, no el español, y Diga no lo calcula.
+
+### Causas de exención
+
+El mismo código significa cosas distintas en IVA y en IGIC. `E7` y `E8` **solo existen en IGIC**.
+
+| Código | IVA (Ley 37/1992) | IGIC |
+|---|---|---|
+| `E1` | Art. 20: sanidad, educación, seguros y otras | Exenciones interiores (capítulo I del DLeg. 1/2025) |
+| `E2` | Art. 21: exportaciones | Art. 11 de la Ley 20/1991 |
+| `E3` | Art. 22: operaciones asimiladas a exportaciones | Art. 12 de la Ley 20/1991 |
+| `E4` | Arts. 23 y 24: zonas francas y regímenes aduaneros | Art. 13 de la Ley 20/1991 |
+| `E5` | Art. 25: entregas intracomunitarias | Art. 25 de la Ley 19/1994 |
+| `E6` | Otras causas | Art. 47 de la Ley 19/1994 |
+| `E7` | No existe | Art. 90 del DLeg. 1/2025 |
+| `E8` | No existe | Otras exenciones de la Ley 20/1991 |
+
+### Recargo de equivalencia
+
+En un borrador de factura directa o proforma, `equivalence_surcharge: true` en el cliente aplica el recargo habitual a las líneas de `iva` que lo admiten con `operation_class: "S1"`.
+
+| IVA | Recargo |
+|---|---|
+| 21 % | 5,2 % |
+| 10 % | 1,4 % |
+| 4 % | 0,5 % |
+
+<Warning>
+Las ventas con recargo van en una **factura separada**. No las mezcles con líneas sin recargo (art. 16.4 del RD 1619/2012).
+</Warning>
+
+Cada línea guardada tiene su propio `surcharge_explicit`. El porcentaje por sí solo no indica cómo se eligió.
+
+| Valor | Significado | Qué enviar |
+|---|---|---|
+| `true` | Recargo manual | Incluye un `surcharge_rate` válido aunque coincida con el habitual. Si lo omites, recibes `422 VALIDATION_ERROR`. |
+| `false` | Recargo automático | Omite `surcharge_rate` para recalcular. Si lo envías, debe coincidir con el valor aplicable o recibes `422 VALIDATION_ERROR`. |
+| `null` | Origen desconocido en una línea antigua | Trátalo como desconocido. Una actualización inequívoca puede conservarlo. |
+
+En una línea nueva, si omites la marca o envías `null`, Diga deduce el origen. Si envías el porcentaje, se considera manual. Si lo omites, se usa el valor aplicable por defecto. Al cambiar de cliente en un borrador directo sin enviar `lines`, se aplican los valores del nuevo cliente incluso a las líneas con recargo manual.
+
+#### Actualizar un borrador
+
+`PATCH /v1/invoicing/invoices/{invoice_id}` y `PATCH /v1/invoicing/proformas/{proforma_id}` requieren `invoicing.update`. Enviar `lines` reemplaza **todas las líneas**. Envía solo campos de entrada. Si reenvías un porcentaje guardado sin marca, Diga conserva el origen cuando identifica la línea de forma inequívoca por producto, descripción y datos fiscales, aunque cambie el orden.
+
+Si el porcentaje puede proceder de una línea automática o de origen desconocido y la coincidencia es ambigua, recibes `422 VALIDATION_ERROR`. Por ejemplo, dos líneas idénticas pueden tener el mismo porcentaje y distinto origen. Elige `true` con el porcentaje deseado o `false` sin porcentaje para cada línea afectada.
+
+#### Calcular una rectificativa
+
+Con `POST /v1/invoicing/invoices/{invoice_id}/correct`, tanto las diferencias (`I`) como las sustituciones (`S`) usan el historial de recargos de la operación original, incluido un tipo especial o la ausencia de recargo. La configuración actual del cliente no lo sustituye. Si coinciden varios tipos históricos y no se puede identificar el artículo, indica el porcentaje correcto de forma explícita.
+
+Un cálculo independiente con `POST /v1/invoicing/invoices/calculate` para `R1` a `R5` no tiene una factura original vinculada. Envía cada porcentaje histórico que corresponda aunque indiques `customer_id`. Omitir el porcentaje aquí significa que no hay recargo.
+
+Mezclar artículos con y sin recargo devuelve `422 TAX_RULE_VIOLATION` en `lines`. No deduzcas el recargo solo por el IVA. Dos artículos al 21 % pueden tener recargos distintos. Al reponer un artículo eliminado, comprueba la línea original y envía su porcentaje con `surcharge_explicit: true` si llevaba recargo. Revisa el desglose guardado antes de emitir.
+
+Por ejemplo, una base de 100,00 € al 21 % con un recargo histórico del 1,75 % da `total: "122.75"`.
+
+```json
+{
+  "invoice_type": "R1",
+  "lines": [{
+    "description": "Artículo original",
+    "quantity": "1",
+    "unit_price": "100.00",
+    "tax_type": "iva",
+    "tax_rate": "21",
+    "surcharge_explicit": true,
+    "surcharge_rate": "1.75"
+  }]
+}
+```
+
+#### Resolver un conflicto de versión
+
+Una `lock_version` desactualizada puede causar `409 VERSION_CONFLICT`. Al previsualizar o emitir una factura directa o proforma, Diga también comprueba los recargos automáticos y de origen desconocido con la configuración actual del cliente. Aunque `prices_include_tax` mantenga el total, pueden cambiar la base y el desglose de impuestos.
+
+1. Vuelve a consultar el borrador y el cliente. Revisa los cambios respecto a la última versión.
+2. Guarda todas las líneas corregidas con `PATCH` y la última `lock_version`. En las automáticas, omite el `surcharge_rate` anterior y envía `surcharge_explicit: false`.
+3. Previsualiza la emisión con `?dry_run=true` y la versión guardada. Enseña de nuevo la base, los impuestos, el recargo y los totales. **Pide una nueva confirmación** antes de emitir con la **misma** `lock_version` y el mismo `expected_total` de esa previsualización.
+
+### Retención de IRPF
+
+Si eres profesional y tu cliente debe retenerte, indica el porcentaje en `irpf_rate`, en la factura y no en la línea. Se aplica a todas las líneas, salvo los suplidos y las que lleven `irpf_applies: false`. La retención reduce lo que te pagan, pero **no cambia el total de la factura**.
+
+### Suplidos
+
+Un suplido es un gasto que pagas en nombre y por cuenta de tu cliente, como una tasa. Márcalo con `line_kind: "disbursement"` y sin impuesto: queda fuera de la base imponible.
+
+No puedes emitir una factura que solo contenga suplidos. Si el gasto está a tu nombre, no es un suplido: factúralo como una línea normal con su impuesto.
+
+## Total factura y total a pagar
+
+Con IRPF o suplidos, la factura muestra dos totales:
+
+- **Total factura** (`total`): base más impuestos y recargo. Es el importe del QR y del registro de la AEAT, y el que envías en `expected_total`.
+- **Total a pagar** (`amount_due`): lo que tu cliente tiene que transferirte.
+
+Por ejemplo, 1.000,00 € de honorarios con un 15 % de IRPF y una tasa de 45,00 € que pagaste por cuenta del cliente:
+
+| Concepto | Importe |
+|---|---|
+| Base imponible | 1.000,00 € |
+| IVA (21 %) | 210,00 € |
+| **Total factura** | **1.210,00 €** |
+| Retención de IRPF (15 %) | −150,00 € |
+| Suplidos | 45,00 € |
+| **Total a pagar** | **1.105,00 €** |
+
+```json
+{
+  "irpf_rate": "15",
+  "lines": [
+    {
+      "description": "Honorarios de enero",
+      "quantity": "10",
+      "unit_price": "100.00",
+      "tax_type": "iva",
+      "tax_rate": "21"
+    },
+    {
+      "description": "Tasa registral pagada por cuenta del cliente",
+      "quantity": "1",
+      "unit_price": "45.00",
+      "line_kind": "disbursement"
+    }
+  ]
+}
+```
+
+## Importes y redondeo
+
+- Los importes son textos decimales exactos: `"121.00"`, no `121.0`.
+- Diga suma las líneas que comparten impuesto, tipo y régimen, y **redondea una vez por grupo**, no por línea.
+- Una factura admite un máximo de **12 grupos** de impuestos, el límite de un registro de la AEAT.
+
+Si calculas los totales por tu cuenta, el redondeo es la causa más habitual de diferencias. Con tres líneas de 10,01 € al 21 %:
+
+| Método | IVA |
+|---|---|
+| Por línea: 3 × 2,10 € | 6,30 € |
+| **Por grupo: 30,03 € × 21 %** | **6,31 €** |
+
+Usa `POST /v1/invoicing/invoices/calculate` para estimar los importes. Previsualiza la emisión o rectificación real antes de confirmar.

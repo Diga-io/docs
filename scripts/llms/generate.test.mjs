@@ -3,7 +3,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { ROOT, SITE, generate, listPages, parseFrontmatter } from "./generate.mjs"
+import { ROOT, SITE, generate, listPages, listSpecs, parseFrontmatter } from "./generate.mjs"
 
 const llms = readFileSync(join(ROOT, "llms.txt"), "utf8")
 const docs = JSON.parse(readFileSync(join(ROOT, "docs.json"), "utf8"))
@@ -49,4 +49,17 @@ test("a group's own pages are listed before its subgroups", () => {
     const subgroup = llms.indexOf("###### Caminos Conversacionales")
     assert.ok(page > 0 && subgroup > 0)
     assert.ok(page < subgroup)
+})
+
+test("links every OpenAPI spec in docs.json and lists no endpoint groups as docs", () => {
+    const specs = listSpecs(docs)
+    assert.deepEqual(specs, ["/api-reference/openapi.json", "/api-reference/invoicing-openapi.json"])
+    for (const spec of specs) assert.ok(llms.includes(`(${SITE}${spec})`), spec)
+    assert.doesNotMatch(llms, /^### API reference$/im)
+})
+
+test("listSpecs finds specs on tabs and nested groups", () => {
+    const nested = { group: "B", pages: [{ group: "C", openapi: { source: "c.json", directory: "c" } }] }
+    const tabs = [{ tab: "A", openapi: "/a.json" }, { tab: "B", groups: [nested] }]
+    assert.deepEqual(listSpecs({ navigation: { languages: [{ language: "en", tabs }] } }), ["/a.json", "/c.json"])
 })

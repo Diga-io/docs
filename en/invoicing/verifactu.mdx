@@ -1,0 +1,170 @@
+---
+title: "VeriFactu and fiscal representation"
+description: "How Diga registers each invoice with the AEAT, how to sign the representation and how to resolve a rejected record."
+---
+
+VeriFactu is the mode in which your invoicing system sends the Spanish tax agency (AEAT) a record of every invoice you issue. It is governed by [Royal Decree 1007/2023](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840) and [Order HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138) (both in Spanish).
+
+Diga sends the records for you with its own system. **You never upload a digital certificate**: you only sign an authorisation.
+
+## What happens when you issue
+
+<Steps>
+  <Step title="The record is created">
+    Diga creates a registration record (*alta*) in the same operation that assigns the number. Each record includes a SHA-256 fingerprint that chains it to the previous one, so any tampering can be detected.
+  </Step>
+  <Step title="The PDF becomes available">
+    The PDF only depends on the record existing. **If the AEAT is down, you can keep issuing and delivering invoices.**
+  </Step>
+  <Step title="It is sent to the AEAT">
+    Diga batches the records and respects the waiting time the AEAT sets in each response (`TiempoEsperaEnvio`). That is why the result can take a little while.
+  </Step>
+  <Step title="The result arrives">
+    You see it in the invoice's `compliance_status` and receive it as an [event](/en/invoicing/webhooks-and-agents#event-catalogue), such as `verifactu.record_accepted`.
+  </Step>
+</Steps>
+
+In `test` you go through the same steps, but a simulator answers: nothing is sent to the AEAT.
+
+If there is a network or AEAT incident, Diga keeps the records in order and retries at least every hour. You do not have to do anything.
+
+When you void an invoice, Diga adds a cancellation record (*anulación*) to the chain. The original record is not deleted.
+
+## What appears on the PDF
+
+- A 35 mm QR code with error correction level M (ISO/IEC 18004).
+- The text «QR tributario:» above the code.
+- The legend «VERI*FACTU» below it.
+
+Your customer can scan the QR code to check the invoice on the AEAT website. If you design your own document, do not crop or shrink the code.
+
+## Fiscal representation
+
+For Diga to send records on your behalf, the AEAT requires a representation document with an official text that cannot be modified ([Resolution of 18 December 2024](https://www.boe.es/buscar/doc.php?id=BOE-A-2024-27600), in Spanish). It only authorises sending invoicing records: it does not let Diga file your taxes or receive notifications.
+
+| Mode | When to choose it | Who signs |
+|---|---|---|
+| `direct` | You authorise Diga directly | You |
+| `adviser` | Your tax adviser represents you before the AEAT | You authorise your adviser, and they authorise Diga |
+
+<Steps>
+  <Step title="Generate the document">
+    Diga fills it in with the details of your fiscal profile.
+  </Step>
+  <Step title="Sign it">
+    Sign in the dashboard, with two-step verification turned on, or download the PDF and upload a signed copy. Diga reviews the uploaded copy before accepting it.
+  </Step>
+  <Step title="Activate live">
+    Do it in the dashboard. The MCP server has no tool to sign the representation or to activate `live`.
+
+    <Warning>
+    **Do not give the `invoicing.fiscal` permission to agents or automations.** Signing in Diga always needs a person with two-step verification: an API key gets `403 PERSON_SESSION_REQUIRED`. Activating does not. Once the representation is active, a `live` API key with `invoicing.fiscal` can call `POST /v1/invoicing/verifactu/activate`. Unrestricted keys have every permission, including this one, so give agents a restricted key.
+    </Warning>
+  </Step>
+</Steps>
+
+<AccordionGroup>
+  <Accordion title="Which signatures the AEAT accepts if you upload the PDF">
+    - **Handwritten signature**: attach a copy of the signer's DNI (Spanish ID card). For a company, the document must also carry its stamp.
+    - **Electronic signature**: with a qualified certificate, or an advanced signature that meets art. 26 of the eIDAS Regulation.
+
+    Accepting terms of use does not count as signing the representation.
+  </Accordion>
+  <Accordion title="How long activating live commits you for">
+    By activating `live` you commit to using VeriFactu until 31 December. The exact date is in `committed_until`.
+  </Accordion>
+  <Accordion title="Who cannot activate live">
+    Taxpayers under foral tax rules (the Basque Country, with TicketBAI, and Navarre) and taxpayers in the SII.
+  </Accordion>
+</AccordionGroup>
+
+## Resolve a record with errors
+
+Get the records of the invoice:
+
+```bash
+curl -fsS "https://api.diga.io/v1/invoicing/verifactu/records?invoice_id=$INVOICE_ID" \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test"
+```
+
+The records are in `data`. These are the fields you need to resolve one:
+
+```json
+{
+  "id": "5d1f0a3e-2c7b-4f6a-9e55-0b8a7c1d2e3f",
+  "kind": "alta",
+  "state": "rejected",
+  "error_code": "1110",
+  "error_message": "El NIF no está identificado en el censo de la AEAT.",
+  "error_cause": {
+    "en": "A tax id of the invoice is not in the census of AEAT.",
+    "es": "Un NIF de la factura no está identificado en el censo de la AEAT."
+  },
+  "allowed_actions": ["correct_record", "issue_corrective", "void", "resubmit"]
+}
+```
+
+`error_message` is the text of the AEAT and `error_cause` is the explanation from Diga, which is `null` for codes it does not know.
+
+| `state` | What it means |
+|---|---|
+| `pending`, `submitting` | There is no answer from the AEAT yet. |
+| `accepted` | The AEAT has accepted the record. |
+| `accepted_with_errors` | The AEAT has stored it, but **you have to correct it**. |
+| `rejected` | The AEAT has not stored it. You have to resolve it. |
+
+<Warning>
+A record rejected by the AEAT does not delete the invoice. It is still issued, with its number. Do not create another one to replace it: follow `allowed_actions`.
+</Warning>
+
+### Which action to choose
+
+`allowed_actions` only contains the actions that are valid for that record at that moment:
+
+| Action | When to use it | Also send |
+|---|---|---|
+| `correct_record` | The invoice is right, but the record that was sent is not. | `overrides`, with what changes in the record |
+| `resubmit` | The data is right and the cause of the rejection is gone. | Nothing else |
+| `issue_corrective` | The invoice contains a mistake. Issue a corrective invoice. | `reason` |
+| `void` | The invoice should not have been issued. | `reason` |
+
+Preview the action on the record. After confirmation, remove `?dry_run=true` to apply it.
+
+```bash
+curl -fsS -X POST "https://api.diga.io/v1/invoicing/verifactu/records/$RECORD_ID/resolve?dry_run=true" \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: order-1042-resolve" \
+  -d '{
+    "action": "issue_corrective",
+    "reason": "Wrong customer NIF"
+  }'
+```
+
+You need `invoicing.fiscal` and, for `issue_corrective` and `void`, also `invoicing.issue`. Diga checks these permissions even on retries. The quickstart key cannot resolve records. `issue_corrective` creates a **draft**: put the right details in it and issue it. The case is closed when the AEAT accepts the record of that corrective invoice.
+
+The most common AEAT codes are in [Rules and errors](/en/invoicing/rules-and-errors#aeat-codes).
+
+### Avoid NIF rejections
+
+Many rejections come from a NIF that is not in the census. Check it before you issue:
+
+```bash
+curl -fsS -X POST https://api.diga.io/v1/invoicing/nif/validate \
+  -H "Authorization: Bearer $DIGA_API_KEY" \
+  -H "Diga-Invoicing-Environment: test" \
+  -H "Content-Type: application/json" \
+  -d '{ "tax_id": "B87654323", "name": "Cliente Ejemplo SL" }'
+```
+
+In `live`, the check runs against the AEAT census (`VNifV2` service), and `result` is `identified` if the NIF and name are right. In `test` it only checks the format: `valid_format` does not mean that the NIF exists.
+
+If the AEAT is slow, you get a `202` with `status: "pending"`. Get the result later with `GET /v1/invoicing/nif/checks/{id}`.
+
+For individuals, write the first name and surnames exactly as they appear in the census.
+
+## Legal documentation
+
+As the producer of the system, Diga publishes its [producer declaration](/en/invoicing/producer-declaration), required by art. 13 of Royal Decree 1007/2023.
