@@ -129,10 +129,10 @@ A record rejected by the AEAT does not delete the invoice. It is still issued, w
 | `issue_corrective` | The invoice contains a mistake. Issue a corrective invoice. | `reason` |
 | `void` | The invoice should not have been issued. | `reason` |
 
-Send the action to the record, not to the invoice. Add `?dry_run=true` to preview it:
+Preview the action on the record. After confirmation, remove `?dry_run=true` to apply it.
 
 ```bash
-curl -fsS -X POST "https://api.diga.io/v1/invoicing/verifactu/records/$RECORD_ID/resolve" \
+curl -fsS -X POST "https://api.diga.io/v1/invoicing/verifactu/records/$RECORD_ID/resolve?dry_run=true" \
   -H "Authorization: Bearer $DIGA_API_KEY" \
   -H "Diga-Invoicing-Environment: test" \
   -H "Content-Type: application/json" \
@@ -143,7 +143,7 @@ curl -fsS -X POST "https://api.diga.io/v1/invoicing/verifactu/records/$RECORD_ID
   }'
 ```
 
-This needs the `invoicing.fiscal` permission, and also `invoicing.issue` for `issue_corrective` and `void`. `issue_corrective` creates a **draft**: put the right details in it and issue it. The case is closed when the AEAT accepts the record of that corrective invoice.
+You need `invoicing.fiscal` and, for `issue_corrective` and `void`, also `invoicing.issue`. Diga checks these permissions even on retries. The quickstart key cannot resolve records. `issue_corrective` creates a **draft**: put the right details in it and issue it. The case is closed when the AEAT accepts the record of that corrective invoice.
 
 The most common AEAT codes are in [Rules and errors](/en/invoicing/rules-and-errors#aeat-codes).
 

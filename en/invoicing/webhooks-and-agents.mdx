@@ -5,16 +5,20 @@ description: "Retry without duplicating invoices, verify signed events and use t
 
 ## Retry without duplicates
 
-Send an `Idempotency-Key` on every write, with a unique value for each operation. Ideally, derive it from your own identifier, such as `order-1042-issue`.
+On writes that support it, we recommend a unique `Idempotency-Key` per operation, such as `order-1042-issue`. The header is optional. Diga reserves the key within a project and environment and stores successful responses for 24 hours.
+
+To retrieve a response, repeat the same method, path, query string and body with the **same authorized actor**. Use the same user profile and, if you used an API key, that exact API key. Another key from the same profile counts as a different actor. Permissions are checked again before replay, including `invoicing.issue` when converting and issuing a proforma or resolving a VeriFactu record with `issue_corrective` or `void`.
 
 | Situation | Response |
 |---|---|
-| Same key and same request, within 24 hours | The original response, with the header `Idempotent-Replayed: true` |
-| Same key and a different request | `409 IDEMPOTENCY_KEY_REUSED`. Nothing is executed. |
+| Same actor, key and request within 24 hours | The original response, with the header `Idempotent-Replayed: true` |
+| Same key with a different request or actor | `409 IDEMPOTENCY_KEY_REUSED`. Nothing is executed. |
 | Same key while the first request is still running | `409 IDEMPOTENCY_REQUEST_IN_PROGRESS`. Repeat it in a few seconds. |
 | More than 24 hours later | The key has expired and the request counts as a new operation |
 
-Only successful responses are saved. If a request fails, fix it and send it again with the same key.
+If the operation fails validation, fix it and retry with the same key. A receipt saved before Diga started checking the actor can return `409 IDEMPOTENCY_KEY_REUSED` even for an identical request. Check the resource before trying a new key to avoid repeating a successful write.
+
+**Protect the response.** The webhook `secret` appears in the creation and rotation responses (`invoicing.configure`). The full public link `url` appears in the link creation response (`invoicing.collect`). A permitted replay within those 24 hours returns the original sensitive values too. Ordinary reads omit them. Store them securely and keep them out of logs.
 
 <Warning>
 If issuing an invoice times out, repeat the call with the **same** key. If more than 24 hours have passed, check the status of the invoice first.
@@ -22,7 +26,7 @@ If issuing an invoice times out, repeat the call with the **same** key. If more 
 
 ## Preview
 
-Add `?dry_run=true` to run every check without saving or sending anything. Use it to show the result to a person before they confirm it. Only these operations accept it:
+Add `?dry_run=true` to preview without saving or sending anything. The preview ignores `Idempotency-Key` and leaves it available for confirmation. These 12 REST operations support previews.
 
 | Resource | Operations |
 |---|---|
@@ -32,12 +36,12 @@ Add `?dry_run=true` to run every check without saving or sending anything. Use i
 | Fiscal profile and imports | Save the profile and apply an import |
 
 <Warning>
-Do not add `dry_run` to any other operation, such as creating a customer: it is not a preview there, and the data can be saved.
+An unsupported `dry_run=true` on a write (such as creating a customer or reversing a payment) or on `POST /v1/invoicing/nif/validate` returns `422 VALIDATION_ERROR` before any change or key reservation. A repeated `dry_run` parameter is also rejected on writes. `dry_run=false` allows a real write.
 </Warning>
 
 ## Webhooks
 
-Create an endpoint with `POST /v1/invoicing/webhook-endpoints`, a public HTTPS `url` and the list of `events`. The response includes the signing `secret`, which is shown only once. You can have up to 10 endpoints per project and environment.
+Create an endpoint with `POST /v1/invoicing/webhook-endpoints`, a public HTTPS `url` and the list of `events`. Store the signing `secret` from the creation response securely. You can have up to 10 endpoints per project and environment.
 
 Each delivery is a `POST` with these headers:
 
@@ -151,6 +155,8 @@ Call `POST /v1/invoicing/webhook-endpoints/{id}/rotate-secret`. For 24 hours, ea
 
 ### Event catalogue
 
+`invoice.paid` and `invoice.partially_paid` describe one document. Subscribe to `payment.created` and `payment.reversed` and fetch the invoice again to refresh [the shared balance](/en/invoicing/lifecycle-and-taxes#how-much-can-you-record). A sale can be fully paid even if neither document is individually paid.
+
 In `events`, send exact names, or `["*"]` to receive every event. **Family wildcards such as `invoice.*` are rejected with `422`.**
 
 | Event | When it is sent |
@@ -202,6 +208,14 @@ With an API key, the key already fixes the environment. If you sign in with OAut
 3. Review the rows with the `import_id`. To change the columns, send `mapping` as `{column: field}`, for example `{"CIF": "tax_id"}`, again with `prepare_only=true` and `dry_run=false`. It replaces the whole mapping, so include every column you want to keep.
 4. Apply it with only the `import_id` and `dry_run=false`. This cannot be undone.
 
+### Recover an import
+
+`POST /v1/invoicing/imports/{import_id}/commit` requires `invoicing.create` and `invoicing.update`. Keep the import ID. A `202` or an idempotent replay may still show `committing`. Check `GET /v1/invoicing/imports/{import_id}` with `invoicing.view` for the current status.
+
+- `committing` — If the job could not be queued, Diga retries automatically under the original actor. Replaying a saved response does not restart the job. Keep checking the same import.
+- `completed` — Check `error_count` and `GET /v1/invoicing/imports/{import_id}/rows`. Committing a completed import again does not apply the rows twice.
+- `failed` — Review the rows and correct the mapping if needed. Commit the same import with a new idempotency key for this new attempt.
+
 ### What you can ask for
 
 ```text
@@ -226,7 +240,7 @@ Rules for invoicing with Diga Invoicing:
 2. Before issuing, check issuing readiness and calculate the totals.
 3. Show customer, NIF, lines, taxes, invoice total and amount payable. Wait for the person to confirm.
 4. Issue with expected_total equal to the confirmed invoice total, and with an Idempotency-Key.
-5. If a call times out, repeat it with the same Idempotency-Key.
+5. After a timeout, retry unchanged within 24 hours with the same authorized actor and Idempotency-Key. Otherwise check the result first.
 6. Do not try to edit or delete an issued invoice. Propose a corrective invoice.
 7. When the AEAT rejects a record, only use one of the actions in allowed_actions.
 8. Never make up a NIF, tax rate or exemption cause. Ask.

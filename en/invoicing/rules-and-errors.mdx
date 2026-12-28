@@ -19,7 +19,7 @@ This page covers the most common codes, not all of them. The full request and re
 
 Some errors carry more detail:
 
-- `errors`: one entry for each rejected field, with `field`, `code` and `message`. You get it in `422` responses.
+- `errors`: one entry for each rejected field, with `field`, `code` and `message`. Some `422` responses, such as unsupported previews, omit this list.
 - `blockers`: everything that stops the project from issuing, with `code` and `message`. You get it with `409 ISSUING_BLOCKED`.
 
 ## HTTP codes
@@ -31,7 +31,7 @@ Some errors carry more detail:
 | `403` | The credential cannot do this | Look up `error_code` in the next table | No |
 | `404` | The resource does not exist in this project and environment | Check the ID, and that you are not mixing `test` and `live` | No |
 | `409` | It conflicts with the current state, such as editing an issued invoice | Get the resource and decide again | No, except `IDEMPOTENCY_REQUEST_IN_PROGRESS` |
-| `422` | The data breaks a validation (`VALIDATION_ERROR`) or a fiscal rule | Fix the fields in `errors` | No |
+| `422` | The data breaks a validation (`VALIDATION_ERROR`) or a fiscal rule | Check `message` and any field details in `errors` | No |
 | `429` | Too many requests (`RATE_LIMIT_EXCEEDED`) | Wait the seconds in the `Retry-After` header | Yes, with the same `Idempotency-Key` |
 | `500` | Unexpected error in Diga (`INTERNAL_SERVER_ERROR`) | Repeat; if it continues, contact support | Yes, with the same `Idempotency-Key` |
 | `503` | Diga is busy or unavailable for a moment, for example `SERIES_BUSY` or `DOCUMENT_BUSY` | Wait and repeat | Yes, with the same `Idempotency-Key` |
@@ -47,7 +47,7 @@ Some errors carry more detail:
 | `ENVIRONMENT_MISMATCH` | `409` | The `Diga-Invoicing-Environment` header does not match the environment of the key | Use the key of the right environment |
 | `ENVIRONMENT_REQUIRED` | `400` | A user session sent no `Diga-Invoicing-Environment` header | Send `test` or `live` |
 | `PROJECT_REQUIRED` | `400` | A user session did not say which project | Send `x-project-id` |
-| `IDEMPOTENCY_KEY_REUSED` | `409` | You already used that key with a different request | Use a new key, or repeat the original request unchanged |
+| `IDEMPOTENCY_KEY_REUSED` | `409` | The request or actor differs, or the receipt predates actor checks | [Check the original result](/en/invoicing/webhooks-and-agents#retry-without-duplicates) before using a new key |
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | `409` | The first request with that key has not finished | Wait a few seconds and repeat it with the same key |
 | `IDEMPOTENCY_KEY_INVALID` | `400` | The key is empty or longer than 255 characters | Send a key of 1 to 255 characters |
 
@@ -55,17 +55,21 @@ Some errors carry more detail:
 
 | `error_code` | HTTP | Cause | Fix |
 |---|---|---|---|
-| `ISSUING_BLOCKED` | `409` | Something is missing before you can issue | Fix the [`blockers`](#issuing-blockers) |
+| `ISSUING_BLOCKED` | `409` | Issuing or voiding is blocked | Fix the [`blockers`](#issuing-blockers) |
 | `TOTAL_MISMATCH` | `409` | `expected_total` is not the total of the invoice | Calculate again and confirm the new total |
 | `PDF_NOT_READY` | `409` | The PDF is still being created | Wait until `pdf_status` is `ready` |
-| `INVOICE_NOT_VOIDABLE` | `409` | It has payments, or another invoice corrects or replaces it | Reverse the payments, or correct the latest invoice |
-| `PAYMENT_EXCEEDS_DUE` | `409` | The payment is more than what is due | Check `amount_due` and `paid_total` |
+| `INVOICE_NOT_VOIDABLE` | `409` | Payments or later invoices prevent voiding, or it would leave the sale overpaid | Check the effective invoice and payments across the sale |
+| `INVOICE_HAS_PAYMENTS` | `409` | An `F2` still has payments at exchange | Reverse them before exchanging and record them on the `F3` |
+| `INVOICE_ALREADY_REPLACED` | `409` | A substitution covers the target, or the ticket was already exchanged or corrected | Check the replacement and its relations |
+| `PAYMENT_EXCEEDS_DUE` | `409` | A payment exceeds the document or sale balance, or issuing a correction would leave excess payments | Refresh `family_outstanding`, `amount_due` and `paid_total`. [Check both limits](/en/invoicing/lifecycle-and-taxes#how-much-can-you-record) and reconcile the payments |
+| `PAYMENT_ALREADY_REVERSED` | `409` | The payment was already reversed or the entry is a reversal | Check the payment history before recording anything else |
 | `DUPLICATE_RESOURCE` | `409` | There is already one like it, such as a series that would give the same numbers | Use the existing one or change the data |
 | `FISCAL_PROFILE_LOCKED` | `409` | The issuer's NIF cannot change after issuing | Use another project for another NIF |
 | `INVOICE_NOT_EDITABLE` | `409` | It is no longer a draft, and only drafts can change | [Correct or void it](/en/invoicing/lifecycle-and-taxes#correct-or-void) |
 | `VERSION_CONFLICT` | `409` | Someone changed the draft after you read it, so your `lock_version` is out of date | Get the draft again and repeat with the new `lock_version` |
 | `INVALID_STATUS_TRANSITION` | `409` | The current status does not allow this, such as recording a payment on a draft | Get the resource and check its `status` |
 | `RECORD_NOT_RESOLVABLE` | `409` | The VeriFactu record is already resolved, or does not allow that action | Get the record and use one of its `allowed_actions` |
+| `VALIDATION_ERROR` | `422` | Invalid input, including a repeated or unsupported preview flag on a write | Check [which operations support previews](/en/invoicing/webhooks-and-agents#preview) before confirming |
 | `RECIPIENT_REQUIRED` | `422` | An `F1`, `F3` or `R1` to `R4` has no customer, or the customer has no tax ID | Send `customer_id` and fill in the customer's `tax_id` |
 | `SIMPLIFIED_LIMIT_EXCEEDED` | `422` | The total of an `F2` is over its [limit](/en/invoicing/lifecycle-and-taxes#limit-for-simplified-invoices) | Issue a full invoice (`F1`) with an identified customer |
 | `TAX_RULE_VIOLATION` | `422` | The data breaks a fiscal rule, such as a rate that does not exist | Fix the fields in `errors`, using the [fiscal rules](#fiscal-rules) |

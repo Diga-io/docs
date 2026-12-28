@@ -11,14 +11,28 @@ Necesitas:
 
 - `curl` y [`jq`](https://jqlang.org).
 - Un proyecto de pruebas, y la facturación activada en la cuenta que crea la API key.
-- Una API key restringida de ese proyecto, vinculada a `test`, con los permisos `invoicing.view`, `invoicing.configure`, `invoicing.create`, `invoicing.issue` e `invoicing.collect`.
+- Una clave de proyecto restringida para `test`. Elige **una** de las siguientes opciones. Guarda la clave en un lugar seguro al copiarla. Después no se puede cambiar de entorno.
 
-Crea esa clave con la API. La clave de `PROJECT_API_KEY` ya debe tener `api_keys.create` y todos los permisos que concedes, como una clave sin restricciones creada por un administrador del proyecto:
+### Primera clave desde el panel
+
+1. Pide a un administrador del proyecto que abra **Ajustes de facturación electrónica → API keys → Nueva clave de facturación**. Necesita `invoicing.configure` para entrar en los ajustes, `api_keys.create` y los permisos que va a conceder.
+2. Elige **Pruebas** y **Gestión de documentos y pagos**. Esta clave restringida permite emitir facturas y registrar cobros. No puede crear claves ni cambiar la configuración de facturación.
+3. En **Pruebas**, completa **Datos fiscales** y crea una serie `standard` predeterminada en **Series**. Usa **Webhooks** para suscribirte a eventos. Los ejemplos de abajo muestran qué datos usar.
+4. Define estas variables y **omite la petición de creación de clave**. Comprueba el acceso y los bloqueos para emitir. Omite las peticiones de perfil fiscal, serie y webhook, que requieren `invoicing.configure`.
+
+```bash
+export DIGA_API_KEY="sk-..."
+export INVOICING="https://api.diga.io/v1/invoicing"
+```
+
+### Delegar con una clave de pruebas existente
+
+Usa esta opción para ejecutar todos los pasos por HTTP. `PROJECT_API_KEY` ya debe ser una clave de proyecto vinculada a `test` con `api_keys.create` y los cinco permisos de abajo. Una clave `live` o sin entorno de facturación recibe `403` aunque no tenga restricciones. Mantén la clave inicial fuera de la integración.
 
 ```bash
 export PROJECT_API_KEY="sk-..."
 
-export DIGA_API_KEY=$(curl -fsS -X POST "https://api.diga.io/v1/api_key/" \
+DIGA_API_KEY=$(curl -fsS -X POST "https://api.diga.io/v1/api_key/" \
   -H "Authorization: Bearer $PROJECT_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -32,19 +46,15 @@ export DIGA_API_KEY=$(curl -fsS -X POST "https://api.diga.io/v1/api_key/" \
       "invoicing.collect"
     ],
     "invoicing_environment": "test"
-  }' | jq -r .value)
+  }' | jq -er .value)
+export DIGA_API_KEY
+unset PROJECT_API_KEY
 
 export INVOICING="https://api.diga.io/v1/invoicing"
 ```
 
-La clave completa solo se devuelve una vez: guárdala en un lugar seguro. Su entorno no se puede cambiar después.
-
-<Note>
-El acceso **Gestión de documentos y pagos** del panel no incluye `invoicing.configure` ni `invoicing.fiscal`. Con esa clave, crear el perfil fiscal, la serie o el webhook responde `403 MISSING_PERMISSIONS`. Si la prefieres, configura esas tres cosas en el panel, en los ajustes de facturación, y usa la clave para los demás pasos. En ese caso, quita `series_id` del borrador: Diga usa tu serie por defecto.
-</Note>
-
 <Warning>
-Ejecuta los ejemplos en la misma terminal y en orden: cada paso guarda los ID que usa el siguiente.
+Ejecuta los pasos de la opción elegida en orden y en la misma terminal. Si falla un comando, detente. El borrador usa la serie `standard` predeterminada.
 </Warning>
 
 Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para leer el `error_code`, cambia `-fsS` por `-sS --fail-with-body`.
@@ -62,7 +72,7 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
     Confirma que `enabled` es `true` antes de seguir. Si es `false`, la facturación no está activada en la cuenta que creó la API key: contacta con soporte.
   </Step>
 
-  <Step title="Rellena el perfil fiscal">
+  <Step title="Rellena el perfil fiscal (solo configuración por HTTP)">
     Son los datos que aparecen como emisor en todas las facturas del proyecto.
 
     ```bash
@@ -88,11 +98,11 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
     `PUT` sustituye el perfil completo: un campo que no envías vuelve a su valor por defecto. El NIF (`tax_id`) ya no se puede cambiar después de emitir el primer documento.
   </Step>
 
-  <Step title="Crea una serie">
+  <Step title="Crea una serie (solo configuración por HTTP)">
     La serie numera tus facturas. El número se asigna al emitir, no al crear el borrador.
 
     ```bash
-    SERIES_ID=$(curl -fsS -X POST "$INVOICING/series" \
+    curl -fsS -X POST "$INVOICING/series" \
       -H "Authorization: Bearer $DIGA_API_KEY" \
       -H "Diga-Invoicing-Environment: test" \
       -H "Content-Type: application/json" \
@@ -102,7 +112,7 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
         "purpose": "standard",
         "number_format": "{code}-{year}-{n:04}",
         "is_default": true
-      }' | jq -r .id)
+      }' | jq
     ```
 
     Con este formato, la primera factura de 2026 es `F-2026-0001`.
@@ -174,7 +184,6 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
       -H "Idempotency-Key: quickstart-invoice-1" \
       -d "{
         \"customer_id\": \"$CUSTOMER_ID\",
-        \"series_id\": \"$SERIES_ID\",
         \"invoice_type\": \"F1\",
         \"lines\": $LINES
       }" | jq -r .id)
@@ -205,7 +214,7 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
       -d '{ "expected_total": "121.00" }' | jq '{full_number, status, total}'
     ```
 
-    La factura ya tiene número y no se puede modificar. Si se corta la conexión, repite la llamada con la **misma** `Idempotency-Key`: recibes la respuesta original y no se emite otra factura.
+    La factura ya tiene número y no se puede modificar. Si se corta la conexión, repite la misma petición en las siguientes 24 horas con la misma API key autorizada y la misma `Idempotency-Key` para recuperar la respuesta original.
   </Step>
 </Steps>
 
@@ -236,6 +245,14 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
     Esto anota un cobro que ya has recibido. No mueve dinero ni cambia el contenido de la factura. En `paid_on`, envía el día en que lo recibiste, nunca una fecha futura.
 
     ```bash
+    curl -fsS "$INVOICING/invoices/$INVOICE_ID" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Diga-Invoicing-Environment: test" | jq '{amount_due, paid_total, family_outstanding}'
+    ```
+
+    Continúa solo si tanto el [saldo del documento como el compartido](/es/facturacion-electronica/ciclo-e-impuestos#cuánto-puedes-registrar) son 121,00 €. Repite la consulta anterior tras registrar o revertir un cobro.
+
+    ```bash
     curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/payments" \
       -H "Authorization: Bearer $DIGA_API_KEY" \
       -H "Diga-Invoicing-Environment: test" \
@@ -249,7 +266,7 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
     ```
   </Step>
 
-  <Step title="Recibe eventos en tu servidor">
+  <Step title="Recibe eventos en tu servidor (solo configuración por HTTP)">
     Cambia la URL por la tuya. Tiene que ser pública y usar HTTPS.
 
     ```bash
@@ -260,19 +277,19 @@ Con `-f`, `curl` se detiene si hay un error y solo enseña el código HTTP. Para
       -H "Idempotency-Key: quickstart-webhook-1" \
       -d '{
         "url": "https://example.com/webhooks/diga-invoicing",
-        "events": ["invoice.issued", "invoice.paid"]
+        "events": ["invoice.issued", "invoice.paid", "payment.created", "payment.reversed"]
       }' | jq
     ```
 
     Usa los nombres exactos del [catálogo](/es/facturacion-electronica/webhooks-y-agentes#catálogo-de-eventos), o `*` para recibirlos todos. Una familia como `invoice.*` responde `422`.
 
-    Guarda el valor de `secret`: solo se muestra una vez. Después, [verifica la firma](/es/facturacion-electronica/webhooks-y-agentes#verificar-la-firma) de cada entrega.
+    Guarda `secret` de forma segura. Aparece en la respuesta de creación y en sus [repeticiones autorizadas](/es/facturacion-electronica/webhooks-y-agentes#reintentar-sin-duplicar). Después, [verifica la firma](/es/facturacion-electronica/webhooks-y-agentes#verificar-la-firma) de cada entrega.
   </Step>
 </Steps>
 
 ## Emite otra
 
-Cambia todas las `Idempotency-Key`, por ejemplo de `-1` a `-2`, y empieza en [Emite la factura](#emite-la-factura). Con las mismas claves, durante 24 horas recibes las respuestas guardadas y no se crea nada nuevo.
+Cambia todas las `Idempotency-Key`, por ejemplo de `-1` a `-2`, y empieza en [Emite la factura](#emite-la-factura). En los reintentos, conserva la misma API key autorizada, petición y clave de idempotencia durante un máximo de 24 horas.
 
 ## Pasa a producción
 

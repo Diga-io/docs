@@ -1,6 +1,6 @@
 ---
 title: "Ciclo de vida, series e impuestos"
-description: "Estados de una factura, numeración, proformas, tipos F1 a R5, IVA, IGIC, IPSI, recargo de equivalencia, IRPF y suplidos."
+description: "Consulta el saldo compartido de una factura y sus rectificativas, registra cobros y trabaja con series, proformas, tipos de factura e impuestos."
 ---
 
 ## Estados de una factura
@@ -21,7 +21,23 @@ Al emitir ocurren tres cosas a la vez: se asigna el número siguiente de la seri
 | Devolución, descuento posterior o impago con derecho a modificar la base | Factura rectificativa |
 | La factura no debería existir, porque la venta nunca ocurrió | Anular con `POST /v1/invoicing/invoices/{id}/void` y un `void_reason` |
 
-No puedes anular una factura que tiene cobros, ni una que otra factura rectifica o sustituye: recibes `409 INVOICE_NOT_VOIDABLE`. Antes, revierte los cobros con `POST /v1/invoicing/payments/{id}/reverse`.
+La anulación devuelve `409 INVOICE_NOT_VOIDABLE` si la factura tiene cobros vigentes, otra factura emitida la rectifica o sustituye, una sustitución ya la incluye o al anularla quedaría un exceso de cobros en la venta. Revisa la última rectificativa y los cobros de cada documento antes de continuar.
+
+## Cuánto puedes registrar
+
+Consulta `GET /v1/invoicing/invoices/{invoice_id}` o las filas de `GET /v1/invoicing/invoices` con `invoicing.view`.
+
+- `amount_due - paid_total` es el saldo de **este documento**. Tanto `paid_total` (cobros netos) como `payment_status` describen solo ese documento.
+- `family_outstanding` es el saldo de **la venta** tras aplicar las rectificativas emitidas y los cobros de la original y de sus rectificativas. Nunca es negativo. Cada factura de la familia muestra el mismo saldo, así que cuéntalo una sola vez.
+- `"0.00"` indica que no queda nada pendiente. `null` indica que no hay un saldo que puedas cobrar en ese documento, como en un borrador, una factura anulada, una `F2` canjeada o la previsualización de una factura nueva. Si falta el campo, el saldo es desconocido. Vuelve a consultar la factura y espera a tener un saldo numérico antes de registrar un cobro.
+
+Usa `GET /v1/invoicing/invoices?overdue=true` para buscar ventas vencidas. El filtro usa la fecha de vencimiento de la factura original y devuelve esa factura una sola vez mientras el saldo compartido sea positivo.
+
+En una factura emitida que admite cobros, el máximo registrable es el **menor** de `amount_due - paid_total` y `family_outstanding`. Si alguno es cero o negativo, no registres un cobro.
+
+Por ejemplo, registraste 80,00 € en una factura de 121,00 €. Una rectificativa por sustitución reduce la venta a 108,90 €. En la original siguen pendientes 41,00 € si miras solo ese documento y la rectificativa aún no tiene cobros propios. Ambas muestran `family_outstanding: "28.90"`. Puedes registrar **28,90 € en total** entre las dos.
+
+Con `invoicing.collect` puedes registrar un cobro con `POST /v1/invoicing/invoices/{invoice_id}/payments` o revertir un cobro completo con `POST /v1/invoicing/payments/{payment_id}/reverse` (envía `{}` para usar la fecha de hoy). Ambas operaciones devuelven un movimiento. **Vuelve a consultar la factura después de cada cobro o reversión** y actualiza las filas relacionadas. Si se ha registrado otro cobro, `409 PAYMENT_EXCEEDS_DUE` indica que debes recalcular el límite.
 
 ## Series y numeración
 
@@ -30,6 +46,7 @@ No puedes anular una factura que tiene cobros, ni una que otra factura rectifica
 - La fecha de expedición es siempre la de hoy. Si la operación ocurrió antes, indícalo en `operation_date`.
 - Cada serie tiene un `purpose`: `standard` (`F1` y `F3`), `simplified` (`F2`), `corrective` (`R1` a `R5`) o `proforma`.
 - `number_format` necesita `{n}` una vez, o `{n:04}` para rellenar con ceros. También debe incluir `{year}` o `{yy}`, salvo que envíes `yearly_reset: false`.
+- Elige un código de serie único. Si dos formatos de factura o dos de proforma pueden generar el mismo número, recibes `409 DUPLICATE_RESOURCE`, incluso con series archivadas. Incluye `{code}` y un separador para distinguirlas.
 - Si no envías `series_id`, Diga usa la serie por defecto para ese uso.
 
 <Info>
@@ -49,7 +66,7 @@ curl -fsS -X POST "https://api.diga.io/v1/invoicing/proformas/$PROFORMA_ID/conve
   -d '{ "invoice_type": "F1", "issue": false }'
 ```
 
-Con `issue: false`, el valor por defecto, recibes una factura en borrador para revisarla. Con `issue: true`, la factura se emite en el momento.
+Con `issue: false`, el valor por defecto, recibes una factura en borrador para revisarla. La conversión requiere `invoicing.create`. Con `issue: true`, la factura se emite en el momento y también necesitas `invoicing.issue`, incluso en los reintentos.
 
 ## Tipos de factura
 
@@ -93,6 +110,8 @@ Algunas operaciones no admiten factura simplificada en ningún caso, como las en
 
 Si un cliente te pide factura completa después de recibir un tique, llama a `POST /v1/invoicing/invoices/exchange` con las simplificadas en `invoice_ids` y el cliente en `customer_id` o `recipient`. La `F3` se emite en el momento. No es una rectificativa ni anula nada: la venta se declara una sola vez.
 
+Solo puedes canjear facturas `F2` emitidas sin rectificativas ni canjes vigentes. Si alguna tiene cobros vigentes, aunque sean parciales, recibes `409 INVOICE_HAS_PAYMENTS`. Revierte esos cobros antes del canje. Una vez emitida la `F3`, registra en ella los cobros. No se trasladan automáticamente. Si intentas registrar un cobro en una `F2` canjeada, recibes `409 INVOICE_ALREADY_REPLACED`.
+
 ### Rectificar una factura
 
 Antes de emitir una rectificativa (`R1` a `R5`), necesitas una serie activa con `purpose: "corrective"`. Si no la tienes, créala con `POST /v1/invoicing/series`: la serie `standard` no sirve, y al emitir recibes `409 SERIES_MISSING`.
@@ -131,6 +150,8 @@ Este es el cuerpo para el método `I`:
 - Recibes un **borrador**: revísalo y emítelo como cualquier otra factura, o envía `issue: true` para emitirlo en el momento.
 - Si no envías `lines`, Diga copia las originales: iguales con `S` y con el signo contrario con `I`.
 - Una `F2` o `R5` se rectifica con `R5`. Las demás, con `R1` a `R4`.
+
+Una sustitución reemplaza los importes vigentes de la factura que rectifica y de las rectificaciones que dependen de ella. Los cobros registrados siguen contando. Rectifica la sustituta vigente para evitar `409 INVOICE_ALREADY_REPLACED`. Si emitir una rectificativa dejaría el importe a pagar por debajo de lo ya cobrado, recibes `409 PAYMENT_EXCEEDS_DUE`. Revisa y revierte antes los cobros afectados.
 
 <Note>
 Dispones de cuatro años para rectificar desde el devengo del impuesto o desde que se produjo la causa (art. 15 del RD 1619/2012). Si dudas entre `R1` y `R4`, consulta a tu asesoría.

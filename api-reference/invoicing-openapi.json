@@ -368,7 +368,7 @@
         "operationId": "create_custom_field",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -533,7 +533,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -678,7 +678,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -1091,7 +1091,7 @@
         "operationId": "create_customer",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -1256,7 +1256,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -1543,7 +1543,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -1911,7 +1911,7 @@
         "operationId": "create_design",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -2219,7 +2219,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -2374,7 +2374,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -2992,7 +2992,7 @@
         "operationId": "create_export",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -3290,7 +3290,7 @@
         "operationId": "upload_file",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -3589,7 +3589,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -3744,7 +3744,7 @@
         "operationId": "create_import",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -4050,7 +4050,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -4227,7 +4227,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -5034,7 +5034,7 @@
         "operationId": "create_invoice",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -5345,7 +5345,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -5520,7 +5520,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -5807,7 +5807,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -5984,7 +5984,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -6159,7 +6159,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -6552,7 +6552,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -6952,7 +6952,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -7493,7 +7493,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -7670,7 +7670,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -7857,7 +7857,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -9125,7 +9125,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -9538,7 +9538,7 @@
         "operationId": "create_product",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -9703,7 +9703,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -9990,7 +9990,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -10489,7 +10489,7 @@
         "operationId": "create_proforma",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -10654,7 +10654,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -10941,7 +10941,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -11105,7 +11105,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -11282,17 +11282,6 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "maxLength": 255,
-              "title": "Idempotency-Key",
-              "type": "string"
-            }
-          },
-          {
             "description": "`test` or `live`. Required with a user JWT; with an API key it must match the environment of the key.",
             "in": "header",
             "name": "Diga-Invoicing-Environment",
@@ -11314,6 +11303,17 @@
             "schema": {
               "format": "uuid",
               "title": "X-Project-Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "title": "Idempotency-Key",
               "type": "string"
             }
           }
@@ -11695,7 +11695,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12226,7 +12226,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12403,7 +12403,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12577,7 +12577,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13153,7 +13153,7 @@
         "operationId": "create_representation",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13484,7 +13484,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13674,7 +13674,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13814,7 +13814,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -14481,7 +14481,7 @@
         "operationId": "create_series",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -14787,7 +14787,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -14952,7 +14952,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -15231,7 +15231,7 @@
         "operationId": "activate_verifactu",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -15386,7 +15386,7 @@
         "operationId": "deactivate_verifactu",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -16332,17 +16332,6 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "maxLength": 255,
-              "title": "Idempotency-Key",
-              "type": "string"
-            }
-          },
-          {
             "description": "`test` or `live`. Required with a user JWT; with an API key it must match the environment of the key.",
             "in": "header",
             "name": "Diga-Invoicing-Environment",
@@ -16364,6 +16353,17 @@
             "schema": {
               "format": "uuid",
               "title": "X-Project-Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "title": "Idempotency-Key",
               "type": "string"
             }
           }
@@ -16981,7 +16981,7 @@
         "operationId": "verify_compliance_chain",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17135,7 +17135,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17493,7 +17493,7 @@
         "operationId": "create_webhook_endpoint",
         "parameters": [
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17657,7 +17657,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17943,7 +17943,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -18333,7 +18333,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -18488,7 +18488,7 @@
             }
           },
           {
-            "description": "Unique per operation (up to 255 characters). Repeating it within 24 hours returns the first response. Ignored with `dry_run=true`.",
+            "description": "Unique per operation (up to 255 characters). For 24 hours, the same authorized actor can repeat the same request to retrieve the first response. Ignored with `dry_run=true`.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -22765,6 +22765,22 @@
             ],
             "title": "External Ref"
           },
+          "family_outstanding": {
+            "anyOf": [
+              {
+                "examples": [
+                  "121.00"
+                ],
+                "format": "decimal",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shared outstanding balance of this sale and its corrections. Null for drafts, voids and exchanged tickets.",
+            "title": "Family Outstanding"
+          },
           "full_number": {
             "anyOf": [
               {
@@ -22900,6 +22916,7 @@
             "title": "Operation Date"
           },
           "paid_total": {
+            "description": "Net payments recorded on this document only.",
             "examples": [
               "121.00"
             ],
@@ -22916,6 +22933,7 @@
             "type": "array"
           },
           "payment_status": {
+            "description": "Payment status of this document only.",
             "enum": [
               "unpaid",
               "partial",
@@ -23259,6 +23277,22 @@
             ],
             "title": "External Ref"
           },
+          "family_outstanding": {
+            "anyOf": [
+              {
+                "examples": [
+                  "121.00"
+                ],
+                "format": "decimal",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shared outstanding balance of this sale and its corrections. Null for drafts, voids and exchanged tickets.",
+            "title": "Family Outstanding"
+          },
           "full_number": {
             "anyOf": [
               {
@@ -23325,6 +23359,7 @@
             "title": "Issue Date"
           },
           "paid_total": {
+            "description": "Net payments recorded on this document only.",
             "examples": [
               "121.00"
             ],
@@ -23333,6 +23368,7 @@
             "type": "string"
           },
           "payment_status": {
+            "description": "Payment status of this document only.",
             "enum": [
               "unpaid",
               "partial",
@@ -28647,7 +28683,7 @@
             "title": "Revoked At"
           },
           "url": {
-            "description": "Returned only once: Diga stores a hash of its token.",
+            "description": "Only in the creation response. The same authorized actor can replay that response with its Idempotency-Key for up to 24 hours.",
             "title": "Url",
             "type": "string"
           },
@@ -30684,7 +30720,7 @@
             "type": "string"
           },
           "secret": {
-            "description": "Signing secret, returned only once.",
+            "description": "Only in the creation or rotation response. The same authorized actor can replay that response with its Idempotency-Key for up to 24 hours.",
             "title": "Secret",
             "type": "string"
           },

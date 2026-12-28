@@ -27,9 +27,10 @@ Si solo lees una sección, o si eres un agente de IA, que sea esta:
 1. **Trabaja en `test` hasta que todo funcione.** Lo que emites en `live` son facturas reales.
 2. **Previsualiza antes de emitir.** Usa `POST /v1/invoicing/invoices/calculate` o añade `?dry_run=true` al emitir. Consulta [qué operaciones lo admiten](/es/facturacion-electronica/webhooks-y-agentes#previsualizar).
 3. **Una factura emitida no se edita ni se borra.** Los errores se corrigen con una factura rectificativa.
-4. **Envía `Idempotency-Key` en cada escritura.** Así un reintento no emite la factura dos veces.
+4. **Usa una `Idempotency-Key` única en las escrituras que la admitan.** Para reintentar en 24 horas, conserva el mismo actor autorizado, API key y petición.
 5. **Envía los importes como texto decimal**, por ejemplo `"121.00"`. Nunca uses números de coma flotante.
 6. **Decide según `error_code` y `allowed_actions`**, no según el texto de los mensajes.
+7. **Comprueba el [saldo compartido](/es/facturacion-electronica/ciclo-e-impuestos#cuánto-puedes-registrar)** antes de registrar un cobro. Actualiza `family_outstanding` tras cada cobro o reversión.
 
 ## Entornos
 
@@ -40,7 +41,7 @@ Los dos entornos comparten la URL base `https://api.diga.io/v1/invoicing/` y tie
 | Para qué sirve | Probar tu integración, gratis | Facturar de verdad |
 | Validez fiscal | Ninguna | Plena |
 | PDF | Con la marca de agua `SIN VALIDEZ FISCAL` | Factura definitiva |
-| Requisitos | Perfil fiscal y serie | Además, representación firmada y activación en el panel |
+| Requisitos | Perfil fiscal y serie | Además, representación firmada y activación de `live` |
 
 ## Autenticación
 
@@ -50,7 +51,7 @@ Los dos entornos comparten la URL base `https://api.diga.io/v1/invoicing/` y tie
 | Sesión de usuario (JWT u OAuth) | Con el header obligatorio `Diga-Invoicing-Environment: test` o `live`, y el proyecto en `x-project-id` |
 | API key de organización (`sk-admin-...`) | No funciona: responde `403 ADMIN_KEY_NOT_ALLOWED` |
 
-Usa una clave dedicada a la facturación y otra distinta para cada entorno. Las claves creadas sin `invoicing_environment` responden `403 INVOICING_KEY_ENVIRONMENT_REQUIRED`: crea una nueva en los ajustes de facturación del panel o [con la API](/es/facturacion-electronica/quickstart#antes-de-empezar).
+Usa una clave dedicada a la facturación y otra distinta para cada entorno. Las claves creadas sin `invoicing_environment` responden `403 INVOICING_KEY_ENVIRONMENT_REQUIRED`: crea una nueva en los ajustes de facturación del panel o [delega desde una clave vinculada al mismo entorno](/es/facturacion-electronica/quickstart#antes-de-empezar).
 
 Con una API key, el header `Diga-Invoicing-Environment` es opcional, pero envíalo igualmente: si no coincide con la clave, recibes `409 ENVIRONMENT_MISMATCH` en lugar de trabajar en el entorno equivocado.
 

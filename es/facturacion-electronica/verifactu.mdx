@@ -129,10 +129,10 @@ Que la AEAT rechace el registro no borra la factura. Sigue emitida, con su núme
 | `issue_corrective` | La factura tiene un dato incorrecto. Emite una rectificativa. | `reason` |
 | `void` | La factura no debería haberse emitido. | `reason` |
 
-Envía la acción al registro, no a la factura. Añade `?dry_run=true` para previsualizarla:
+Previsualiza la acción sobre el registro. Tras confirmarla, quita `?dry_run=true` para aplicarla.
 
 ```bash
-curl -fsS -X POST "https://api.diga.io/v1/invoicing/verifactu/records/$RECORD_ID/resolve" \
+curl -fsS -X POST "https://api.diga.io/v1/invoicing/verifactu/records/$RECORD_ID/resolve?dry_run=true" \
   -H "Authorization: Bearer $DIGA_API_KEY" \
   -H "Diga-Invoicing-Environment: test" \
   -H "Content-Type: application/json" \
@@ -143,7 +143,7 @@ curl -fsS -X POST "https://api.diga.io/v1/invoicing/verifactu/records/$RECORD_ID
   }'
 ```
 
-Necesitas el permiso `invoicing.fiscal`, y también `invoicing.issue` para `issue_corrective` y `void`. `issue_corrective` crea un **borrador**: pon en él los datos correctos y emítelo. El caso se cierra cuando la AEAT acepta el registro de esa rectificativa.
+Necesitas `invoicing.fiscal` y, para `issue_corrective` y `void`, también `invoicing.issue`. Diga comprueba estos permisos incluso en los reintentos. La clave de la guía de inicio no permite resolver registros. `issue_corrective` crea un **borrador**: pon en él los datos correctos y emítelo. El caso se cierra cuando la AEAT acepta el registro de esa rectificativa.
 
 Los códigos de la AEAT más habituales están en [Reglas y errores](/es/facturacion-electronica/reglas-y-errores#códigos-de-la-aeat).
 

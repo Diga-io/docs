@@ -11,14 +11,28 @@ You need:
 
 - `curl` and [`jq`](https://jqlang.org).
 - A sandbox project, and invoicing enabled for the account that creates the API key.
-- A restricted API key of that project, bound to `test`, with the permissions `invoicing.view`, `invoicing.configure`, `invoicing.create`, `invoicing.issue` and `invoicing.collect`.
+- A restricted project key for `test`. Choose **one** of the following options. Store the key securely when you copy it. Its environment cannot change.
 
-Create that key with the API. The key in `PROJECT_API_KEY` must already have `api_keys.create` and every permission you grant, such as an unrestricted key created by a project administrator:
+### First key from the dashboard
+
+1. Have a project admin open **Invoicing settings → API keys → New invoicing key**. The admin needs `invoicing.configure` to open settings, `api_keys.create` and the permissions being granted.
+2. Select **Test** and **Documents and payments**. This restricted key can issue invoices and record payments. It cannot create keys or change invoicing settings.
+3. In **Test**, complete **Fiscal profile** and create a default `standard` series in **Series**. Use **Webhooks** for event subscriptions. The examples below show the settings to use.
+4. Set the following variables and **skip the API key creation request**. Check access and issuing readiness below. Skip the fiscal profile, series and webhook requests, which require `invoicing.configure`.
+
+```bash
+export DIGA_API_KEY="sk-..."
+export INVOICING="https://api.diga.io/v1/invoicing"
+```
+
+### Delegate with an existing test key
+
+Use this option to run every step over HTTP. `PROJECT_API_KEY` must already be a project key bound to `test` with `api_keys.create` and all five permissions below. A `live` key or one without an invoicing environment gets `403`, even if unrestricted. Keep the parent key out of your integration.
 
 ```bash
 export PROJECT_API_KEY="sk-..."
 
-export DIGA_API_KEY=$(curl -fsS -X POST "https://api.diga.io/v1/api_key/" \
+DIGA_API_KEY=$(curl -fsS -X POST "https://api.diga.io/v1/api_key/" \
   -H "Authorization: Bearer $PROJECT_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -32,19 +46,15 @@ export DIGA_API_KEY=$(curl -fsS -X POST "https://api.diga.io/v1/api_key/" \
       "invoicing.collect"
     ],
     "invoicing_environment": "test"
-  }' | jq -r .value)
+  }' | jq -er .value)
+export DIGA_API_KEY
+unset PROJECT_API_KEY
 
 export INVOICING="https://api.diga.io/v1/invoicing"
 ```
 
-The full key is only returned once: store it somewhere safe. Its environment cannot change later.
-
-<Note>
-The **Documents and payments** access in the dashboard does not include `invoicing.configure` or `invoicing.fiscal`. With that key, creating the fiscal profile, the series or the webhook returns `403 MISSING_PERMISSIONS`. If you prefer it, set those up in the dashboard, in the invoicing settings, and use the key for the other steps. In that case, leave `series_id` out of the draft: Diga uses your default series.
-</Note>
-
 <Warning>
-Run the examples in the same terminal and in order: each step saves the IDs that the next one uses.
+Run the steps for your chosen option in order in the same terminal. Stop if a command fails. The draft uses your default `standard` series.
 </Warning>
 
 With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `error_code`, change `-fsS` to `-sS --fail-with-body`.
@@ -62,7 +72,7 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
     Make sure `enabled` is `true` before you continue. If it is `false`, invoicing is not enabled for the account that created the API key: contact support.
   </Step>
 
-  <Step title="Fill in the fiscal profile">
+  <Step title="Fill in the fiscal profile (HTTP setup only)">
     These details appear as the issuer on every invoice of the project.
 
     ```bash
@@ -88,11 +98,11 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
     `PUT` replaces the whole profile: a field you leave out goes back to its default. The NIF (`tax_id`) can no longer change once you issue the first document.
   </Step>
 
-  <Step title="Create a series">
+  <Step title="Create a series (HTTP setup only)">
     The series numbers your invoices. The number is assigned when you issue, not when you create the draft.
 
     ```bash
-    SERIES_ID=$(curl -fsS -X POST "$INVOICING/series" \
+    curl -fsS -X POST "$INVOICING/series" \
       -H "Authorization: Bearer $DIGA_API_KEY" \
       -H "Diga-Invoicing-Environment: test" \
       -H "Content-Type: application/json" \
@@ -102,7 +112,7 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
         "purpose": "standard",
         "number_format": "{code}-{year}-{n:04}",
         "is_default": true
-      }' | jq -r .id)
+      }' | jq
     ```
 
     With this format, the first invoice of 2026 is `F-2026-0001`.
@@ -174,7 +184,6 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
       -H "Idempotency-Key: quickstart-invoice-1" \
       -d "{
         \"customer_id\": \"$CUSTOMER_ID\",
-        \"series_id\": \"$SERIES_ID\",
         \"invoice_type\": \"F1\",
         \"lines\": $LINES
       }" | jq -r .id)
@@ -205,7 +214,7 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
       -d '{ "expected_total": "121.00" }' | jq '{full_number, status, total}'
     ```
 
-    The invoice now has a number and cannot be changed. If the connection drops, repeat the call with the **same** `Idempotency-Key`: you get the original response and no second invoice is issued.
+    The invoice now has a number and cannot be changed. If the connection drops, repeat the same request within 24 hours with the same authorized API key and `Idempotency-Key` to retrieve the original response.
   </Step>
 </Steps>
 
@@ -236,6 +245,14 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
     This records a payment you have already received. It does not move money or change the content of the invoice. In `paid_on`, send the day you received it, never a future date.
 
     ```bash
+    curl -fsS "$INVOICING/invoices/$INVOICE_ID" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Diga-Invoicing-Environment: test" | jq '{amount_due, paid_total, family_outstanding}'
+    ```
+
+    Continue only if both the [document and shared balances](/en/invoicing/lifecycle-and-taxes#how-much-can-you-record) are €121.00. Fetch the invoice again after recording or reversing a payment.
+
+    ```bash
     curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/payments" \
       -H "Authorization: Bearer $DIGA_API_KEY" \
       -H "Diga-Invoicing-Environment: test" \
@@ -249,7 +266,7 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
     ```
   </Step>
 
-  <Step title="Receive events on your server">
+  <Step title="Receive events on your server (HTTP setup only)">
     Replace the URL with your own. It must be public and use HTTPS.
 
     ```bash
@@ -260,19 +277,19 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
       -H "Idempotency-Key: quickstart-webhook-1" \
       -d '{
         "url": "https://example.com/webhooks/diga-invoicing",
-        "events": ["invoice.issued", "invoice.paid"]
+        "events": ["invoice.issued", "invoice.paid", "payment.created", "payment.reversed"]
       }' | jq
     ```
 
     Use exact event names from the [catalogue](/en/invoicing/webhooks-and-agents#event-catalogue), or `*` for all of them. A family such as `invoice.*` returns `422`.
 
-    Save the value of `secret`: it is shown only once. Then [verify the signature](/en/invoicing/webhooks-and-agents#verify-the-signature) of every delivery.
+    Store `secret` securely. It is in the creation response and its [authorized replays](/en/invoicing/webhooks-and-agents#retry-without-duplicates). Then [verify the signature](/en/invoicing/webhooks-and-agents#verify-the-signature) of every delivery.
   </Step>
 </Steps>
 
 ## Issue another one
 
-Change every `Idempotency-Key`, for example from `-1` to `-2`, and start at [Issue the invoice](#issue-the-invoice). With the same keys, within 24 hours you get the saved responses and nothing new is created.
+Change every `Idempotency-Key`, for example from `-1` to `-2`, and start at [Issue the invoice](#issue-the-invoice). For retries, keep the same authorized API key, request and idempotency key for up to 24 hours.
 
 ## Go live
 

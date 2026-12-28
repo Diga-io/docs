@@ -1,6 +1,6 @@
 ---
 title: "Lifecycle, series and taxes"
-description: "Invoice states, numbering, proformas, types F1 to R5, IVA, IGIC, IPSI, equivalence surcharge, IRPF withholding and disbursements."
+description: "Check the balance shared by an invoice and its corrections, record payments and work with series, proformas, invoice types and taxes."
 ---
 
 ## Invoice states
@@ -21,7 +21,23 @@ Issuing does three things at once: it assigns the next number in the series, set
 | Return, later discount, or unpaid invoice that lets you reduce the taxable base | Corrective invoice |
 | The invoice should not exist, because the sale never happened | Void it with `POST /v1/invoicing/invoices/{id}/void` and a `void_reason` |
 
-You cannot void an invoice that has payments, or that another invoice corrects or replaces: you get `409 INVOICE_NOT_VOIDABLE`. Reverse the payments first with `POST /v1/invoicing/payments/{id}/reverse`.
+Voiding returns `409 INVOICE_NOT_VOIDABLE` if the invoice still has payments, another issued invoice corrects or replaces it, a substitution already includes it, or voiding it would leave the sale overpaid. Check the latest correction and the payments on each document before you proceed.
+
+## How much can you record?
+
+Read `GET /v1/invoicing/invoices/{invoice_id}` or the rows of `GET /v1/invoicing/invoices` with `invoicing.view`.
+
+- `amount_due - paid_total` is the balance of **this document**. Both `paid_total` (net payments) and `payment_status` describe this document alone.
+- `family_outstanding` is the balance of **the sale** after issued corrections and payments across the original and its corrections. It never falls below zero. Each invoice in the family shows the same amount, so count it only once.
+- `"0.00"` means nothing remains due. `null` means there is no collectible balance on this document, as with a draft, a voided invoice, an exchanged `F2` or a preview of a new invoice. If the field is absent, the balance is unknown. Fetch the invoice again and wait for a numeric balance before recording a payment.
+
+Use `GET /v1/invoicing/invoices?overdue=true` to find overdue sales. The filter uses the original invoice’s due date and returns that invoice once while the shared balance is positive.
+
+For an eligible issued invoice, the maximum positive payment is the **smaller** of `amount_due - paid_total` and `family_outstanding`. If either is zero or negative, do not record a payment.
+
+For example, you recorded €80.00 on a €121.00 invoice. A substitution reduces the sale to €108.90. The original still shows €41.00 due on that document, and the corrective invoice has no payments of its own. Both show `family_outstanding: "28.90"`. You can record **€28.90 in total** across the two.
+
+Use `invoicing.collect` to record a payment with `POST /v1/invoicing/invoices/{invoice_id}/payments` or reverse a whole payment with `POST /v1/invoicing/payments/{payment_id}/reverse` (send `{}` for today's date). Both return a payment entry. **Fetch the invoice again after either operation** and refresh any related rows. If another payment got there first, `409 PAYMENT_EXCEEDS_DUE` means you need to recalculate the limit.
 
 ## Series and numbering
 
@@ -30,6 +46,7 @@ You cannot void an invoice that has payments, or that another invoice corrects o
 - The issue date is always today. If the operation took place earlier, say so in `operation_date`.
 - Each series has a `purpose`: `standard` (`F1` and `F3`), `simplified` (`F2`), `corrective` (`R1` to `R5`) or `proforma`.
 - `number_format` needs `{n}` once, or `{n:04}` to pad with zeros. It must also include `{year}` or `{yy}`, unless you send `yearly_reset: false`.
+- Choose a unique series code. Formats that can produce the same number within invoices or within proformas cause `409 DUPLICATE_RESOURCE`, even for archived series. Include `{code}` and a separator to distinguish them.
 - If you leave out `series_id`, Diga uses the default series for that purpose.
 
 <Info>
@@ -49,7 +66,7 @@ curl -fsS -X POST "https://api.diga.io/v1/invoicing/proformas/$PROFORMA_ID/conve
   -d '{ "invoice_type": "F1", "issue": false }'
 ```
 
-With `issue: false`, the default, you get a draft invoice to review. With `issue: true`, the invoice is issued at once.
+With `issue: false`, the default, you get a draft invoice to review. Conversion requires `invoicing.create`. With `issue: true`, the invoice is issued at once and you also need `invoicing.issue`, including on retries.
 
 ## Invoice types
 
@@ -93,6 +110,8 @@ Some operations never allow a simplified invoice, such as exempt intra-EU suppli
 
 If a customer asks for a full invoice after getting a receipt, call `POST /v1/invoicing/invoices/exchange` with the simplified invoices in `invoice_ids` and the customer in `customer_id` or `recipient`. The `F3` is issued at once. It is not a corrective invoice and voids nothing: the sale is declared only once.
 
+Only issued `F2` invoices without an existing correction or exchange qualify. If any still has payments, even a partial payment, you get `409 INVOICE_HAS_PAYMENTS`. Reverse those entries before exchanging. Once the `F3` is issued, record the payments on it. Payments do not carry over automatically. Trying to pay an exchanged `F2` returns `409 INVOICE_ALREADY_REPLACED`.
+
 ### Correct an invoice
 
 Before you issue a corrective invoice (`R1` to `R5`), you need an active series with `purpose: "corrective"`. If you do not have one, create it with `POST /v1/invoicing/series`: the `standard` series does not work, and issuing returns `409 SERIES_MISSING`.
@@ -131,6 +150,8 @@ This is the body for method `I`:
 - You get a **draft**: review it and issue it like any other invoice, or send `issue: true` to issue it at once.
 - If you leave out `lines`, Diga copies the original ones: unchanged with `S`, and with the opposite sign with `I`.
 - An `F2` or `R5` is corrected with `R5`. All the others, with `R1` to `R4`.
+
+A substitution replaces the current amounts of its target and the corrections to that target. Payments already recorded still count. Correct the effective replacement, or you get `409 INVOICE_ALREADY_REPLACED`. If issuing a correction would reduce the amount due below the payments already recorded, you get `409 PAYMENT_EXCEEDS_DUE`. Reconcile and reverse the affected payments first.
 
 <Note>
 You have four years to correct an invoice, counted from when the tax became chargeable or from when the cause arose (art. 15 of Royal Decree 1619/2012). If you hesitate between `R1` and `R4`, ask your tax adviser.

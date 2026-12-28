@@ -5,16 +5,20 @@ description: "Reintenta sin duplicar facturas, verifica los eventos firmados y u
 
 ## Reintentar sin duplicar
 
-Envía `Idempotency-Key` en cada escritura, con un valor único para cada operación. Lo mejor es derivarlo de tu propio identificador, por ejemplo `pedido-1042-issue`.
+En las escrituras que lo admiten, te recomendamos usar una `Idempotency-Key` única por operación, como `pedido-1042-issue`. El header es opcional. Diga reserva la clave por proyecto y entorno y guarda las respuestas correctas durante 24 horas.
+
+Para recuperar la respuesta, repite el método, la ruta, los parámetros de consulta y el cuerpo sin cambios con el **mismo actor autorizado**. Usa el mismo perfil y, si usaste una API key, esa misma API key. Otra clave del mismo perfil cuenta como otro actor. Antes de devolver la respuesta se comprueban de nuevo los permisos, incluido `invoicing.issue` al convertir y emitir una proforma o resolver un registro VeriFactu con `issue_corrective` o `void`.
 
 | Situación | Respuesta |
 |---|---|
-| Misma clave y misma petición, antes de 24 horas | La respuesta original, con el header `Idempotent-Replayed: true` |
-| Misma clave y petición distinta | `409 IDEMPOTENCY_KEY_REUSED`. No se ejecuta nada. |
+| Mismo actor, clave y petición en las primeras 24 horas | La respuesta original, con el header `Idempotent-Replayed: true` |
+| Misma clave con otra petición u otro actor | `409 IDEMPOTENCY_KEY_REUSED`. No se ejecuta nada. |
 | Misma clave mientras la primera petición sigue en curso | `409 IDEMPOTENCY_REQUEST_IN_PROGRESS`. Repítela en unos segundos. |
 | Más de 24 horas después | La clave ha caducado y se trata como una operación nueva |
 
-Solo se guardan las respuestas correctas. Si una petición falla, corrígela y envíala de nuevo con la misma clave.
+Si falla la validación, corrige la petición y repítela con la misma clave. Un recibo guardado antes de que Diga comprobara el actor puede devolver `409 IDEMPOTENCY_KEY_REUSED` incluso con una petición idéntica. Consulta el recurso antes de probar otra clave para evitar duplicar una operación que ya se completó.
+
+**Protege la respuesta.** El `secret` del webhook aparece en las respuestas de creación y rotación (`invoicing.configure`). La `url` completa del enlace público aparece en la respuesta de creación del enlace (`invoicing.collect`). Una repetición autorizada dentro de esas 24 horas también devuelve los valores sensibles originales. Las consultas ordinarias los omiten. Guárdalos de forma segura y evita que aparezcan en los logs.
 
 <Warning>
 Si una emisión falla por tiempo de espera, repítela con la **misma** clave. Si han pasado más de 24 horas, consulta antes el estado de la factura.
@@ -22,7 +26,7 @@ Si una emisión falla por tiempo de espera, repítela con la **misma** clave. Si
 
 ## Previsualizar
 
-Añade `?dry_run=true` para ejecutar todas las comprobaciones sin guardar ni enviar nada. Úsalo para enseñar el resultado a una persona antes de confirmarlo. Solo lo admiten estas operaciones:
+Añade `?dry_run=true` para previsualizar sin guardar ni enviar nada. La previsualización ignora `Idempotency-Key` y la deja disponible para confirmar. Estas 12 operaciones REST admiten la previsualización.
 
 | Recurso | Operaciones |
 |---|---|
@@ -32,12 +36,12 @@ Añade `?dry_run=true` para ejecutar todas las comprobaciones sin guardar ni env
 | Perfil fiscal e importaciones | Guardar el perfil y aplicar una importación |
 
 <Warning>
-No añadas `dry_run` a ninguna otra operación, como crear un cliente: ahí no es una previsualización y los datos pueden guardarse.
+Si envías `dry_run=true` en una escritura que no lo admite (como crear un cliente o revertir un cobro) o en `POST /v1/invoicing/nif/validate`, recibes `422 VALIDATION_ERROR` antes de cualquier cambio o reserva de clave. Las escrituras también rechazan el parámetro `dry_run` repetido. `dry_run=false` permite una escritura real.
 </Warning>
 
 ## Webhooks
 
-Crea un endpoint con `POST /v1/invoicing/webhook-endpoints`, una `url` HTTPS pública y la lista de `events`. La respuesta incluye el `secret` de firma, que solo se muestra una vez. Puedes tener hasta 10 endpoints por proyecto y entorno.
+Crea un endpoint con `POST /v1/invoicing/webhook-endpoints`, una `url` HTTPS pública y la lista de `events`. Guarda de forma segura el `secret` de firma que recibes al crear el endpoint. Puedes tener hasta 10 endpoints por proyecto y entorno.
 
 Cada entrega es un `POST` con estos headers:
 
@@ -151,6 +155,8 @@ Llama a `POST /v1/invoicing/webhook-endpoints/{id}/rotate-secret`. Durante 24 ho
 
 ### Catálogo de eventos
 
+`invoice.paid` e `invoice.partially_paid` describen un documento. Suscríbete a `payment.created` y `payment.reversed` y vuelve a consultar la factura para actualizar [el saldo compartido](/es/facturacion-electronica/ciclo-e-impuestos#cuánto-puedes-registrar). La venta puede estar saldada aunque ninguno de los dos documentos figure como cobrado por completo.
+
 En `events`, envía nombres exactos, o `["*"]` para recibir todos los eventos. **Los comodines de familia, como `invoice.*`, se rechazan con `422`.**
 
 | Evento | Cuándo se envía |
@@ -202,6 +208,14 @@ Con una API key, la clave ya fija el entorno. Si inicias sesión con OAuth, elig
 3. Revisa las filas con el `import_id`. Para cambiar las columnas, envía `mapping` como `{columna: campo}`, por ejemplo `{"CIF": "tax_id"}`, otra vez con `prepare_only=true` y `dry_run=false`. Sustituye la asignación completa, así que incluye todas las columnas que quieras conservar.
 4. Aplícala solo con el `import_id` y `dry_run=false`. No se puede deshacer.
 
+### Recuperar una importación
+
+`POST /v1/invoicing/imports/{import_id}/commit` requiere `invoicing.create` e `invoicing.update`. Conserva el ID de la importación. Un `202` o una respuesta guardada pueden seguir mostrando `committing`. Consulta `GET /v1/invoicing/imports/{import_id}` con `invoicing.view` para conocer el estado actual.
+
+- `committing` — Si falló el envío a la cola, Diga lo reintenta automáticamente con el actor original. Recuperar la respuesta guardada no reinicia el trabajo. Sigue consultando la misma importación.
+- `completed` — Revisa `error_count` y `GET /v1/invoicing/imports/{import_id}/rows`. Volver a confirmar una importación completada no aplica las filas dos veces.
+- `failed` — Revisa las filas y corrige la asignación de columnas si hace falta. Confirma la misma importación con una nueva clave de idempotencia para este nuevo intento.
+
 ### Qué puedes pedir
 
 ```text
@@ -226,7 +240,7 @@ Reglas para facturar con Diga Invoicing:
 2. Antes de emitir, comprueba si se puede emitir y calcula los totales.
 3. Enseña cliente, NIF, líneas, impuestos, total factura y total a pagar. Espera a que la persona confirme.
 4. Emite con expected_total igual al total factura confirmado y con una Idempotency-Key.
-5. Si una llamada falla por tiempo de espera, repítela con la misma Idempotency-Key.
+5. Tras agotar el tiempo de espera, repite sin cambios en 24 horas con el mismo actor autorizado y la misma Idempotency-Key. Pasado ese plazo, consulta antes el resultado.
 6. No intentes editar ni borrar una factura emitida. Propón una rectificativa.
 7. Ante un rechazo de la AEAT, usa solo una de las acciones de allowed_actions.
 8. No inventes NIF, tipos de impuesto ni causas de exención. Pregunta.
