@@ -16,7 +16,7 @@ Para recuperar la respuesta, repite el método, la ruta, los parámetros de cons
 | Misma clave mientras la primera petición sigue en curso | `409 IDEMPOTENCY_REQUEST_IN_PROGRESS`. Repítela en unos segundos. |
 | Más de 24 horas después | La clave ha caducado y se trata como una operación nueva |
 
-Si falla la validación, corrige la petición y repítela con la misma clave. Un recibo guardado antes de que Diga comprobara el actor puede devolver `409 IDEMPOTENCY_KEY_REUSED` incluso con una petición idéntica. Consulta el recurso antes de probar otra clave para evitar duplicar una operación que ya se completó.
+Si falla la validación, corrige la petición y repítela con la misma clave. Un recibo guardado antes de que Diga comprobara el actor devuelve `409 IDEMPOTENCY_KEY_REUSED` hasta que caduca, incluso con una petición idéntica. Consulta el recurso antes de probar otra clave para evitar duplicar una operación que ya se completó.
 
 **Protege la respuesta.** El `secret` del webhook aparece en las respuestas de creación y rotación (`invoicing.configure`). La `url` completa del enlace público aparece en la respuesta de creación del enlace (`invoicing.collect`). Una repetición autorizada dentro de esas 24 horas también devuelve los valores sensibles originales. Las consultas ordinarias los omiten. Guárdalos de forma segura y evita que aparezcan en los logs.
 
@@ -212,7 +212,7 @@ Con una API key, la clave ya fija el entorno. Si inicias sesión con OAuth, elig
 
 `POST /v1/invoicing/imports/{import_id}/commit` requiere `invoicing.create` e `invoicing.update`. Conserva el ID de la importación. Un `202` o una respuesta guardada pueden seguir mostrando `committing`. Consulta `GET /v1/invoicing/imports/{import_id}` con `invoicing.view` para conocer el estado actual.
 
-- `committing` — Si falló el envío a la cola, Diga lo reintenta automáticamente con el actor original. Recuperar la respuesta guardada no reinicia el trabajo. Sigue consultando la misma importación.
+- `committing` — Si falló el envío a la cola, Diga lo reintenta automáticamente con el actor original. Recuperar la respuesta guardada no reinicia el trabajo. Sigue consultando la misma importación. La recuperación automática requiere un proceso en segundo plano y un actor guardado. Para un trabajo antiguo sin actor guardado, comprueba el estado y vuelve a solicitar la confirmación del mismo ID con una clave nueva.
 - `completed` — Revisa `error_count` y `GET /v1/invoicing/imports/{import_id}/rows`. Volver a confirmar una importación completada no aplica las filas dos veces.
 - `failed` — Revisa las filas y corrige la asignación de columnas si hace falta. Confirma la misma importación con una nueva clave de idempotencia para este nuevo intento.
 
@@ -239,7 +239,7 @@ Reglas para facturar con Diga Invoicing:
 1. Usa environment="test" salvo que la persona pida "live" de forma explícita.
 2. Antes de emitir, comprueba si se puede emitir y calcula los totales.
 3. Enseña cliente, NIF, líneas, impuestos, total factura y total a pagar. Espera a que la persona confirme.
-4. Emite con expected_total igual al total factura confirmado y con una Idempotency-Key.
+4. Emite con el expected_total confirmado y una Idempotency-Key. Ante VERSION_CONFLICT, recarga, recalcula y vuelve a pedir confirmación.
 5. Tras agotar el tiempo de espera, repite sin cambios en 24 horas con el mismo actor autorizado y la misma Idempotency-Key. Pasado ese plazo, consulta antes el resultado.
 6. No intentes editar ni borrar una factura emitida. Propón una rectificativa.
 7. Ante un rechazo de la AEAT, usa solo una de las acciones de allowed_actions.

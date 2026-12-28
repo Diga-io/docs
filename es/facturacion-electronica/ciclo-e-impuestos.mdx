@@ -29,11 +29,11 @@ Consulta `GET /v1/invoicing/invoices/{invoice_id}` o las filas de `GET /v1/invoi
 
 - `amount_due - paid_total` es el saldo de **este documento**. Tanto `paid_total` (cobros netos) como `payment_status` describen solo ese documento.
 - `family_outstanding` es el saldo de **la venta** tras aplicar las rectificativas emitidas y los cobros de la original y de sus rectificativas. Nunca es negativo. Cada factura de la familia muestra el mismo saldo, así que cuéntalo una sola vez.
-- `"0.00"` indica que no queda nada pendiente. `null` indica que no hay un saldo que puedas cobrar en ese documento, como en un borrador, una factura anulada, una `F2` canjeada o la previsualización de una factura nueva. Si falta el campo, el saldo es desconocido. Vuelve a consultar la factura y espera a tener un saldo numérico antes de registrar un cobro.
+- `"0.00"` indica que no queda nada pendiente. `null` indica que no hay un saldo que puedas cobrar en ese documento, como en un borrador, una factura anulada, una `F2` canjeada o la previsualización de una factura nueva. Si el campo falta o tiene un formato inválido, desconoces el saldo. **No registres cobros si `family_outstanding` falta, es nulo o es inválido.** Vuelve a consultar la factura. Nunca uses el saldo del documento como sustituto.
 
-Usa `GET /v1/invoicing/invoices?overdue=true` para buscar ventas vencidas. El filtro usa la fecha de vencimiento de la factura original y devuelve esa factura una sola vez mientras el saldo compartido sea positivo.
+Usa `GET /v1/invoicing/invoices?overdue=true` para buscar ventas vencidas. El filtro devuelve la factura original una sola vez si su `due_date` es anterior a hoy y el saldo compartido es positivo. Excluye las facturas sin vencimiento y las que vencen hoy.
 
-En una factura emitida que admite cobros, el máximo registrable es el **menor** de `amount_due - paid_total` y `family_outstanding`. Si alguno es cero o negativo, no registres un cobro.
+En una factura emitida que admite cobros, el máximo registrable es el **menor** de `amount_due - paid_total` y `family_outstanding`. Comprueba que los tres importes sean cadenas decimales finitas y usa aritmética decimal. Si alguno de los saldos es cero o negativo, no registres un cobro. Envía un `amount` positivo con un máximo de dos decimales, como `"28.90"`. Rechaza cadenas vacías, `"NaN"` e importes mal formados sin redondearlos ni estimarlos.
 
 Por ejemplo, registraste 80,00 € en una factura de 121,00 €. Una rectificativa por sustitución reduce la venta a 108,90 €. En la original siguen pendientes 41,00 € si miras solo ese documento y la rectificativa aún no tiene cobros propios. Ambas muestran `family_outstanding: "28.90"`. Puedes registrar **28,90 € en total** entre las dos.
 
@@ -46,6 +46,8 @@ Con `invoicing.collect` puedes registrar un cobro con `POST /v1/invoicing/invoic
 - La fecha de expedición es siempre la de hoy. Si la operación ocurrió antes, indícalo en `operation_date`.
 - Cada serie tiene un `purpose`: `standard` (`F1` y `F3`), `simplified` (`F2`), `corrective` (`R1` a `R5`) o `proforma`.
 - `number_format` necesita `{n}` una vez, o `{n:04}` para rellenar con ceros. También debe incluir `{year}` o `{yy}`, salvo que envíes `yearly_reset: false`.
+- En facturas y proformas, tanto la plantilla como el número completo tienen un límite de **60 caracteres** cada uno. Reserva **19 dígitos** para el contador. Quedan hasta 41 caracteres para el código y el año expandidos, los separadores y el resto del texto. El relleno de `{n:04}` fija un ancho mínimo. Si el formato no cabe, recibes `422 VALIDATION_ERROR`.
+- Si se agota el contador o el número siguiente ya no cabe en una serie antigua, la previsualización y la emisión devuelven `409 SERIES_EXHAUSTED`. El contador no avanza. Crea una serie nueva para el mismo uso, selecciónala en el borrador con `series_id` y vuelve a previsualizar.
 - Elige un código de serie único. Si dos formatos de factura o dos de proforma pueden generar el mismo número, recibes `409 DUPLICATE_RESOURCE`, incluso con series archivadas. Incluye `{code}` y un separador para distinguirlas.
 - Si no envías `series_id`, Diga usa la serie por defecto para ese uso.
 
@@ -206,7 +208,7 @@ El mismo código significa cosas distintas en IVA y en IGIC. `E7` y `E8` **solo 
 
 ### Recargo de equivalencia
 
-Si vendes a un comercio minorista en este régimen, marca `equivalence_surcharge: true` en el cliente y Diga añade a cada línea el recargo habitual:
+En un borrador de factura directa o proforma, `equivalence_surcharge: true` en el cliente aplica el recargo habitual a las líneas de `iva` que lo admiten con `operation_class: "S1"`.
 
 | IVA | Recargo |
 |---|---|
@@ -214,11 +216,54 @@ Si vendes a un comercio minorista en este régimen, marca `equivalence_surcharge
 | 10 % | 1,4 % |
 | 4 % | 0,5 % |
 
-Para indicarlo tú, envía `surcharge_rate` en la línea. El tabaco, por ejemplo, lleva un 1,75 % en lugar del 5,2 %.
-
 <Warning>
 Las ventas con recargo van en una **factura separada**. No las mezcles con líneas sin recargo (art. 16.4 del RD 1619/2012).
 </Warning>
+
+Cada línea guardada tiene su propio `surcharge_explicit`. El porcentaje por sí solo no indica cómo se eligió.
+
+| Valor | Significado | Qué enviar |
+|---|---|---|
+| `true` | Recargo manual | Incluye un `surcharge_rate` válido aunque coincida con el habitual. Si lo omites, recibes `422 VALIDATION_ERROR`. |
+| `false` | Recargo automático | Omite `surcharge_rate` para recalcular. Si lo envías, debe coincidir con el valor aplicable o recibes `422 VALIDATION_ERROR`. |
+| `null` | Origen desconocido en una línea antigua | Trátalo como desconocido. Una actualización inequívoca puede conservarlo. |
+
+En una línea nueva, si omites la marca o envías `null`, Diga deduce el origen. Si envías el porcentaje, se considera manual. Si lo omites, se usa el valor aplicable por defecto. Al cambiar de cliente en un borrador directo sin enviar `lines`, se aplican los valores del nuevo cliente incluso a las líneas con recargo manual.
+
+#### Actualizar un borrador
+
+`PATCH /v1/invoicing/invoices/{invoice_id}` y `PATCH /v1/invoicing/proformas/{proforma_id}` requieren `invoicing.update`. Enviar `lines` reemplaza **todas las líneas**. Envía solo campos de entrada. Si reenvías un porcentaje guardado sin marca, Diga conserva el origen cuando identifica la línea de forma inequívoca por producto, descripción y datos fiscales, aunque cambie el orden.
+
+Si el porcentaje puede proceder de una línea automática o de origen desconocido y la coincidencia es ambigua, recibes `422 VALIDATION_ERROR`. Por ejemplo, dos líneas idénticas pueden tener el mismo porcentaje y distinto origen. Elige `true` con el porcentaje deseado o `false` sin porcentaje para cada línea afectada.
+
+#### Calcular una rectificativa
+
+Con `POST /v1/invoicing/invoices/{invoice_id}/correct`, tanto las diferencias (`I`) como las sustituciones (`S`) usan el historial de recargos de la operación original, incluido un tipo especial o la ausencia de recargo. La configuración actual del cliente no lo sustituye. Si coinciden varios tipos históricos y no se puede identificar el artículo, indica el porcentaje correcto de forma explícita.
+
+Un cálculo independiente con `POST /v1/invoicing/invoices/calculate` para `R1` a `R5` no tiene una factura original vinculada. Envía cada porcentaje histórico que corresponda aunque indiques `customer_id`. Omitir el porcentaje aquí significa que no hay recargo. Por ejemplo, una base de 100,00 € al 21 % con un recargo histórico del 1,75 % da `total: "122.75"`.
+
+```json
+{
+  "invoice_type": "R1",
+  "lines": [{
+    "description": "Artículo original",
+    "quantity": "1",
+    "unit_price": "100.00",
+    "tax_type": "iva",
+    "tax_rate": "21",
+    "surcharge_explicit": true,
+    "surcharge_rate": "1.75"
+  }]
+}
+```
+
+#### Resolver un conflicto de versión
+
+Una `lock_version` desactualizada puede causar `409 VERSION_CONFLICT`. Al previsualizar o emitir una factura directa o proforma, Diga también comprueba los recargos automáticos y de origen desconocido con la configuración actual del cliente. Aunque `prices_include_tax` mantenga el total, pueden cambiar la base y el desglose de impuestos.
+
+1. Vuelve a consultar el borrador y el cliente. Revisa los cambios respecto a la última versión.
+2. Guarda todas las líneas corregidas con `PATCH` y la última `lock_version`. En las automáticas, omite el `surcharge_rate` anterior y envía `surcharge_explicit: false`.
+3. Previsualiza la emisión con `?dry_run=true` y la versión guardada. Enseña de nuevo la base, los impuestos, el recargo y los totales. **Pide una nueva confirmación** antes de emitir con la `lock_version` actualizada y el `expected_total` confirmado.
 
 ### Retención de IRPF
 
@@ -282,4 +327,4 @@ Si calculas los totales por tu cuenta, el redondeo es la causa más habitual de 
 | Por línea: 3 × 2,10 € | 6,30 € |
 | **Por grupo: 30,03 € × 21 %** | **6,31 €** |
 
-Usa siempre el resultado de `POST /v1/invoicing/invoices/calculate`.
+Usa `POST /v1/invoicing/invoices/calculate` para estimar los importes. Previsualiza la emisión o rectificación real antes de confirmar.

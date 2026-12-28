@@ -23934,6 +23934,18 @@
             ],
             "title": "Regime Key"
           },
+          "surcharge_explicit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True requires a manual rate. False follows the applicable default and rejects a conflicting rate. Without a flag, a PATCH echo preserves the saved source. Ambiguous echoes require an explicit choice.",
+            "title": "Surcharge Explicit"
+          },
           "surcharge_rate": {
             "anyOf": [
               {
@@ -23948,7 +23960,7 @@
                 "type": "null"
               }
             ],
-            "description": "Equivalence surcharge; the usual one of the rate when left out and the customer has it.",
+            "description": "Equivalence surcharge. Omit for customer defaults on direct drafts or historical rates on corrections. For standalone corrective calculations send the historical rates explicitly.",
             "title": "Surcharge Rate"
           },
           "tax_rate": {
@@ -24144,6 +24156,18 @@
               }
             ],
             "title": "Regime Key"
+          },
+          "surcharge_explicit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True for a manual surcharge, false for a default, null for unknown provenance on older lines.",
+            "title": "Surcharge Explicit"
           },
           "surcharge_rate": {
             "anyOf": [

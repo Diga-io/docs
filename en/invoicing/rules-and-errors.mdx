@@ -63,13 +63,14 @@ Some errors carry more detail:
 | `INVOICE_ALREADY_REPLACED` | `409` | A substitution covers the target, or the ticket was already exchanged or corrected | Check the replacement and its relations |
 | `PAYMENT_EXCEEDS_DUE` | `409` | A payment exceeds the document or sale balance, or issuing a correction would leave excess payments | Refresh `family_outstanding`, `amount_due` and `paid_total`. [Check both limits](/en/invoicing/lifecycle-and-taxes#how-much-can-you-record) and reconcile the payments |
 | `PAYMENT_ALREADY_REVERSED` | `409` | The payment was already reversed or the entry is a reversal | Check the payment history before recording anything else |
+| `SERIES_EXHAUSTED` | `409` | The invoice or proforma counter is exhausted or the next number exceeds 60 characters | Create a [new series](/en/invoicing/lifecycle-and-taxes#series-and-numbering) with room for a 19-digit counter and select it on the draft |
 | `DUPLICATE_RESOURCE` | `409` | There is already one like it, such as a series that would give the same numbers | Use the existing one or change the data |
 | `FISCAL_PROFILE_LOCKED` | `409` | The issuer's NIF cannot change after issuing | Use another project for another NIF |
 | `INVOICE_NOT_EDITABLE` | `409` | It is no longer a draft, and only drafts can change | [Correct or void it](/en/invoicing/lifecycle-and-taxes#correct-or-void) |
-| `VERSION_CONFLICT` | `409` | Someone changed the draft after you read it, so your `lock_version` is out of date | Get the draft again and repeat with the new `lock_version` |
+| `VERSION_CONFLICT` | `409` | The draft version or the customer's applicable surcharge changed | [Reload, save the lines and reconfirm](/en/invoicing/lifecycle-and-taxes#recover-from-a-version-conflict) even if the total stayed the same |
 | `INVALID_STATUS_TRANSITION` | `409` | The current status does not allow this, such as recording a payment on a draft | Get the resource and check its `status` |
 | `RECORD_NOT_RESOLVABLE` | `409` | The VeriFactu record is already resolved, or does not allow that action | Get the record and use one of its `allowed_actions` |
-| `VALIDATION_ERROR` | `422` | Invalid input, including a repeated or unsupported preview flag on a write | Check [which operations support previews](/en/invoicing/webhooks-and-agents#preview) before confirming |
+| `VALIDATION_ERROR` | `422` | Invalid input, such as an ambiguous `surcharge_explicit`, conflicting rate, invalid series format or unsupported or repeated preview flag on a write | Review the field details or check [which operations support previews](/en/invoicing/webhooks-and-agents#preview) before confirming |
 | `RECIPIENT_REQUIRED` | `422` | An `F1`, `F3` or `R1` to `R4` has no customer, or the customer has no tax ID | Send `customer_id` and fill in the customer's `tax_id` |
 | `SIMPLIFIED_LIMIT_EXCEEDED` | `422` | The total of an `F2` is over its [limit](/en/invoicing/lifecycle-and-taxes#limit-for-simplified-invoices) | Issue a full invoice (`F1`) with an identified customer |
 | `TAX_RULE_VIOLATION` | `422` | The data breaks a fiscal rule, such as a rate that does not exist | Fix the fields in `errors`, using the [fiscal rules](#fiscal-rules) |
@@ -112,7 +113,7 @@ Check these rules before you send an invoice:
 | Regime `02` (export) | The operation must be exempt |
 | Regime `17` (OSS) | Needs `N2` |
 | `E7` and `E8` | IGIC only |
-| Equivalence surcharge | On a separate invoice: 5.2, 1.4 or 0.5 depending on the IVA rate |
+| Equivalence surcharge | Use a separate invoice. [Choose the rate per line](/en/invoicing/lifecycle-and-taxes#equivalence-surcharge), including any special historical rate |
 | Disbursements | Outside the taxable base, and never the only line |
 | Different taxes | At most 12 groups per invoice |
 

@@ -203,7 +203,7 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
   </Step>
 
   <Step title="Issue">
-    `expected_total` is your safety net: if it does not match the calculated total, the invoice is not issued.
+    Check the preview before issuing. `expected_total` guards the total. If you get `409 VERSION_CONFLICT`, [refresh the draft and confirm the breakdown again](/en/invoicing/lifecycle-and-taxes#recover-from-a-version-conflict). Updating the lines requires `invoicing.update`. If your key lacks it, use the dashboard.
 
     ```bash
     curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/issue" \
@@ -244,15 +244,15 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
   <Step title="Record the payment">
     This records a payment you have already received. It does not move money or change the content of the invoice. In `paid_on`, send the day you received it, never a future date.
 
+    This example only records the full €121.00 if the invoice is issued, no payment has been recorded and [both balances](/en/invoicing/lifecycle-and-taxes#how-much-can-you-record) are exactly €121.00. A missing, null or invalid `family_outstanding` stops the payment. Fetch the invoice again after each payment or reversal.
+
     ```bash
     curl -fsS "$INVOICING/invoices/$INVOICE_ID" \
       -H "Authorization: Bearer $DIGA_API_KEY" \
-      -H "Diga-Invoicing-Environment: test" | jq '{amount_due, paid_total, family_outstanding}'
-    ```
-
-    Continue only if both the [document and shared balances](/en/invoicing/lifecycle-and-taxes#how-much-can-you-record) are €121.00. Fetch the invoice again after recording or reversing a payment.
-
-    ```bash
+      -H "Diga-Invoicing-Environment: test" | jq -e '
+        .status == "issued" and .amount_due == "121.00" and
+        .paid_total == "0.00" and .family_outstanding == "121.00"
+      ' > /dev/null &&
     curl -fsS -X POST "$INVOICING/invoices/$INVOICE_ID/payments" \
       -H "Authorization: Bearer $DIGA_API_KEY" \
       -H "Diga-Invoicing-Environment: test" \
@@ -263,6 +263,10 @@ With `-f`, `curl` stops on an error and only shows the HTTP code. To read the `e
         "paid_on": "2026-12-27",
         "method": "transfer"
       }' | jq
+
+    curl -fsS "$INVOICING/invoices/$INVOICE_ID" \
+      -H "Authorization: Bearer $DIGA_API_KEY" \
+      -H "Diga-Invoicing-Environment: test" | jq '{amount_due, paid_total, family_outstanding}'
     ```
   </Step>
 

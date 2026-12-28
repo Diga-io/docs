@@ -16,7 +16,7 @@ To retrieve a response, repeat the same method, path, query string and body with
 | Same key while the first request is still running | `409 IDEMPOTENCY_REQUEST_IN_PROGRESS`. Repeat it in a few seconds. |
 | More than 24 hours later | The key has expired and the request counts as a new operation |
 
-If the operation fails validation, fix it and retry with the same key. A receipt saved before Diga started checking the actor can return `409 IDEMPOTENCY_KEY_REUSED` even for an identical request. Check the resource before trying a new key to avoid repeating a successful write.
+If the operation fails validation, fix it and retry with the same key. A receipt saved before Diga started checking the actor returns `409 IDEMPOTENCY_KEY_REUSED` until it expires, even for an identical request. Check the resource before trying a new key to avoid repeating a successful write.
 
 **Protect the response.** The webhook `secret` appears in the creation and rotation responses (`invoicing.configure`). The full public link `url` appears in the link creation response (`invoicing.collect`). A permitted replay within those 24 hours returns the original sensitive values too. Ordinary reads omit them. Store them securely and keep them out of logs.
 
@@ -212,7 +212,7 @@ With an API key, the key already fixes the environment. If you sign in with OAut
 
 `POST /v1/invoicing/imports/{import_id}/commit` requires `invoicing.create` and `invoicing.update`. Keep the import ID. A `202` or an idempotent replay may still show `committing`. Check `GET /v1/invoicing/imports/{import_id}` with `invoicing.view` for the current status.
 
-- `committing` — If the job could not be queued, Diga retries automatically under the original actor. Replaying a saved response does not restart the job. Keep checking the same import.
+- `committing` — If the job could not be queued, Diga retries automatically under the original actor. Replaying a saved response does not restart the job. Keep checking the same import. Automatic recovery needs the background worker and a saved actor. For a legacy job without a saved actor, check its status and submit a fresh commit request for that ID with a new key.
 - `completed` — Check `error_count` and `GET /v1/invoicing/imports/{import_id}/rows`. Committing a completed import again does not apply the rows twice.
 - `failed` — Review the rows and correct the mapping if needed. Commit the same import with a new idempotency key for this new attempt.
 
@@ -239,7 +239,7 @@ Rules for invoicing with Diga Invoicing:
 1. Use environment="test" unless the person explicitly asks for "live".
 2. Before issuing, check issuing readiness and calculate the totals.
 3. Show customer, NIF, lines, taxes, invoice total and amount payable. Wait for the person to confirm.
-4. Issue with expected_total equal to the confirmed invoice total, and with an Idempotency-Key.
+4. Issue with the confirmed expected_total and an Idempotency-Key. On VERSION_CONFLICT, reload, recalculate and ask for confirmation again.
 5. After a timeout, retry unchanged within 24 hours with the same authorized actor and Idempotency-Key. Otherwise check the result first.
 6. Do not try to edit or delete an issued invoice. Propose a corrective invoice.
 7. When the AEAT rejects a record, only use one of the actions in allowed_actions.

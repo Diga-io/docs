@@ -63,13 +63,14 @@ Algunos errores traen más detalle:
 | `INVOICE_ALREADY_REPLACED` | `409` | Una sustitución incluye el documento o el tique ya se canjeó o rectificó | Consulta la sustituta y sus relaciones |
 | `PAYMENT_EXCEEDS_DUE` | `409` | El cobro supera el saldo del documento o de la venta, o emitir una rectificativa dejaría un exceso de cobros | Actualiza `family_outstanding`, `amount_due` y `paid_total`. [Comprueba ambos límites](/es/facturacion-electronica/ciclo-e-impuestos#cuánto-puedes-registrar) y revisa los cobros |
 | `PAYMENT_ALREADY_REVERSED` | `409` | El cobro ya se revirtió o el movimiento es una reversión | Consulta el historial antes de registrar otro movimiento |
+| `SERIES_EXHAUSTED` | `409` | Se agotó el contador de facturas o proformas o el siguiente número supera 60 caracteres | Crea una [serie nueva](/es/facturacion-electronica/ciclo-e-impuestos#series-y-numeración) con espacio para 19 dígitos de contador y selecciónala en el borrador |
 | `DUPLICATE_RESOURCE` | `409` | Ya existe uno igual, como una serie que daría los mismos números | Usa el que ya existe o cambia los datos |
 | `FISCAL_PROFILE_LOCKED` | `409` | El NIF del emisor no puede cambiar después de emitir | Usa otro proyecto para otro NIF |
 | `INVOICE_NOT_EDITABLE` | `409` | Ya no es un borrador, y solo los borradores se pueden cambiar | [Rectifícala o anúlala](/es/facturacion-electronica/ciclo-e-impuestos#¿rectificar-o-anular) |
-| `VERSION_CONFLICT` | `409` | Alguien cambió el borrador después de que lo leyeras, y tu `lock_version` ya no es la actual | Consulta el borrador de nuevo y repite con la nueva `lock_version` |
+| `VERSION_CONFLICT` | `409` | Cambió la versión del borrador o el recargo aplicable al cliente | [Recarga, guarda las líneas y vuelve a confirmar](/es/facturacion-electronica/ciclo-e-impuestos#resolver-un-conflicto-de-versión) aunque el total siga igual |
 | `INVALID_STATUS_TRANSITION` | `409` | El estado actual no lo permite, como registrar un cobro en un borrador | Consulta el recurso y revisa su `status` |
 | `RECORD_NOT_RESOLVABLE` | `409` | El registro VeriFactu ya está resuelto, o no admite esa acción | Consulta el registro y usa una de sus `allowed_actions` |
-| `VALIDATION_ERROR` | `422` | Datos inválidos, como una previsualización no admitida o el parámetro repetido en una escritura | Comprueba [qué operaciones admiten la previsualización](/es/facturacion-electronica/webhooks-y-agentes#previsualizar) antes de confirmar |
+| `VALIDATION_ERROR` | `422` | Datos inválidos, como un recargo ambiguo o incompatible, un formato de serie incorrecto o una previsualización no admitida o repetida en una escritura | Revisa los campos o comprueba [qué operaciones admiten la previsualización](/es/facturacion-electronica/webhooks-y-agentes#previsualizar) antes de confirmar |
 | `RECIPIENT_REQUIRED` | `422` | Una `F1`, `F3` o `R1` a `R4` no tiene cliente, o el cliente no tiene NIF | Envía `customer_id` y completa el `tax_id` del cliente |
 | `SIMPLIFIED_LIMIT_EXCEEDED` | `422` | El total de una `F2` supera su [límite](/es/facturacion-electronica/ciclo-e-impuestos#límite-de-las-facturas-simplificadas) | Emite una factura completa (`F1`) con el cliente identificado |
 | `TAX_RULE_VIOLATION` | `422` | Los datos incumplen una regla fiscal, como un tipo impositivo que no existe | Corrige los campos de `errors` según las [reglas fiscales](#reglas-fiscales) |
@@ -112,7 +113,7 @@ Comprueba estas reglas antes de enviar una factura:
 | Régimen `02` (exportación) | La operación tiene que ser exenta |
 | Régimen `17` (OSS) | Necesita `N2` |
 | `E7` y `E8` | Solo en IGIC |
-| Recargo de equivalencia | En una factura separada: 5,2, 1,4 o 0,5 según el IVA |
+| Recargo de equivalencia | Usa una factura separada. [Elige el porcentaje por línea](/es/facturacion-electronica/ciclo-e-impuestos#recargo-de-equivalencia), incluido el tipo histórico especial si lo había |
 | Suplidos | Fuera de la base imponible, y nunca como única línea |
 | Impuestos distintos | Un máximo de 12 grupos por factura |
 

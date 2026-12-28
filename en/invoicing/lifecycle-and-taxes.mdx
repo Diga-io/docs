@@ -29,11 +29,11 @@ Read `GET /v1/invoicing/invoices/{invoice_id}` or the rows of `GET /v1/invoicing
 
 - `amount_due - paid_total` is the balance of **this document**. Both `paid_total` (net payments) and `payment_status` describe this document alone.
 - `family_outstanding` is the balance of **the sale** after issued corrections and payments across the original and its corrections. It never falls below zero. Each invoice in the family shows the same amount, so count it only once.
-- `"0.00"` means nothing remains due. `null` means there is no collectible balance on this document, as with a draft, a voided invoice, an exchanged `F2` or a preview of a new invoice. If the field is absent, the balance is unknown. Fetch the invoice again and wait for a numeric balance before recording a payment.
+- `"0.00"` means nothing remains due. `null` means there is no collectible balance on this document, as with a draft, a voided invoice, an exchanged `F2` or a preview of a new invoice. If the field is missing or malformed, the balance is unknown. **Stop if `family_outstanding` is missing, null or invalid.** Fetch the invoice again. Never fall back to the document balance.
 
-Use `GET /v1/invoicing/invoices?overdue=true` to find overdue sales. The filter uses the original invoice’s due date and returns that invoice once while the shared balance is positive.
+Use `GET /v1/invoicing/invoices?overdue=true` to find overdue sales. The filter returns the original invoice once if its `due_date` is before today and the shared balance is positive. A missing due date or a due date of today does not qualify.
 
-For an eligible issued invoice, the maximum positive payment is the **smaller** of `amount_due - paid_total` and `family_outstanding`. If either is zero or negative, do not record a payment.
+For an eligible issued invoice, the maximum positive payment is the **smaller** of `amount_due - paid_total` and `family_outstanding`. Validate all three amounts as finite decimal strings and use decimal arithmetic. If either balance is zero or negative, do not record a payment. Send a positive `amount` with at most two decimal places, such as `"28.90"`. Reject empty strings, `"NaN"` and malformed amounts instead of rounding or guessing.
 
 For example, you recorded €80.00 on a €121.00 invoice. A substitution reduces the sale to €108.90. The original still shows €41.00 due on that document, and the corrective invoice has no payments of its own. Both show `family_outstanding: "28.90"`. You can record **€28.90 in total** across the two.
 
@@ -46,6 +46,8 @@ Use `invoicing.collect` to record a payment with `POST /v1/invoicing/invoices/{i
 - The issue date is always today. If the operation took place earlier, say so in `operation_date`.
 - Each series has a `purpose`: `standard` (`F1` and `F3`), `simplified` (`F2`), `corrective` (`R1` to `R5`) or `proforma`.
 - `number_format` needs `{n}` once, or `{n:04}` to pad with zeros. It must also include `{year}` or `{yy}`, unless you send `yearly_reset: false`.
+- For both invoices and proformas, the template and the full number must each fit in **60 characters**. Allow **19 digits** for the counter, leaving up to 41 characters for the expanded code, year, separators and other text. Padding such as `{n:04}` sets a minimum width. A format that cannot fit returns `422 VALIDATION_ERROR`.
+- If the counter runs out or the next number no longer fits an older series, preview and issue return `409 SERIES_EXHAUSTED`. The counter stays put. Create a new series for the same purpose, select it on the draft with `series_id` and preview again.
 - Choose a unique series code. Formats that can produce the same number within invoices or within proformas cause `409 DUPLICATE_RESOURCE`, even for archived series. Include `{code}` and a separator to distinguish them.
 - If you leave out `series_id`, Diga uses the default series for that purpose.
 
@@ -206,7 +208,7 @@ The same code means different things for IVA and IGIC. `E7` and `E8` **only exis
 
 ### Equivalence surcharge
 
-The equivalence surcharge (*recargo de equivalencia*) is a special VAT regime for small retailers. When you sell to one, set `equivalence_surcharge: true` on the customer and Diga adds the usual surcharge to each line:
+The equivalence surcharge (*recargo de equivalencia*) is a special VAT regime for small retailers. On a direct invoice or proforma draft, `equivalence_surcharge: true` on the customer applies the usual rate to eligible `iva` lines with `operation_class: "S1"`.
 
 | IVA | Surcharge |
 |---|---|
@@ -214,11 +216,54 @@ The equivalence surcharge (*recargo de equivalencia*) is a special VAT regime fo
 | 10% | 1.4% |
 | 4% | 0.5% |
 
-To set it yourself, send `surcharge_rate` on the line. Tobacco, for example, carries 1.75% instead of 5.2%.
-
 <Warning>
 Sales with the surcharge go on a **separate invoice**. Do not mix them with lines that do not carry it (art. 16.4 of Royal Decree 1619/2012).
 </Warning>
+
+Each saved line has its own `surcharge_explicit`. The rate alone cannot tell you how it was chosen.
+
+| Value | Meaning | What to send |
+|---|---|---|
+| `true` | Manual rate | Include a valid `surcharge_rate`, even if it matches the default. Omitting it returns `422 VALIDATION_ERROR`. |
+| `false` | Automatic rate | Omit `surcharge_rate` to recalculate. A supplied rate must match the applicable default or you get `422 VALIDATION_ERROR`. |
+| `null` | Unknown source on an older line | Treat it as unknown. An unambiguous update can preserve it. |
+
+On a new line, omitting the flag or sending `null` lets Diga infer the source. A supplied rate is manual and an omitted rate uses the applicable default. Changing the customer on a direct draft without sending `lines` resets the rates to the new customer's defaults, including previous overrides.
+
+#### Update a draft
+
+`PATCH /v1/invoicing/invoices/{invoice_id}` and `PATCH /v1/invoicing/proformas/{proforma_id}` require `invoicing.update`. Sending `lines` replaces **all lines**. Send only input fields. If you send back a saved rate without a flag, Diga preserves the source when it can match the product, description and tax details unambiguously, even after reordering.
+
+If a rate could come from an automatic or unknown line and the match is ambiguous, you get `422 VALIDATION_ERROR`. For example, two otherwise identical lines may have the same rate but different sources. Choose `true` with the intended rate or `false` without the rate for each affected line.
+
+#### Calculate a correction
+
+When you use `POST /v1/invoicing/invoices/{invoice_id}/correct`, both differences (`I`) and substitutions (`S`) use the original sale's surcharge history, including a special rate or the absence of a surcharge. The customer's current setting does not override it. If several historical rates match and the item cannot be identified, specify the correct rate explicitly.
+
+A standalone `POST /v1/invoicing/invoices/calculate` for `R1` to `R5` has no original invoice. Supply each historical rate that applied, even when you send `customer_id`. Omitting a rate here means no surcharge. For instance, a €100.00 base at 21% with a historical 1.75% surcharge gives `total: "122.75"`.
+
+```json
+{
+  "invoice_type": "R1",
+  "lines": [{
+    "description": "Original item",
+    "quantity": "1",
+    "unit_price": "100.00",
+    "tax_type": "iva",
+    "tax_rate": "21",
+    "surcharge_explicit": true,
+    "surcharge_rate": "1.75"
+  }]
+}
+```
+
+#### Recover from a version conflict
+
+A stale `lock_version` can cause `409 VERSION_CONFLICT`. Previewing or issuing a direct invoice or proforma also checks automatic and unknown rates against the customer's current settings. Even if `prices_include_tax` keeps the total unchanged, the base and tax breakdown can change.
+
+1. Fetch the draft and customer again. Reconcile any edits with the latest version.
+2. Save the complete corrected lines with `PATCH` and the latest `lock_version`. For automatic rates, omit the stale `surcharge_rate` and set `surcharge_explicit: false`.
+3. Preview issuance with `?dry_run=true` using the saved version. Show the base, taxes, surcharge and totals again. **Get fresh confirmation** before issuing with the updated `lock_version` and confirmed `expected_total`.
 
 ### IRPF withholding
 
@@ -282,4 +327,4 @@ If you calculate totals yourself, rounding is the most common cause of differenc
 | Per line: 3 × €2.10 | €6.30 |
 | **Per group: €30.03 × 21%** | **€6.31** |
 
-Always use the result of `POST /v1/invoicing/invoices/calculate`.
+Use `POST /v1/invoicing/invoices/calculate` for estimates. Preview the actual issue or correction before confirming.
