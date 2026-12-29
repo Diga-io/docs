@@ -4,6 +4,31 @@ description: "Release notes and platform improvements for Diga"
 rss: true
 ---
 
+<Update label="December 29, 2026" description="Melo and WhatsApp" tags={["New features", "Fixes"]}>
+
+## New Melo, Knowledge Base upload links, and WhatsApp test chats
+
+- <span className="cl-tag cl-feature">Feature</span> **Melo now shows you each step as it works**: the AI assistant in your dashboard is rebuilt on the Diga MCP server and GPT-6 Luna. It shows what it is doing in plain language as it goes, knows the current date and time, and keeps going when one step fails instead of stopping.
+
+- <span className="cl-tag cl-feature">Feature</span> **Upload files to a Knowledge Base from a shared link, without signing in to Diga**: create an upload link from the API and share it with anyone — they can add files to that Knowledge Base for 24 hours without a Diga account. The link also works with `curl`.
+
+- <span className="cl-tag cl-feature">Feature</span> **Test your agent by chatting with it as a WhatsApp contact would**: the Test tab in the agent editor now has a WhatsApp option alongside Calls. Send text, files and voice notes to the version you are editing and see how it replies — nothing is sent to real contacts.
+
+- <span className="cl-tag cl-feature">Feature</span> **See which message each WhatsApp reply answers, and let your agent reply to each question separately**: each reply shows the message it quotes at the top of its bubble; clicking it scrolls to the original. A new toggle in number settings lets your agent send up to three messages in a single turn, each quoting the question it answers.
+
+- <span className="cl-tag cl-fix">Fix</span> **GPT-Live agents finish their goodbye or transfer notice before hanging up**: the agent waits for its last sentence to finish playing before it ends the call or transfers the caller, so the caller always hears the full message.
+
+- <span className="cl-tag cl-fix">Fix</span> **SIP numbers start with outgoing encryption disabled, and changing encryption now always takes effect**: numbers you connect via your own SIP trunk import with outgoing media encryption off by default — you can still turn it on before importing. Turning encryption off in the SIP settings of an existing number now reliably takes effect.
+
+- <span className="cl-tag cl-fix">Fix</span> **Subscription discounts stay in place when you change your plan or release a number**: discounts applied to your subscription are preserved when you upgrade, downgrade, cancel or release a phone number.
+
+- <span className="cl-tag cl-fix">Fix</span> **Lines spoken after a call is transferred to a person appear in the call's transcript**: the conversation that follows a hand-off to a human agent is captured and shown in the call detail.
+
+- <span className="cl-tag cl-fix">Fix</span> **Changing your account email shows as pending until the new address is confirmed**: Settings now shows the new address as waiting for confirmation after you request a change, and explains why the change cannot be made if something went wrong.
+
+- <span className="cl-tag cl-fix">Fix</span> **The Knowledge Bases page stays current after you add, move or delete documents**: the list and storage indicator refresh on their own, and the page now shows when your plan's storage is full.
+
+</Update>
 <Update label="December 8, 2026" description="Subscription Page" tags={["New features", "Fixes"]}>
 
 ## New subscription controls, broader call access for all roles, and fixes for WhatsApp and Knowledge bases
