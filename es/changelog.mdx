@@ -4,6 +4,31 @@ description: "Registro de actualizaciones y mejoras de la plataforma Diga"
 rss: true
 ---
 
+<Update label="29 de diciembre de 2026" description="Melo y WhatsApp" tags={["Nuevas features", "Correcciones"]}>
+
+## El nuevo Melo, enlaces de carga para Bases de conocimiento y chats de prueba de WhatsApp
+
+- <span className="cl-tag cl-feature">Nueva</span> **Melo te muestra cada paso mientras trabaja**: el asistente de IA de tu panel está reconstruido sobre el servidor MCP de Diga y GPT-6 Luna. Te explica en lenguaje sencillo qué está haciendo, conoce la fecha y hora actuales, y continúa cuando un paso falla en lugar de detenerse.
+
+- <span className="cl-tag cl-feature">Nueva</span> **Sube archivos a una Base de conocimiento desde un enlace compartido, sin iniciar sesión en Diga**: crea un enlace de carga desde la API y compártelo con quien quieras — pueden añadir archivos a esa Base de conocimiento durante 24 horas sin cuenta en Diga. El enlace también funciona con `curl`.
+
+- <span className="cl-tag cl-feature">Nueva</span> **Prueba tu agente chateando con él como lo haría un contacto de WhatsApp**: la pestaña de Prueba del editor de agentes tiene ahora una opción de WhatsApp junto a Llamadas. Envía texto, archivos y notas de voz a la versión que estás editando y ve cómo responde — nada llega a contactos reales.
+
+- <span className="cl-tag cl-feature">Nueva</span> **Ve a qué mensaje responde cada respuesta de WhatsApp y deja que tu agente responda cada pregunta por separado**: cada respuesta muestra en la parte superior de su burbuja el mensaje que cita; al hacer clic, desplaza hasta el original. Un nuevo interruptor en los ajustes del número permite que tu agente envíe hasta tres mensajes en un mismo turno, cada uno citando la pregunta que responde.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los agentes GPT-Live terminan su despedida o aviso de transferencia antes de colgar**: el agente espera a que termine de reproducirse su última frase antes de finalizar la llamada o transferir al interlocutor, para que siempre escuche el mensaje completo.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los números SIP se importan con el cifrado de salida desactivado, y cambiar el cifrado ahora siempre tiene efecto**: los números que conectas a través de tu propio trunk SIP se importan con el cifrado de medios de salida desactivado por defecto — puedes activarlo antes de importar. Desactivar el cifrado en los ajustes SIP de un número existente ahora siempre tiene efecto.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Los descuentos de la suscripción se mantienen al cambiar de plan o liberar un número**: los descuentos aplicados a tu suscripción se conservan cuando actualizas, degradas, cancelas o liberas un número de teléfono.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Las frases pronunciadas tras transferir una llamada a una persona aparecen en la transcripción**: la conversación que sigue al traspaso a un agente humano se captura y se muestra en el detalle de la llamada.
+
+- <span className="cl-tag cl-fix">Corrección</span> **Cambiar el correo de tu cuenta aparece como pendiente hasta que se confirme la nueva dirección**: Ajustes muestra ahora la nueva dirección como pendiente de confirmación tras solicitar el cambio, y explica por qué no puede realizarse si algo ha ido mal.
+
+- <span className="cl-tag cl-fix">Corrección</span> **La página de Bases de conocimiento se mantiene actualizada al añadir, mover o eliminar documentos**: la lista y el indicador de almacenamiento se actualizan automáticamente, y la página muestra ahora cuándo el almacenamiento de tu plan está lleno.
+
+</Update>
 <Update label="8 de diciembre de 2026" description="Página de suscripción" tags={["Nuevas features", "Correcciones"]}>
 
 ## Nuevos controles en la suscripción, acceso a las llamadas para todos los roles, y correcciones en WhatsApp y Bases de conocimiento
